@@ -8411,12 +8411,16 @@ async function loadColonies(quiet) {
   });
   // Planet names ("Jita IV") come from /universe/planets/{id}/ — the general /universe/names/ lookup doesn't cover
   // planets. They never change, so they're cached for a week.
-  await pool([...new Set(list.map(p => p.planet_id))].filter(id => !locNames.get(id)), 4, async id => {
-    try {
-      const r = await esi(`/universe/planets/${id}/`, { ttl: 7 * 864e5 });
-      if (r.data && r.data.name) locNames.set(id, r.data.name);
-    } catch (e) {}
-  });
+  await pool(
+    [...new Set(list.map(p => p.planet_id))].filter(id => !locNames.get(id)),
+    4,
+    async id => {
+      try {
+        const r = await esi(`/universe/planets/${id}/`, { ttl: 7 * 864e5 });
+        if (r.data && r.data.name) locNames.set(id, r.data.name);
+      } catch (e) {}
+    }
+  );
   try {
     await brMap();
   } catch (e) {}
