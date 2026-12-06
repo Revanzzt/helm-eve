@@ -104,8 +104,10 @@ $('#bkRestore').onclick=()=>{$('#bkPanel').hidden=!$('#bkPanel').hidden};
 $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('#bkText').value=await f.text()});
 $('#bkApply').onclick=()=>{let j;try{j=JSON.parse($('#bkText').value)}catch(e){bkMsg("That isn't a valid backup.");return}
   if(!j||j.app!=='heathen-eve-market-tracker'||typeof j.data!=='object'){bkMsg("That isn't a Heathen Eve Market Tracker backup.");return}
-  let n=0;try{Object.entries(j.data).forEach(([k,v])=>{if(k.startsWith('emt.')&&typeof v==='string'){localStorage.setItem(k,v);n++}})}catch(e){bkMsg('Restore stopped: browser storage is full.');return}
-  bkMsg(`Restored ${n} entries from ${String(j.saved||'').slice(0,10)}. Reloading…`);setTimeout(()=>location.reload(),800)};
+  // only settings and lists the backup is meant to carry (never logins), and only valid JSON
+  const OK=/^emt\.(fees|refine|hub|scope|range|mode|cargo|routeF|haulRank|watch|alerts|recent|cmp|myorders|customHubs|depthR|obOn|wantScopes|scSet|scVol|scPct|scCustom|orIn|orSys|orCargo|orComp|orMode|cpSet|cpWhere|cpMin|apIn|indTab|brSys|brHs|brPrem|brRegs|mf|pi|piTab|piAlert|jobAlert|bbLocal|bbIn|snap\.[\w.-]+)$/;
+  let n=0,skipped=0;try{Object.entries(j.data).forEach(([k,v])=>{if(OK.test(k)&&typeof v==='string'){try{JSON.parse(v)}catch(e){skipped++;return}localStorage.setItem(k,v);n++}else skipped++})}catch(e){bkMsg('Restore stopped: browser storage is full.');return}
+  bkMsg(`Restored ${n} entries from ${String(j.saved||'').slice(0,10)}${skipped?` (${skipped} unknown entries skipped)`:''}. Reloading…`);setTimeout(()=>location.reload(),800)};
 
 // ---------- watchlist ----------
 const wl=()=>store.get('watch',[]);

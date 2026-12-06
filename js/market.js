@@ -50,7 +50,8 @@ function record(h,id,b){
   if(!b||(b.sell==null&&b.buy==null))return;
   const k=snapK(h.k,id),a=store.get(k,[]),t=Math.round(Date.now()/6e4);
   if(a.length&&t-a[a.length-1][0]<4)return;
-  a.push([t,b.sell,b.buy]);if(a.length>SNAP_MAX)a.splice(0,a.length-SNAP_MAX);store.set(k,a);
+  a.push([t,b.sell,b.buy]);if(a.length>SNAP_MAX)a.splice(0,a.length-SNAP_MAX);
+  if(!store.set(k,a)){a.splice(0,Math.ceil(a.length/2));store.set(k,a)}  // storage full: keep the newer half
 }
 const isWatched=id=>store.get('watch',[]).some(w=>w.id===id);
 function spark(hk,id){
@@ -119,7 +120,7 @@ $('#cargo').addEventListener('input',()=>{store.set('cargo',+$('#cargo').value||
 const q=$('#q'),dd=$('#dd');let sel=0,opts=[];
 function suggest(){
   const v=q.value.trim(),lv=v.toLowerCase();
-  if(!v){dd.hidden=true;return}
+  if(!v){ddClose();return}
   const src=IDX.list?IDX.list.concat(ITEMS.filter(i=>!IDX.map.has(i.id))):ITEMS,m=[];
   for(const i of src){const l=i.l||(i.l=i.n.toLowerCase());if(l.includes(lv))m.push(i)}
   const rank=i=>i.l===lv?0:i.l.startsWith(lv)?1:(' '+i.l).includes(' '+lv)||i.l.includes('-'+lv)?2:3;
@@ -128,19 +129,20 @@ function suggest(){
   if(/^\d+$/.test(v))opts.unshift({id:+v,n:`Open type ID ${v}`,c:'Type ID'});
   else if(!m.some(i=>i.l===lv))opts.push({look:v,n:`Look up “${v}” by exact name`,c:'ESI'});
   sel=0;
-  dd.innerHTML=opts.map((o,i)=>`<button role="option" data-i="${i}" aria-selected="${i===sel}">${o.id&&!o.look?`<img src="${IMG(o.id)}" alt="">`:'<img alt="" style="visibility:hidden">'}<span>${esc(o.n)}</span><small>${esc(o.c)}</small></button>`).join('');
-  dd.hidden=false;q.parentElement.setAttribute('aria-expanded','true');
+  dd.innerHTML=opts.map((o,i)=>`<button type="button" role="option" id="ddo${i}" tabindex="-1" data-i="${i}" aria-selected="${i===sel}">${o.id&&!o.look?`<img src="${IMG(o.id)}" alt="">`:'<img alt="" style="visibility:hidden">'}<span>${esc(o.n)}</span><small>${esc(o.c)}</small></button>`).join('');
+  dd.hidden=false;q.setAttribute('aria-expanded','true');q.setAttribute('aria-activedescendant','ddo0');
 }
-function pick(i){const o=opts[i];if(!o)return;dd.hidden=true;q.parentElement.setAttribute('aria-expanded','false');q.blur();
+const ddClose=()=>{dd.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')};
+function pick(i){const o=opts[i];if(!o)return;ddClose();q.blur();
   if(o.look){err('');resolveNames([o.look]).then(m=>{const t=m.get(o.look.toLowerCase());if(t){q.value=t.name;go(t.id)}else err(`No market item is named “${o.look}”. Names must match the game exactly.`)}).catch(e=>err(e.message))}
   else{q.value=o.c==='Type ID'?'':o.n;go(o.id)}}
 const go=id=>{if(location.hash==='#'+id)route();else location.hash=id};
 q.addEventListener('input',suggest);q.addEventListener('focus',suggest);
 q.addEventListener('keydown',e=>{if(dd.hidden)return;
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;dd.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-selected',i===sel));dd.children[sel]?.scrollIntoView({block:'nearest'})}
-  else if(e.key==='Enter'){e.preventDefault();pick(sel)}else if(e.key==='Escape'){dd.hidden=true}});
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;dd.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-selected',i===sel));q.setAttribute('aria-activedescendant','ddo'+sel);dd.children[sel]?.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();pick(sel)}else if(e.key==='Escape'){ddClose()}});
 dd.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();pick(+b.dataset.i)}});
-q.addEventListener('blur',()=>setTimeout(()=>dd.hidden=true,120));
+q.addEventListener('blur',()=>setTimeout(ddClose,120));
 
 // ---------- landing ----------
 const nameOf=id=>ITEMS.find(i=>i.id===id)?.n||IDX.map?.get(id)||('Type '+id);

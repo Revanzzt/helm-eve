@@ -20,9 +20,11 @@ def data_uri(rel):
 
 # the hosted site's CSP allows only script files; the single-file copy inlines them, so drop it here
 html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n?', '', html)
-# stylesheet -> <style>
-html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">',
-              lambda m: "<style>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</style>", html)
+# stylesheets -> <style>, with fonts referenced from them (../assets/...) as data URIs
+def css_inline(rel):
+    css = (root / rel).read_text(encoding="utf-8")
+    return re.sub(r"url\(\.\./(assets/[^)]+)\)", lambda m: f"url({data_uri(m.group(1))})" if (root / m.group(1)).exists() else m.group(0), css)
+html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">', lambda m: "<style>\n" + css_inline(m.group(1)) + "</style>", html)
 # scripts -> inline, same order
 html = re.sub(r'<script src="(js/[^"]+)"></script>',
               lambda m: "<script>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</script>", html)

@@ -36,7 +36,11 @@ const int=n=>n==null||!isFinite(n)?'—':Math.round(n).toLocaleString('en-US');
 const short=n=>{if(n==null||!isFinite(n))return '—';const a=Math.abs(n),f=(v,s)=>(+v.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})+s;
  return a>=1e12?f(n/1e12,'t'):a>=1e9?f(n/1e9,'b'):a>=1e6?f(n/1e6,'m'):a>=1e4?f(n/1e3,'k'):(+n.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})};
 const pct=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+(v*100).toFixed(1)+'%';
-const store={get(k,d){try{const v=localStorage.getItem('emt.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('emt.'+k,JSON.stringify(v))}catch(e){}}};
+let storeWarned=0;
+const store={get(k,d){try{const v=localStorage.getItem('emt.'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('emt.'+k,JSON.stringify(v));return true}catch(e){
+    if(Date.now()-storeWarned>60e3){storeWarned=Date.now();setTimeout(()=>{const el=document.getElementById('err');if(el){el.hidden=false;el.textContent="This browser's storage for the site is full, so a setting or recorded price wasn't saved. Clear recorded prices in the Data panel, or remove watchlist items."}},0)}
+    return false}}};
 async function pool(list,n,fn){const q=list.slice();await Promise.all(Array.from({length:Math.min(n,q.length)},async()=>{while(q.length)await fn(q.shift())}))}
 
 // ---------- ESI with cache ----------
@@ -44,6 +48,10 @@ const cache=new Map();
 // ---------- ESI hardening: identify the app, time out stalled requests, respect rate and error limits ----------
 const ESI_UA='HeathensEvePrices/1.1 (+https://github.com/Revanzzt/HeathensEvePrices)';
 const ESI_TIMEOUT=25000;
+// CCP asks apps to send X-Compatibility-Date (the date the code was last checked against ESI). It's sent only on requests
+// that already need a CORS preflight (logged-in and POST), so public price lookups don't gain an extra round trip each.
+// If a browser rejects it (CORS), requests are retried without it and it's switched off for the session.
+const ESI_COMPAT='2026-12-06';let compatOn=true;
 const NET={pauseUntil:0,why:'',rl:{},errRemain:null,errReset:null,stats:{req:0,retry:0,r429:0,r420:0,timeout:0,s5xx:0}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function setPause(sec,why){const until=Date.now()+Math.max(1,Math.min(+sec||60,300))*1000;if(until>NET.pauseUntil){NET.pauseUntil=until;NET.why=why}renderNetSoon()}
@@ -87,7 +95,9 @@ async function esi(path,{ttl=300e3,method='GET',body,token}={}){
     let res;
     const hd={};if(method==='POST')hd['Content-Type']='application/json';if(token)hd.Authorization='Bearer '+token;
     const url=ESI+path+(path.includes('?')?'&':'?')+'user_agent='+encodeURIComponent(ESI_UA);
-    res=await esiFetch(url,method==='POST'?{method,body:JSON.stringify(body),headers:hd}:{headers:hd});
+    const send=withCompat=>{const h=Object.assign({},hd);if(withCompat)h['X-Compatibility-Date']=ESI_COMPAT;return esiFetch(url,method==='POST'?{method,body:JSON.stringify(body),headers:h}:{headers:h})};
+    const pre=compatOn&&(method==='POST'||!!token);
+    try{res=await send(pre)}catch(e){if(!pre)throw e;res=await send(false);compatOn=false}
     if(res.status===404)return {notFound:true};
     if(res.status===429||res.status===420){const e=new Error(`ESI asked us to slow down (${res.status===429?'rate limit':'error limit'}). The page pauses automatically — try again in a minute.`);e.status=res.status;throw e}
     if(!res.ok){let m='';try{m=(await res.json()).error||''}catch(e){}const e=new Error(`ESI returned ${res.status}${m?': '+m:''}`);e.status=res.status;throw e}
@@ -131,9 +141,9 @@ async function volOf(id){if(volCache.has(id))return volCache.get(id);const t=awa
 const locNames=new Map();
 async function resolveLocs(ids){
   const need=[...new Set(ids)].filter(i=>i<1e9&&!locNames.get(i));
-  if(need.length){try{const r=await esi('/universe/names/',{method:'POST',body:need,ttl:864e5});(r.data||[]).forEach(x=>locNames.set(x.id,x.name))}catch(e){}}
+  if(need.length){const out=[];for(let i=0;i<need.length;i+=1000)await namesFor(need.slice(i,i+1000),out);out.forEach(x=>locNames.set(x.id,x.name))}
   const st=[...new Set(ids)].filter(i=>i>=1e9&&!locNames.get(i));
-  if(st.length&&typeof structName==='function')await Promise.all(st.slice(0,20).map(async i=>{const n=await structName(i);if(n)locNames.set(i,n)}));
+  if(st.length&&typeof structName==='function')await pool(st,4,async i=>{try{const n=await structName(i);if(n)locNames.set(i,n)}catch(e){}});
   document.querySelectorAll('[data-loc]:not(.hloc)').forEach(el=>{const id=+el.dataset.loc;el.textContent=id>=1e9?(locNames.get(id)||'Player structure'):(locNames.get(id)||'Station '+id);el.title=el.textContent});
 }
 

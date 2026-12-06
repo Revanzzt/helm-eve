@@ -54,6 +54,22 @@ For an offline copy, download [`dist/heathen-eve-market-tracker.html`](dist/heat
 
 Blueprints, reprocessing outputs and PI schematics come from CCP's Static Data Export (SDE), which ESI doesn't provide. The **Update static data** GitHub Action downloads it every Wednesday and writes compact files to `data/`, which the site loads only when a feature needs them. To refresh it straight away, open the repository's **Actions** tab, choose **Update static data** and press **Run workflow**. If nothing has been committed for 45 days, the Action leaves a small marker file so GitHub doesn't pause the weekly schedule. Offline copies don't include this data, so industry, PI and reprocessing features need the hosted site.
 
+## Tests
+
+`tests/` holds browser tests that run the real page in headless Chromium against a mock ESI and EVE login, so they never touch CCP's servers. They run automatically on every push (the **Tests** workflow) and fail on any page error or Content Security Policy violation.
+
+```
+pip install pytest playwright
+python -m playwright install chromium
+python -m pytest -q tests
+```
+
+## Security and privacy
+
+- Logins use EVE SSO with PKCE; tokens stay in your browser, are checked when received, are left out of backups, and are revoked at CCP when you log out.
+- A Content Security Policy lets the page run only its own scripts and talk only to ESI, EVE login and CCP's image server. Names from ESI and players are escaped before they reach the page.
+- Fonts are self-hosted (the **Self-host web fonts** workflow downloads them once), so visitors' browsers don't contact Google.
+
 ## Project layout
 
 | Path | What's in it |
@@ -70,6 +86,8 @@ Blueprints, reprocessing outputs and PI schematics come from CCP's Static Data E
 | `js/pi.js` | Planetary Industry: margins and colonies |
 | `js/buyback.js` | Corp buyback quotes, quote checking and settings |
 | `buyback.json` | The corp's published buyback rates |
+| `tests/` | Browser tests with a mock ESI (see Tests) |
+| `tools/fetch_fonts.py` | Downloads the web fonts into `assets/fonts/` |
 | `js/app.js` | Order helper, price alerts, backup, watchlist, routing, start-up |
 | `assets/` | Logo, banner and emblem |
 | `tools/build_single.py` | Rebuilds `dist/` (the single-file copy) |

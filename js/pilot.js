@@ -2,7 +2,9 @@
 // Files load in order: core, market, tools, pilot, app. They share one global scope.
 
 // ---------- EVE login (SSO with PKCE; no server) ----------
-const SSO_AUTH='https://login.eveonline.com/v2/oauth/authorize/',SSO_TOKEN='https://login.eveonline.com/v2/oauth/token';
+const SSO_AUTH='https://login.eveonline.com/v2/oauth/authorize/',SSO_TOKEN='https://login.eveonline.com/v2/oauth/token',SSO_REVOKE='https://login.eveonline.com/v2/oauth/revoke';
+const ss={get(k){try{return JSON.parse(sessionStorage.getItem('emt.'+k))}catch(e){return null}},set(k,v){try{v==null?sessionStorage.removeItem('emt.'+k):sessionStorage.setItem('emt.'+k,JSON.stringify(v))}catch(e){}}};
+async function revokeToken(rt){if(!rt)return;try{await fetch(SSO_REVOKE,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({token_type_hint:'refresh_token',token:rt,client_id:clientId()})})}catch(e){}}
 const CLIENT_ID_BUILTIN='53ba382284204b99af18fd363125c154';
 const SCOPES=['esi-skills.read_skills.v1','esi-characters.read_standings.v1','esi-markets.read_character_orders.v1','esi-wallet.read_character_wallet.v1','esi-industry.read_character_mining.v1','esi-location.read_location.v1','esi-universe.read_structures.v1'];
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -21,7 +23,7 @@ async function login(extra=[]){
   const challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
   const st=b64url(crypto.getRandomValues(new Uint8Array(16)));
   const sc=[...new Set([...SCOPES,...wantScopes(),...extra])];
-  store.set('pkce',{verifier,state:st,hash:location.hash,extra});
+  ss.set('pkce',{verifier,state:st,hash:location.hash,extra});store.set('pkce',null);
   location.href=SSO_AUTH+'?'+new URLSearchParams({response_type:'code',redirect_uri:REDIRECT,client_id:clientId(),scope:sc.join(' '),code_challenge:challenge,code_challenge_method:'S256',state:st});
 }
 async function tokenReq(body){
@@ -31,12 +33,14 @@ async function tokenReq(body){
 }
 function saveToken(tok){
   const p=jwtPayload(tok.access_token),id=+String(p.sub).split(':').pop(),c=chars();
+  // sanity-check the token's claims (it came straight from CCP over HTTPS; this catches mix-ups, not forgeries)
+  const aud=[].concat(p.aud||[]);if(!/login\.eveonline\.com$/.test(String(p.iss||'').replace(/^https?:\/\//,''))||!aud.includes('EVE Online')||!aud.includes(clientId())||!/^CHARACTER:EVE:\d+$/.test(String(p.sub))||(p.exp&&p.exp*1000<Date.now()-300e3))throw new Error("EVE's login service returned an unexpected token. Please try logging in again.");
   c[id]=Object.assign(c[id]||{},{id,name:p.name,access:tok.access_token,refresh:tok.refresh_token||(c[id]&&c[id].refresh),exp:Date.now()+(+tok.expires_in||1199)*1000,scopes:Array.isArray(p.scp)?p.scp:String(p.scp||'').split(' ').filter(Boolean),bad:false});
   saveChars(c);store.set('activeChar',id);return c[id];
 }
 async function handleCallback(){
   const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
-  const saved=store.get('pkce',null);history.replaceState(null,'',REDIRECT+((saved&&saved.hash)||'#pilot'));store.set('pkce',null);
+  const saved=ss.get('pkce')||store.get('pkce',null);history.replaceState(null,'',REDIRECT+((saved&&saved.hash)||'#pilot'));ss.set('pkce',null);store.set('pkce',null);
   if(q.has('error')){
     if(saved&&saved.extra&&saved.extra.length){store.set('wantScopes',wantScopes().filter(x=>!saved.extra.includes(x)));store.set('wantAssets',false);err(`EVE refused the extra permission (${q.get('error_description')||q.get('error')}). Add ${saved.extra.join(' and ')} to the app on developers.eveonline.com, then try again. Normal login still works.`)}
     else err('EVE login was cancelled or failed: '+(q.get('error_description')||q.get('error')));return}
@@ -146,7 +150,7 @@ document.addEventListener('click',e=>{
   else if(e.target.closest&&e.target.closest('.hloc'))useHangar(e.target.closest('.hloc').dataset.loc);
   else if(id==='plCidSave'){const v=$('#plCid').value.trim();store.set('clientId',v);PILOT.msg=v?'Client ID saved.':'';renderPilotCard()}
   else if(id==='plSync')syncPilot();
-  else if(id==='plOut'){const c=activeChar();if(!c)return;const all=chars();delete all[c.id];saveChars(all);store.set('activeChar',+Object.keys(all)[0]||0);PILOT.data=null;PILOT.msg=`Logged out ${c.name}.`;renderPilotCard();if(state.view==='pilot')renderPilotView();if(activeChar())syncPilot()}
+  else if(id==='plOut'){const c=activeChar();if(!c)return;const all=chars();revokeToken(all[c.id]&&all[c.id].refresh);delete all[c.id];saveChars(all);store.set('activeChar',+Object.keys(all)[0]||0);PILOT.data=null;PILOT.msg=`Logged out ${c.name}.`;renderPilotCard();if(state.view==='pilot')renderPilotView();if(activeChar())syncPilot()}
   else if(id==='plToOre')pilotToOre();
 });
 document.addEventListener('change',e=>{if(e.target.id==='obOn'){store.set('obOn',e.target.checked);if(e.target.checked){unlockAudio();checkOutbid()}return}if(e.target.id==='plSwitch'){store.set('activeChar',+e.target.value);PILOT.data=null;renderPilotCard();syncPilot()}});
@@ -189,7 +193,10 @@ function notifyOutbid(list){
     flashT=setInterval(()=>{document.title=(on=!on)?`● Outbid — ${list[0].n}`:base},1000);
     window.addEventListener('focus',()=>{clearInterval(flashT);document.title=base},{once:true})}
 }
-async function renderPilotView(){
+let pvBusy=null,pvAgain=false;
+function renderPilotView(){if(pvBusy){pvAgain=true;return pvBusy}
+  pvBusy=renderPilotViewNow().catch(e=>err(e.message)).finally(()=>{pvBusy=null;if(pvAgain){pvAgain=false;renderPilotView()}});return pvBusy}
+async function renderPilotViewNow(){
   const c=activeChar(),d=PILOT.data;
   ['plOrdC','plTxC','plMineC','plPotC'].forEach(i=>$('#'+i).hidden=!d);
   $('#plStats').hidden=!d;

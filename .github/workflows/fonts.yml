@@ -1,0 +1,45 @@
+name: Self-host web fonts
+
+# Downloads Rajdhani and Inter into assets/fonts/ and writes css/fonts.css, so the site
+# doesn't load anything from Google. Runs when the script changes or from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/fetch_fonts.py
+      - .github/workflows/fonts.yml
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python3 tools/fetch_fonts.py
+      - name: Commit if anything changed
+        id: commit
+        run: |
+          if [ -n "$(git status --porcelain assets/fonts css/fonts.css)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/fonts css/fonts.css
+            git commit -m "Self-host web fonts"
+            git pull --rebase origin main
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Ask GitHub Pages to redeploy
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds"

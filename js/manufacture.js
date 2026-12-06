@@ -126,15 +126,17 @@ function renderMf(){
 }
 // product search
 function mfSuggest(){
-  const q=$('#mfQ').value.trim().toLowerCase(),dd=$('#mfDD');if(!q||!MFX.list){dd.hidden=true;return}
+  const q=$('#mfQ').value.trim().toLowerCase(),dd=$('#mfDD');if(!q||!MFX.list){mfClose();return}
   const hits=[];for(const x of MFX.list){const i=x[2].indexOf(q);if(i<0)continue;hits.push([i===0?0:x[2].includes(' '+q)?1:2,x]);if(hits.length>400)break}
   hits.sort((a,b)=>a[0]-b[0]||a[1][1].length-b[1][1].length);
-  dd.innerHTML=hits.slice(0,12).map(([,x])=>`<button data-id="${x[0]}"><img src="${IMG(x[0])}" alt="">${esc(x[1])}</button>`).join('')||'<div class="mute" style="padding:8px">No buildable item matches.</div>';dd.hidden=false;
+  MFX.sel=0;dd.innerHTML=hits.slice(0,12).map(([,x],i)=>`<button type="button" role="option" id="mfo${i}" tabindex="-1" aria-selected="${i===0}" data-id="${x[0]}"><img src="${IMG(x[0])}" alt="">${esc(x[1])}</button>`).join('')||'<div class="mute" style="padding:8px" role="status">No buildable item matches.</div>';dd.hidden=false;
+  $('#mfQ').setAttribute('aria-expanded','true');if(hits.length)$('#mfQ').setAttribute('aria-activedescendant','mfo0');
 }
+function mfClose(){$('#mfDD').hidden=true;$('#mfQ').setAttribute('aria-expanded','false');$('#mfQ').removeAttribute('aria-activedescendant')}
 function mfPick(id){
   MF.prod=id;const bp=MFX.products.get(id),own=(IND.rows||[]).filter(x=>x.id===bp).sort((a,b)=>a.copy-b.copy||b.me-a.me)[0];
   if(own){MF.me=own.me;MF.te=own.te;if(own.copy)MF.runs=Math.min(+MF.runs||1,own.runs)}
-  mfSave();$('#mfDD').hidden=true;mfForm();mfRun();
+  mfSave();mfClose();mfForm();mfRun();
 }
 async function renderCalc(){
   try{await mfStatic()}catch(e){$('#mfMsg').textContent=e.message;return}
@@ -151,8 +153,11 @@ function mfInput(e){
 }
 $('#mfForm').addEventListener('input',mfInput);
 $('#mfQ').addEventListener('input',mfSuggest);
-$('#mfQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#mfDD button');if(b)mfPick(+b.dataset.id)}if(e.key==='Escape')$('#mfDD').hidden=true});
-$('#mfDD').addEventListener('click',e=>{const b=e.target.closest('button');if(b)mfPick(+b.dataset.id)});
+$('#mfQ').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('#mfDD button')];
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&bs.length&&!$('#mfDD').hidden){e.preventDefault();MFX.sel=((MFX.sel||0)+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.setAttribute('aria-selected',i===MFX.sel));$('#mfQ').setAttribute('aria-activedescendant','mfo'+MFX.sel);bs[MFX.sel].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){const b=bs[MFX.sel||0];if(b)mfPick(+b.dataset.id)}else if(e.key==='Escape')mfClose()});
+$('#mfQ').addEventListener('blur',()=>setTimeout(mfClose,150));
+$('#mfDD').addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();mfPick(+b.dataset.id)}});
 $('#mfLocB').onclick=async()=>{const c=activeChar();try{const r=await authEsi(c,`/characters/${c.id}/location/`,30e3);await brMap();MF.sys=BR.map.sys[r.data.solar_system_id][0];mfSave();mfForm();mfRun()}catch(e){err(e.message)}};
 // "Build cost" from an item page or the blueprint library
 async function mfOpenFor(prod,bpRow){

@@ -225,3 +225,5 @@ tr.sel td{background:#3b2a14}
 .bbk{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.bbk span{color:var(--mute)}.bbk b{font-size:17px;word-break:break-all}
 .bbdraft{border:2px solid #ff4d4d;border-left-width:8px;background:#5c0d10;color:#fff;border-radius:10px;padding:12px 16px;font-size:16px;max-width:none;box-shadow:0 0 18px #ff2d2d55}
 .bbdraft b{color:#ffd23f;text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--acc);color:#1a1006;padding:8px 14px;border-radius:8px;font-weight:600}.skip:focus{left:12px}
+textarea:focus{outline:2px solid var(--acc);outline-offset:1px}

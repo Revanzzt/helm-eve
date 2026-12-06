@@ -1,0 +1,155 @@
+"""End-to-end checks of the site against a mock ESI (see conftest.py). Every test also fails on any
+page error or Content Security Policy violation (the `page` fixture checks both)."""
+import base64, json, pathlib, subprocess, sys, time
+
+from conftest import ROOT, login
+
+
+def test_home_loads(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(800)
+    assert "Live prices" in page.inner_text("#v-home")
+
+
+def test_search_uses_static_index(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(800)
+    page.fill("#q", "damage control")
+    page.wait_for_timeout(200)
+    first = page.inner_text("#dd button[role=option]")
+    assert first.startswith("Damage Control II")
+    assert page.get_attribute("#q", "aria-expanded") == "true"
+    assert page.get_attribute("#q", "aria-activedescendant") == "ddo0"
+
+
+def test_item_page_hauling_uses_local_star_map(page, base_url, esi):
+    esi.mode["amarr_markup"] = 1.3
+    page.goto(base_url + "#587")
+    page.wait_for_timeout(3000)
+    assert "Jita → Amarr, 11 jumps" in page.inner_text("#arb")
+    page.select_option("#routeF", "secure")
+    page.wait_for_timeout(800)
+    assert "34" in page.inner_text("#haulT").split("\n")[0]
+    assert esi.calls.get("route", 0) == 0, "ESI's retiring GET /route must not be called"
+
+
+def test_structure_name_is_escaped(page, base_url):
+    evil = '<img src=x onerror="window.__pwned=1">'
+    page.goto(base_url)
+    page.evaluate("e=>localStorage.setItem('emt.customHubs',JSON.stringify([{k:'s1',n:e,full:e,rn:'X',r:'S1',hr:10000002,s:1,sys:30000142,struct:true}]))", evil)
+    page.goto(base_url + "#587")
+    page.reload()
+    page.wait_for_timeout(2500)
+    assert page.evaluate("window.__pwned||0") == 0
+    assert evil in page.inner_text("#hubT")
+
+
+def test_appraisal_totals(page, base_url):
+    page.goto(base_url + "#appraise")
+    page.fill("#apIn", "Tritanium 1000\nFoobar Widget 3")
+    page.click("#apGo")
+    page.wait_for_timeout(2500)
+    stats = page.inner_text("#apStats")
+    assert "4,750 ISK" in stats  # 1,000 × best buy 4.75
+    assert "Foobar Widget" in page.inner_text("#apBad")
+
+
+def test_build_calculator_material_efficiency(page, base_url):
+    page.goto(base_url + "#621")
+    page.wait_for_timeout(2000)
+    page.click("#buildBtn")
+    page.wait_for_timeout(3000)
+    mats = page.inner_text("#mfMatT")
+    assert "486,000" in mats  # 540,000 Tritanium at ME 10
+    assert "cost index" in page.inner_text("#mfStats")
+
+
+def test_pi_customs_tax(page, base_url):
+    page.goto(base_url + "#pi")
+    page.wait_for_timeout(4000)
+    page.click("#piTiers button[data-t='1']")
+    page.wait_for_timeout(300)
+    first = page.inner_text("#piT").split("\n")
+    assert any("1,550" in line for line in first[:3])  # export 20×400×10% + import 3000×5×10%×50%
+
+
+def test_buyback_check_ignores_settings_in_link(page, base_url):
+    q = {"v": 1, "t": int(time.time() * 1000), "c": "Heathen's Inc", "k": "X", "cfg": {"rates": {"Ships": 150}}, "i": [[587, 1]], "p": 999999}
+    s = base64.urlsafe_b64encode(json.dumps(q).encode()).decode().rstrip("=")
+    page.goto(base_url + "#buyback/q/" + s)
+    page.wait_for_timeout(2500)
+    out = page.inner_text("#bvOut")
+    assert "380,000 ISK" in out  # Rifter: buy 475,000 × 80% published rate, not 150%
+    assert "the quote asks for more" in out
+    assert "settings edited in the seller's browser" in out
+
+
+def test_token_refresh_runs_once_and_only_rejection_logs_out(page, base_url, esi):
+    login(page, base_url, ["esi-wallet.read_character_wallet.v1"], expired=True)
+    page.goto(base_url + "#appraise")
+    page.wait_for_timeout(500)
+    esi.calls["token"] = 0
+    expire = "()=>{const x=JSON.parse(localStorage.getItem('emt.chars'));x['90001'].exp=Date.now()-1000;localStorage.setItem('emt.chars',JSON.stringify(x))}"
+    page.evaluate(expire)
+    states = page.evaluate("async()=>(await Promise.allSettled([1,2,3,4,5,6].map(()=>tokenFor(activeChar())))).map(r=>r.status)")
+    assert states == ["fulfilled"] * 6 and esi.calls["token"] == 1
+    esi.mode["token"] = "net"
+    page.evaluate(expire)
+    msg = page.evaluate("async()=>{try{await tokenFor(activeChar());return 'ok'}catch(e){return e.message}}")
+    assert "Couldn't refresh" in msg
+    assert not page.evaluate("JSON.parse(localStorage.getItem('emt.chars'))['90001'].bad")
+    esi.mode["token"] = "bad"
+    msg = page.evaluate("async()=>{try{await tokenFor(activeChar());return 'ok'}catch(e){return e.message}}")
+    assert "expired" in msg and page.evaluate("JSON.parse(localStorage.getItem('emt.chars'))['90001'].bad")
+
+
+def test_logout_revokes_refresh_token(page, base_url, esi):
+    esi.extra["/wallet/transactions/"] = []
+    esi.extra["/wallet/"] = 1234567.89
+    login(page, base_url, ["esi-wallet.read_character_wallet.v1"])
+    page.goto(base_url + "#pilot")
+    page.reload()
+    page.wait_for_timeout(1000)
+    page.click("#plOut")
+    page.wait_for_timeout(800)
+    assert esi.calls.get("revoke", 0) == 1
+    assert page.evaluate("JSON.parse(localStorage.getItem('emt.chars'))") == {}
+
+
+def test_station_names_survive_a_bad_id_and_large_batches(page, base_url, esi):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    ids = list(range(60000001, 60001501)) + [1]
+    page.evaluate("ids=>resolveLocs(ids)", ids)
+    assert page.evaluate("[locNames.get(60000001),locNames.get(60001500)]") == ["Station 60000001", "Station 60001500"]
+    assert esi.calls["names"] >= 3  # 1,000 + 501 split around the bad ID
+
+
+def test_restore_skips_logins_and_unknown_keys(page, base_url):
+    page.goto(base_url)
+    backup = {"app": "heathen-eve-market-tracker", "version": 1, "saved": "2026-12-06",
+              "data": {"emt.chars": json.dumps({"1": {"id": 1, "refresh": "stolen"}}), "emt.watch": json.dumps([{"id": 34, "n": "Tritanium"}]), "emt.evil": "1"}}
+    page.click("#bkRestore")
+    page.fill("#bkText", json.dumps(backup))
+    page.click("#bkApply")
+    page.wait_for_timeout(300)
+    assert "2 unknown entries skipped" in page.inner_text("#bkMsg")
+    assert page.evaluate("localStorage.getItem('emt.chars')") is None
+    page.wait_for_timeout(1200)  # page reloads after restoring
+
+
+def test_storage_full_is_reported(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    ok = page.evaluate("()=>{Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError')};return store.set('x',1)}")
+    page.wait_for_timeout(100)
+    assert ok is False
+    assert "storage for the site is full" in page.inner_text("#err")
+
+
+def test_offline_copy_builds_without_csp(tmp_path):
+    out = tmp_path / "single.html"
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build_single.py"), str(out)], check=True, capture_output=True)
+    html = out.read_text()
+    assert "Content-Security-Policy" not in html
+    assert '<script src="js/' not in html

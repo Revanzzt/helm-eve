@@ -3,53 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://esi.evetech.net https://login.eveonline.com; img-src 'self' data: blob: https://images.evetech.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://esi.evetech.net https://login.eveonline.com; img-src 'self' data: blob: https://images.evetech.net; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Heathen Eve Market Tracker</title>
 <link rel="icon" type="image/png" href="assets/emblem.png">
 <link rel="apple-touch-icon" href="assets/emblem.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
-  <button class="brand" id="brand" title="Home"><img class="emb" data-emblem alt="" width="38" height="38"><img class="logo" src="assets/logo.jpg" alt="Heathen's Inc" width="113" height="26"><span>Eve Market Tracker</span></button>
+  <button type="button" class="brand" id="brand" title="Home"><img class="emb" data-emblem alt="" width="38" height="38"><img class="logo" src="assets/logo.jpg" alt="Heathen's Inc" width="113" height="26"><span>Eve Market Tracker</span></button>
   <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pi" data-v="pi">PI</a><a href="#buyback" data-v="buyback">Buyback</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
-  <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+  <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
-    <div class="dd" id="dd" role="listbox" hidden></div>
+    <input id="q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dd" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
+    <div class="dd" id="dd" role="listbox" aria-label="Matching items" hidden></div>
   </div>
   <div class="ctl">
     <select id="hub" aria-label="Trade hub"></select>
     <div class="seg" role="group" aria-label="Order scope">
-      <button id="scStation" aria-pressed="true">Hub station</button>
-      <button id="scRegion" aria-pressed="false">Whole region</button>
+      <button type="button" id="scStation" aria-pressed="true">Hub station</button>
+      <button type="button" id="scRegion" aria-pressed="false">Whole region</button>
     </div>
   </div>
 </header>
 
 <div class="wrap">
 <main id="main">
-  <div class="err" id="err" hidden></div>
+  <div class="err" id="err" role="alert" hidden></div>
   <div class="alertbar" id="alertBar" hidden></div>
   <section class="card tool" id="smPanel" hidden style="margin-bottom:16px">
     <h2>Add a market</h2>
     <p class="note" style="margin:0">Extra markets work like the five main hubs everywhere: item pages, hub comparison and hauling, watchlist, alerts, scanner and the Ore seller.</p>
     <h3 style="font-size:18px;margin-top:6px">NPC station</h3>
     <div class="row"><span class="mute" style="font-size:13px">Popular secondary hubs:</span><span id="npcPre" style="display:contents"></span></div>
-    <div class="row"><input class="inp" id="npcSys" placeholder="Or any system, e.g. Tash-Murkon Prime" style="flex:1 1 240px"><button class="btn" id="npcFind">Find stations</button></div>
-    <div class="sub" id="npcMsg"></div>
+    <div class="row"><input class="inp" id="npcSys" placeholder="Or any system, e.g. Tash-Murkon Prime" style="flex:1 1 240px"><button type="button" class="btn" id="npcFind">Find stations</button></div>
+    <div class="sub" id="npcMsg" role="status"></div>
     <div class="hlocs" id="npcList"></div>
     <h3 style="font-size:18px;margin-top:10px">Player structure</h3>
     <p class="note" style="margin:0">Markets in player-owned structures you can dock at, such as a trade citadel or your corp's market. Prices come from your logged-in character's view of the market.</p>
     <div id="smNeed"></div>
     <div class="hlocs" id="smCands"></div>
-    <div class="row"><input class="inp" id="smId" inputmode="numeric" placeholder="Or a structure ID, e.g. 1035466617946" style="flex:1 1 260px"><button class="btn" id="smAddId">Add by ID</button><button class="btn" id="smClose">Close</button></div>
-    <div class="sub" id="smMsg"></div>
+    <div class="row"><input class="inp" id="smId" inputmode="numeric" placeholder="Or a structure ID, e.g. 1035466617946" style="flex:1 1 260px"><button type="button" class="btn" id="smAddId">Add by ID</button><button type="button" class="btn" id="smClose">Close</button></div>
+    <div class="sub" id="smMsg" role="status"></div>
     <div id="smList"></div>
   </section>
 
@@ -68,7 +67,7 @@
       <div class="ihead">
         <img id="iIcon" alt="">
         <div><h1 id="iName">—</h1><div class="meta" id="iMeta"></div></div>
-        <div class="act"><button class="btn" id="buildBtn" hidden>Build cost</button><button class="btn" id="alertBtn">Add alert</button><button class="btn" id="watchBtn">☆ Watch</button><button class="btn" id="refreshBtn">Refresh</button></div>
+        <div class="act"><button type="button" class="btn" id="buildBtn" hidden>Build cost</button><button type="button" class="btn" id="alertBtn">Add alert</button><button type="button" class="btn" id="watchBtn">☆ Watch</button><button type="button" class="btn" id="refreshBtn">Refresh</button></div>
       </div>
       <div class="stats" id="stats"></div>
       <div class="alertform" id="alertForm" hidden>
@@ -76,7 +75,7 @@
         <label>&nbsp;<select id="alOp" aria-label="Condition"><option value="below">falls to or below</option><option value="above">rises to or above</option></select></label>
         <label>Price (ISK)<input class="inp" id="alPrice" type="number" min="0" step="0.01"></label>
         <span class="mute" id="alHub" style="padding-bottom:12px"></span>
-        <button class="btn pri" id="alAdd">Add alert</button><button class="btn" id="alCancel">Cancel</button>
+        <button type="button" class="btn pri" id="alAdd">Add alert</button><button type="button" class="btn" id="alCancel">Cancel</button>
       </div>
       <div id="itemAlerts"></div>
     </div>
@@ -89,7 +88,7 @@
     <div class="card chartcard">
       <div class="chd">
         <h2>Price history</h2>
-        <div class="seg" role="group" aria-label="Data source" id="modes"><button data-m="daily">Daily</button><button data-m="rec">Recorded</button><button data-m="cmp">Compare</button></div>
+        <div class="seg" role="group" aria-label="Data source" id="modes"><button type="button" data-m="daily">Daily</button><button type="button" data-m="rec">Recorded</button><button type="button" data-m="cmp">Compare</button></div>
         <div class="legend" id="legC" hidden></div>
         <div class="legend" id="legR" hidden><span><i style="background:var(--sell)"></i>Best sell</span><span><i style="background:var(--buy)"></i>Best buy</span></div>
         <div class="legend" id="legD">
@@ -99,7 +98,7 @@
           <span><i style="background:#3a4658;height:10px"></i>Volume</span>
         </div>
         <div class="seg" role="group" aria-label="Range" id="ranges">
-          <button data-r="7">7D</button><button data-r="30">1M</button><button data-r="90">3M</button><button data-r="180">6M</button><button data-r="365">1Y</button><button data-r="0">All</button>
+          <button type="button" data-r="7">7D</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="180">6M</button><button type="button" data-r="365">1Y</button><button type="button" data-r="0">All</button>
         </div>
       </div>
       <div class="cmpbar" id="cmpBar" hidden><input class="inp" id="cmpIn" list="cmpList" placeholder="Add an item to compare (up to 3)" autocomplete="off"><datalist id="cmpList"></datalist><span id="cmpChips" style="display:contents"></span></div>
@@ -109,7 +108,7 @@
     <div class="card chartcard">
       <div class="chd"><h2>Market depth</h2>
         <div class="legend"><span><i style="background:var(--buy)"></i>Buy orders (demand)</span><span><i style="background:var(--sell)"></i>Sell orders (stock)</span></div>
-        <div class="seg" role="group" aria-label="Depth range" id="dRanges" style="margin-left:auto"><button data-d="0.05">±5%</button><button data-d="0.15">±15%</button><button data-d="0.5">±50%</button></div>
+        <div class="seg" role="group" aria-label="Depth range" id="dRanges" style="margin-left:auto"><button type="button" data-d="0.05">±5%</button><button type="button" data-d="0.15">±15%</button><button type="button" data-d="0.5">±50%</button></div>
       </div>
       <div class="fig sm"><svg id="depth" role="img" aria-label="Market depth chart"></svg><div class="tip" id="dtip" hidden></div></div>
       <div class="note" id="depthNote">Cumulative units available at each price, from the best price outward. Steep walls show big orders holding the price.</div>
@@ -126,7 +125,7 @@
         <label>Your price (ISK)<input class="inp" id="ohPrice" type="number" step="0.01" min="0" placeholder="e.g. 5130000"></label>
         <label>Quantity left<input class="inp" id="ohQty" type="number" min="1" step="1" placeholder="1"></label>
         <label id="ohCostL">Your cost per unit<input class="inp" id="ohCost" type="number" step="0.01" min="0" placeholder="optional"></label>
-        <label>&nbsp;<button class="btn" id="ohClear">Forget order</button></label>
+        <label>&nbsp;<button type="button" class="btn" id="ohClear">Forget order</button></label>
       </div>
       <div class="stats" id="ohOut"></div>
       <div class="note">Prices follow EVE's rule of at most four significant digits. Update fee uses your broker fee and Advanced Broker Relations level from Fees &amp; skills.</div>
@@ -145,7 +144,7 @@
     <h1>Appraisal</h1>
     <p>Paste items copied from your inventory, a cargo hold, a contract, or an EFT-format fitting. Lines like <code>Tritanium 1000</code>, <code>5x Hobgoblin II</code> or <code>Hobgoblin II x5</code> work too. Prices are top-of-book at the selected hub.</p>
     <textarea id="apIn" spellcheck="false" placeholder="[Gila, PvE]&#10;Damage Control II&#10;Large Shield Extender II&#10;Hobgoblin II x5&#10;&#10;Tritanium	120000&#10;Pyerite	40000"></textarea>
-    <div class="row"><button class="btn pri" id="apGo">Appraise</button><button class="btn" id="apClear">Clear</button><button class="btn" id="apCopy" disabled>Copy summary</button><div class="prog" id="apProg" hidden><i></i></div><span class="mute" id="apMsg"></span></div>
+    <div class="row"><button type="button" class="btn pri" id="apGo">Appraise</button><button type="button" class="btn" id="apClear">Clear</button><button type="button" class="btn" id="apCopy" disabled>Copy summary</button><div class="prog" id="apProg" hidden><i></i></div><span class="mute" id="apMsg" role="status"></span></div>
     <div class="stats" id="apStats" hidden></div>
     <div class="bad" id="apBad" hidden></div>
     <div class="scroll" style="max-height:none" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num" title="Value if reprocessed, materials sold into buy orders after tax; gold when it beats selling">Reprocess</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
@@ -158,17 +157,17 @@
       <label>Item set<select id="scSet"></select></label>
       <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
       <label>Min. net margin %<input class="inp" id="scPct" type="number" step="0.5" value="5" style="width:130px"></label>
-      <label>&nbsp;<button class="btn pri" id="scGo">Run scan</button></label>
+      <label>&nbsp;<button type="button" class="btn pri" id="scGo">Run scan</button></label>
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
-    <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg"></span></div>
+    <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
     <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy">Buy order</th><th class="num" data-k="sell">Sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
     <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
   </section>
 
   <section id="v-ore" class="card tool" hidden>
     <h1>Ore seller</h1>
-    <div class="seg" role="group" aria-label="Ore tools" id="orModes" style="justify-self:start"><button data-m="sell">Plan my sale</button><button data-m="comp">Compression profits</button></div>
+    <div class="seg" role="group" aria-label="Ore tools" id="orModes" style="justify-self:start"><button type="button" data-m="sell">Plan my sale</button><button type="button" data-m="comp">Compression profits</button></div>
     <details class="refset" id="refset"><summary>Refining setup <span class="mute" id="rsSum" style="font-weight:400"></span></summary>
       <div class="row">
         <label>Facility<select id="rsFac"><option value="npc">NPC station</option><option value="cit">Citadel / Engineering Complex</option><option value="ath">Athanor</option><option value="tat">Tatara</option></select></label>
@@ -188,19 +187,19 @@
     <div id="orSell" class="tool">
     <p>Plan where to sell a large amount of ore, or anything bulky. It works down every buy order at the five hubs and the buy orders whose range reaches your home system, compares raw with compressed ore, counts jumps and hauler trips, and finds the best split across places. Compression is 1:1 in units, so raw and compressed prices compare directly.</p>
     <div id="orHangBox" hidden>
-      <div class="row"><button class="btn pri" id="orHang">Load ore from my hangars</button><span class="mute" id="orHangMsg" style="font-size:13px"></span></div>
+      <div class="row"><button type="button" class="btn pri" id="orHang">Load ore from my hangars</button><span class="mute" id="orHangMsg" style="font-size:13px" role="status"></span></div>
       <div class="hlocs" id="orHangList"></div>
     </div>
     <textarea id="orIn" spellcheck="false" placeholder="Paste your ore hold, or one ore per line:&#10;Veldspar	1,250,000&#10;Scordite 480000&#10;Compressed Pyroxeres x 90000"></textarea>
     <div class="row">
       <label>Home system<input class="inp" id="orSys" placeholder="e.g. Hek" style="width:180px" autocomplete="off"></label>
-      <label id="orLocL" hidden>&nbsp;<button class="btn" id="orLoc">Use my location</button></label>
+      <label id="orLocL" hidden>&nbsp;<button type="button" class="btn" id="orLoc">Use my location</button></label>
       <label>Hauler cargo (m³)<input class="inp" id="orCargo" type="number" min="1" step="1000" style="width:150px"></label>
       <label>Hauling route<select id="orRoute"><option value="shortest">Shortest</option><option value="secure">Safer (high-sec)</option></select></label>
       <label>Forms<select id="orComp"><option value="1">Compare raw and compressed</option><option value="0">Only what I pasted</option></select></label>
-      <label>&nbsp;<button class="btn pri" id="orGo">Plan sale</button></label>
+      <label>&nbsp;<button type="button" class="btn pri" id="orGo">Plan sale</button></label>
     </div>
-    <div class="row" id="orProgRow" hidden><div class="prog" id="orProg"><i></i></div><span class="mute" id="orMsg"></span></div>
+    <div class="row" id="orProgRow" hidden><div class="prog" id="orProg"><i></i></div><span class="mute" id="orMsg" role="status"></span></div>
     <div class="bad" id="orBad" hidden></div>
     <div class="stats" id="orSum" hidden></div>
     <div id="orCmp"></div>
@@ -213,9 +212,9 @@
         <label>Items<select id="cpSet"><option value="all">All compressible items</option><option value="mine">Only ores in my sale list</option></select></label>
         <label>Where<select id="cpWhere"><option value="hub">At the selected hub</option><option value="any">Best across all hubs (slower)</option></select></label>
         <label>Min. total profit (ISK)<input class="inp" id="cpMin" type="number" min="0" step="100000" value="0" style="width:170px"></label>
-        <label>&nbsp;<button class="btn pri" id="cpGo">Find profits</button></label>
+        <label>&nbsp;<button type="button" class="btn pri" id="cpGo">Find profits</button></label>
       </div>
-      <div class="row" id="cpProgRow" hidden><div class="prog" id="cpProg"><i></i></div><span class="mute" id="cpMsg"></span></div>
+      <div class="row" id="cpProgRow" hidden><div class="prog" id="cpProg"><i></i></div><span class="mute" id="cpMsg" role="status"></span></div>
       <div class="stats" id="cpSum" hidden></div>
       <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="rawB">Raw buy order</th><th class="num" data-k="compB">Compressed buy order</th><th class="num" data-k="ref">Refine / unit</th><th class="num" data-k="own">Your ore: extra / unit</th><th class="num" data-k="ownP">Extra %</th><th class="num" data-k="per">Buy raw → sell compressed / unit</th><th class="num" data-k="units">Units profitable</th><th class="num" data-k="tot" aria-sort="descending">Total profit now</th><th class="num" data-k="vs">Space saved</th></tr></thead><tbody id="cpT"><tr><td colspan="10" class="empty">Press Find profits.</td></tr></tbody></table></div>
       <div class="note">“Refine / unit” is what one unit of ore is worth refined at your yield with the minerals sold into buy orders, after tax; gold when it beats selling raw or compressed. “Your ore: extra / unit” is the best compressed buy order minus the best raw buy order, after sales tax: what compressing your own ore adds when you sell it instantly. “Buy raw → sell compressed” buys from raw sell orders and sells into compressed buy orders, working down both order books. “Total profit now” is the whole opportunity at today's orders, after sales tax. In “best across hubs” mode the raw and compressed sides can be at different hubs, shown under the item name.</div>
@@ -226,8 +225,8 @@
     <h1>Industry</h1>
     <p>Every blueprint your logged-in characters own, where it is and how far it's researched, plus the Tech 1 blueprint originals you're still missing. Reading blueprints needs one extra read-only permission per character.</p>
     <div class="row" id="indActs"></div>
-    <div class="sub" id="indMsg"></div>
-    <div class="seg" role="group" aria-label="Industry tools" id="indModes" style="justify-self:start"><button data-m="lib">Blueprint library</button><button data-m="miss">Missing T1 BPOs</button><button data-m="route">Buying route</button><button data-m="calc">Build calculator</button><button data-m="jobs">Jobs</button></div>
+    <div class="sub" id="indMsg" role="status"></div>
+    <div class="seg" role="group" aria-label="Industry tools" id="indModes" style="justify-self:start"><button type="button" data-m="lib">Blueprint library</button><button type="button" data-m="miss">Missing T1 BPOs</button><button type="button" data-m="route">Buying route</button><button type="button" data-m="calc">Build calculator</button><button type="button" data-m="jobs">Jobs</button></div>
     <div id="indLib">
       <div class="row" id="indLibF" hidden>
         <input class="inp" id="indQ" placeholder="Filter by name" style="flex:1 1 200px" aria-label="Filter blueprints by name">
@@ -245,8 +244,8 @@
       <div class="row">
         <input class="inp" id="indMQ" placeholder="Filter by name or group, e.g. Frigate" style="flex:1 1 220px" aria-label="Filter missing blueprints">
         <label>Category<select id="indMCat" style="max-width:300px"></select></label>
-        <label>&nbsp;<button class="btn" id="indCopy">Copy as multibuy</button></label>
-        <label>&nbsp;<button class="btn pri" id="indPlan">Plan buying route</button></label>
+        <label>&nbsp;<button type="button" class="btn" id="indCopy">Copy as multibuy</button></label>
+        <label>&nbsp;<button type="button" class="btn pri" id="indPlan">Plan buying route</button></label>
       </div>
       <div class="stats" id="indMissStats"></div>
       <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Blueprint</th><th>Category</th><th>Group</th><th class="num">Est. price</th></tr></thead><tbody id="indMissT"></tbody></table></div>
@@ -256,14 +255,14 @@
       <p class="note" style="margin:0">Finds who sells each blueprint, picks the fewest, closest stations and puts them in flying order. Filter the Missing T1 BPOs list (for example to one category) and press <b>Plan buying route</b>. <span id="brWhat"></span></p>
       <div class="row">
         <label>Start system<input class="inp" id="brSys" style="width:200px" autocomplete="off"></label>
-        <label>&nbsp;<button class="btn" id="brLocB" hidden>Use my location</button></label>
+        <label>&nbsp;<button type="button" class="btn" id="brLocB" hidden>Use my location</button></label>
         <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="brHs" style="width:18px;height:18px;accent-color:var(--acc)"> High-sec only</label>
         <label style="flex:1 1 220px"><span>Pay up to <b id="brPremV">+10%</b> over the cheapest seller to skip stops</span><input type="range" id="brPrem" min="0" max="50" step="1" style="accent-color:var(--acc)"></label>
       </div>
-      <div class="sub" id="brSysMsg" style="color:var(--warn)"></div>
+      <div class="sub" id="brSysMsg" style="color:var(--warn)" role="status"></div>
       <div><div class="sub" style="margin-bottom:6px">Regions to search (jumps from your start). Nearby regions are ticked for you.</div><div class="chips" id="brRegs"></div></div>
-      <div class="row"><button class="btn pri" id="brGo">Find sellers and plan</button><span class="mute" id="brEst" style="font-size:13px"></span></div>
-      <div class="row" id="brProgRow" hidden><div class="prog" id="brProg"><i></i></div><span class="mute" id="brMsg"></span></div>
+      <div class="row"><button type="button" class="btn pri" id="brGo">Find sellers and plan</button><span class="mute" id="brEst" style="font-size:13px" role="status"></span></div>
+      <div class="row" id="brProgRow" hidden><div class="prog" id="brProg"><i></i></div><span class="mute" id="brMsg" role="status"></span></div>
       <div id="brOut" hidden>
         <div class="stats" id="brStats"></div>
         <h3 style="font-size:17px;margin:18px 0 6px">Price premium vs. jumps</h3>
@@ -278,7 +277,7 @@
     <div id="indCalc" hidden>
       <div id="mfForm" style="display:grid;gap:12px">
         <div class="row">
-          <label style="flex:1 1 260px;position:relative">Item to build<input class="inp" id="mfQ" placeholder="e.g. Caracal, Hobgoblin I, Nanite Repair Paste" autocomplete="off"><div class="mfdd" id="mfDD" hidden></div></label>
+          <label style="flex:1 1 260px;position:relative">Item to build<input class="inp" id="mfQ" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mfDD" placeholder="e.g. Caracal, Hobgoblin I, Nanite Repair Paste" autocomplete="off"><div class="mfdd" id="mfDD" role="listbox" aria-label="Buildable items" hidden></div></label>
           <label>Runs<input class="inp" id="mfRuns" type="number" min="1" style="width:90px"></label>
           <label>ME<input class="inp" id="mfMe" type="number" min="0" max="10" style="width:70px"></label>
           <label>TE<input class="inp" id="mfTe" type="number" min="0" max="20" step="2" style="width:70px"></label>
@@ -302,7 +301,7 @@
           <label>Component ME<input class="inp" id="mfCompMe" type="number" min="0" max="10" style="width:70px"></label>
         </div>
       </div>
-      <div class="sub" id="mfMsg" style="margin-top:10px">Pick something to build. Your own blueprint's ME and TE fill in when your library is loaded.</div>
+      <div class="sub" id="mfMsg" style="margin-top:10px" role="status">Pick something to build. Your own blueprint's ME and TE fill in when your library is loaded.</div>
       <div id="mfOut" hidden>
         <div class="stats" id="mfStats"></div>
         <div class="scroll" style="max-height:60vh;margin-top:14px"><table><thead><tr><th>Material</th><th class="num">Base</th><th class="num">Needed</th><th class="num">Buy each</th><th class="num" id="mfBuildH">Build each</th><th class="num">Total</th></tr></thead><tbody id="mfMatT"></tbody></table></div>
@@ -314,7 +313,7 @@
     </div>
     <div id="indJobs" hidden>
       <div class="row" id="jbActs"></div>
-      <div class="sub" id="jbMsg"></div>
+      <div class="sub" id="jbMsg" role="status"></div>
       <div class="stats" id="jbStats" hidden></div>
       <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Item</th><th>Activity</th><th class="num">Runs</th><th>Character</th><th>Location</th><th class="num">Ends</th><th class="num">Time left</th></tr></thead><tbody id="jbT"></tbody></table></div>
       <div class="note">Covers manufacturing, research, copying, invention and reactions for every logged-in character with industry job access. Alerts work while this site is open in a tab, like price alerts.</div>
@@ -324,7 +323,7 @@
   <section id="v-pi" class="card tool" hidden>
     <h1>Planetary Industry</h1>
     <p>What every PI product earns per factory after input costs and customs tax, and the state of your own colonies with an alert when an extractor stops.</p>
-    <div class="seg" role="group" aria-label="PI tools" id="piModes" style="justify-self:start"><button data-m="margins">Margins</button><button data-m="col">My colonies</button></div>
+    <div class="seg" role="group" aria-label="PI tools" id="piModes" style="justify-self:start"><button type="button" data-m="margins">Margins</button><button type="button" data-m="col">My colonies</button></div>
     <div id="piMar">
       <div class="row" id="piForm">
         <label>Hub<select id="piHub"></select></label>
@@ -333,8 +332,8 @@
         <label>Customs tax %<input class="inp" id="piTax" type="number" min="0" max="100" step="0.5" style="width:100px"></label>
         <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="piFree" style="width:18px;height:18px;accent-color:var(--acc)"> I extract raw (P0) materials myself</label>
       </div>
-      <div class="sub" id="piMsg"></div>
-      <div class="seg" role="group" aria-label="Tier" id="piTiers" style="justify-self:start;margin-top:6px"><button data-t="0">All</button><button data-t="1">P1</button><button data-t="2">P2</button><button data-t="3">P3</button><button data-t="4">P4</button></div>
+      <div class="sub" id="piMsg" role="status"></div>
+      <div class="seg" role="group" aria-label="Tier" id="piTiers" style="justify-self:start;margin-top:6px"><button type="button" data-t="0">All</button><button type="button" data-t="1">P1</button><button type="button" data-t="2">P2</button><button type="button" data-t="3">P3</button><button type="button" data-t="4">P4</button></div>
       <div class="scroll" style="max-height:70vh;margin-top:12px"><table><thead><tr><th>Product</th><th>Tier</th><th>Recipe per cycle</th><th class="num">Inputs</th><th class="num">Customs tax</th><th class="num">Output value</th><th class="num">Profit / cycle</th><th class="num">Profit / hour</th></tr></thead><tbody id="piT"></tbody></table></div>
       <div class="note">One factory cycle: P1 takes 30 minutes, P2–P4 one hour. Customs tax is export tax on the output plus half-rate import tax on the inputs, on CCP's fixed base values (P0 5, P1 400, P2 7,200, P3 60,000, P4 1,200,000 ISK per unit). High-sec NPC customs offices charge about 10%; player-owned ones set their own rate. Hover a recipe to see the raw materials in its full chain.</div>
       <h3 style="font-size:17px;margin:18px 0 6px">Raw materials (P0)</h3>
@@ -342,7 +341,7 @@
     </div>
     <div id="piCol" hidden>
       <div class="row" id="pcActs"></div>
-      <div class="sub" id="pcMsg"></div>
+      <div class="sub" id="pcMsg" role="status"></div>
       <div class="stats" id="pcStats" hidden></div>
       <div class="scroll" style="max-height:75vh;margin-top:14px"><table><thead><tr><th>Planet</th><th>Character</th><th>Extractors</th><th>Factories</th><th class="num">In storage</th><th class="num">Last updated</th></tr></thead><tbody id="pcT"></tbody></table></div>
       <div class="note">Sorted by the next extractor to stop. ESI shows each colony as it was when you last opened it in game, but extractor end times are fixed when you start a program, so the countdowns are accurate. Hourly output is the extractor's starting rate; it falls over the program.</div>
@@ -354,19 +353,19 @@
     <div class="bbdraft" id="bbDraft" role="note"><b>Draft — not official.</b> This buyback is a work in progress and not an official Heathen's Inc program. Rates and quotes are for testing only; the corp isn't committed to paying them.</div>
     <p id="bbPolicy"></p>
     <div class="chips" id="bbRates"></div>
-    <div class="seg" role="group" aria-label="Buyback" id="bbModes" style="justify-self:start"><button data-m="sell">Sell to the corp</button><button data-m="verify">Check a quote</button><button data-m="settings">Settings</button></div>
+    <div class="seg" role="group" aria-label="Buyback" id="bbModes" style="justify-self:start"><button type="button" data-m="sell">Sell to the corp</button><button type="button" data-m="verify">Check a quote</button><button type="button" data-m="settings">Settings</button></div>
     <div id="bbSell">
       <textarea id="bbIn" placeholder="Paste items from your inventory, a container or a ship's cargo — the same formats as Appraisal" style="min-height:160px;width:100%"></textarea>
-      <div class="row"><button class="btn pri" id="bbGo">Get quote</button><span class="mute" id="bbMsg"></span></div>
+      <div class="row"><button type="button" class="btn pri" id="bbGo">Get quote</button><span class="mute" id="bbMsg" role="status"></span></div>
       <div id="bbOut" hidden>
         <div class="stats" id="bbStats"></div>
         <div class="card" style="margin-top:14px;background:var(--panel2)">
           <h2 style="margin-top:0">Make the contract</h2>
           <p class="note" id="bbHow" style="margin-top:0"></p>
-          <div class="bbk"><span>Contract to</span><b id="bbTo"></b><button class="btn sm" data-copy="to">Copy</button></div>
-          <div class="bbk"><span>I will receive</span><b id="bbAmt"></b><button class="btn sm" data-copy="amt">Copy</button></div>
-          <div class="bbk"><span>Description</span><b id="bbCode"></b><button class="btn sm" data-copy="code">Copy</button></div>
-          <div class="row" style="margin-top:8px"><button class="btn" data-copy="link">Copy quote link</button><button class="btn" data-copy="all">Copy quote for corp chat</button></div>
+          <div class="bbk"><span>Contract to</span><b id="bbTo"></b><button type="button" class="btn sm" data-copy="to">Copy</button></div>
+          <div class="bbk"><span>I will receive</span><b id="bbAmt"></b><button type="button" class="btn sm" data-copy="amt">Copy</button></div>
+          <div class="bbk"><span>Description</span><b id="bbCode"></b><button type="button" class="btn sm" data-copy="code">Copy</button></div>
+          <div class="row" style="margin-top:8px"><button type="button" class="btn" data-copy="link">Copy quote link</button><button type="button" class="btn" data-copy="all">Copy quote for corp chat</button></div>
           <p class="note" style="margin-bottom:0">Send the quote link to whoever accepts buyback contracts so they can check it.</p>
         </div>
         <div class="note" id="bbBad" style="color:var(--warn)" hidden></div>
@@ -375,11 +374,11 @@
     </div>
     <div id="bbVer" hidden>
       <p class="note" style="margin:0">For whoever accepts buyback contracts: open the seller's quote link, or paste it here, to see the items and payout that were quoted and what the same items are worth now.</p>
-      <div class="row"><input class="inp" id="bvIn" placeholder="Paste a quote link" style="flex:1 1 320px"><button class="btn pri" id="bvGo">Check</button></div>
+      <div class="row"><input class="inp" id="bvIn" placeholder="Paste a quote link" style="flex:1 1 320px"><button type="button" class="btn pri" id="bvGo">Check</button></div>
       <div id="bvOut"></div>
     </div>
     <div id="bbSet" hidden>
-      <div class="card" id="bsImport" hidden style="background:var(--panel2)"><p id="bsImportMsg" style="margin-top:0"></p><div class="row"><button class="btn pri" id="bsUse">Use these settings</button><button class="btn" id="bsSkip">Ignore</button></div></div>
+      <div class="card" id="bsImport" hidden style="background:var(--panel2)"><p id="bsImportMsg" style="margin-top:0" role="status"></p><div class="row"><button type="button" class="btn pri" id="bsUse">Use these settings</button><button type="button" class="btn" id="bsSkip">Ignore</button></div></div>
       <p class="sub" id="bsState"></p>
       <div id="bsForm" style="display:grid;gap:12px">
         <div class="row">
@@ -398,7 +397,7 @@
         <div><div class="sub" style="margin-bottom:6px">Rate paid for each category, as % of the price above. 0 means the corp doesn't accept it.</div><div class="row" id="bsRates"></div></div>
         <label>Never accept these items (one per line)<textarea id="bsEx" style="min-height:90px"></textarea></label>
       </div>
-      <div class="row"><button class="btn pri" id="bsDl">Download buyback.json</button><button class="btn" id="bsLink">Copy settings link</button><button class="btn" id="bsReset">Reset to the corp's settings</button></div>
+      <div class="row"><button type="button" class="btn pri" id="bsDl">Download buyback.json</button><button type="button" class="btn" id="bsLink">Copy settings link</button><button type="button" class="btn" id="bsReset">Reset to the corp's settings</button></div>
       <div class="note">To publish these rates for everyone: download buyback.json, then on GitHub open the repository, choose Add file → Upload files, drop it in the top folder and commit. The site picks it up within a minute or two. To try settings without publishing, use Copy settings link and open it in another browser.</div>
     </div>
   </section>
@@ -427,7 +426,7 @@
     </div>
     <div class="card" id="plMineC" hidden>
       <h2>Mining ledger <span class="pl-sub" id="plMineSum"></span></h2>
-      <div class="row" style="margin:8px 0"><button class="btn pri" id="plToOre">Plan the sale in Ore seller</button><span class="mute" style="font-size:13px">Fills the Ore seller with everything below and sets your home system to where you mined most.</span></div>
+      <div class="row" style="margin:8px 0"><button type="button" class="btn pri" id="plToOre">Plan the sale in Ore seller</button><span class="mute" style="font-size:13px">Fills the Ore seller with everything below and sets your home system to where you mined most.</span></div>
       <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Ore</th><th class="num">Mined (30 days)</th><th class="num">Raw buy order</th><th class="num">Value now</th><th>Main system</th></tr></thead><tbody id="plMine"></tbody></table></div>
       <div class="note">CCP's mining ledger covers the last 30 days. Value uses the best raw buy order at your selected hub, after sales tax.</div>
     </div>
@@ -438,12 +437,12 @@
   
   <section class="card side pilot" id="pilotCard"></section>
   <section class="card side">
-    <h2>Watchlist <button class="btn" id="wlRefresh">Refresh</button></h2>
+    <h2>Watchlist <button type="button" class="btn" id="wlRefresh">Refresh</button></h2>
     <div class="sub" id="wlSub"></div>
     <div class="scroll" style="max-height:50vh;margin:0"><table class="wl"><thead><tr><th>Item</th><th class="num">Sell</th><th class="num">Buy</th><th class="num">24h</th><th></th></tr></thead><tbody id="wlT"></tbody></table></div>
   </section>
   <section class="card side">
-    <h2>Alerts <button class="btn" id="notifBtn">Enable notifications</button></h2>
+    <h2>Alerts <button type="button" class="btn" id="notifBtn">Enable notifications</button></h2>
     <div class="sub">Checked every 5 minutes while this page is open, even in a background tab. A triggered alert plays a sound, flashes the tab title and, if enabled, shows a desktop notification.</div>
     <div id="alertList"></div>
   </section>
@@ -462,20 +461,20 @@
   </section>
   <section class="card side">
     <h2>Data</h2>
-    <div class="sub" id="idxNote"></div>
+    <div class="sub" id="idxNote" role="status"></div>
     <div class="prog" id="idxProg" hidden><i></i></div>
     <div class="sub" id="snapNote" style="margin-top:10px"></div>
     <div class="sub" id="netNote" style="margin-top:10px"></div>
     <div class="sub" id="sdeNote" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:6px"><button class="btn" id="idxRebuild">Rebuild item index</button><button class="btn" id="snapClear">Clear recorded prices</button></div>
+    <div class="row" style="margin-top:6px"><button type="button" class="btn" id="idxRebuild">Rebuild item index</button><button type="button" class="btn" id="snapClear">Clear recorded prices</button></div>
     <div class="bk">
       <div class="sub" style="margin:0 0 8px">Back up your watchlist, alerts, orders, settings and recorded prices — they're stored only in this browser.</div>
-      <div class="row"><button class="btn" id="bkDownload">Download backup</button><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkRestore">Restore…</button></div>
+      <div class="row"><button type="button" class="btn" id="bkDownload">Download backup</button><button type="button" class="btn" id="bkCopy">Copy backup</button><button type="button" class="btn" id="bkRestore">Restore…</button></div>
       <div id="bkPanel" hidden>
         <textarea id="bkText" spellcheck="false" placeholder="Paste a backup here, or choose a backup file below"></textarea>
-        <div class="row" style="margin-top:8px"><input type="file" id="bkFile" accept=".json,application/json" style="font-size:13px;max-width:100%"><button class="btn pri" id="bkApply">Restore now</button></div>
+        <div class="row" style="margin-top:8px"><input type="file" id="bkFile" accept=".json,application/json" style="font-size:13px;max-width:100%"><button type="button" class="btn pri" id="bkApply">Restore now</button></div>
       </div>
-      <div class="sub" id="bkMsg" style="margin-top:8px"></div>
+      <div class="sub" id="bkMsg" style="margin-top:8px" role="status"></div>
     </div>
   </section>
 </aside>
