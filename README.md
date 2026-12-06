@@ -29,6 +29,10 @@ Another market tracker for EVE Online. It's a single `index.html` file that runs
 - **Fees and skills.** Accounting, Broker Relations, Advanced Broker Relations, standings, and a broker fee override for player structures.
 - **Backup and restore.** Everything is stored in your browser's local storage, so download a backup now and then.
 
+## Being kind to ESI
+
+All requests identify the app with CCP's `user_agent` parameter. Market data is cached for 5 minutes, matching ESI's own cache. Requests that stall are timed out and retried. On a rate limit (429) the page waits for `Retry-After`, and on the error limit (420) it pauses all requests until the window resets. It slows itself down when the rate-limit budget runs low. The Data panel shows this session's request count, retries and remaining budget.
+
 ## Use
 
 Open **https://revanzzt.github.io/HeathensEvePrices/**, or download `index.html` and open it in Chrome, Edge or Firefox.

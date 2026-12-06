@@ -452,6 +452,7 @@ aside{display:grid;gap:20px;align-content:start}
     <div class="sub" id="idxNote"></div>
     <div class="prog" id="idxProg" hidden><i></i></div>
     <div class="sub" id="snapNote" style="margin-top:10px"></div>
+    <div class="sub" id="netNote" style="margin-top:10px"></div>
     <div class="row" style="margin-top:6px"><button class="btn" id="idxRebuild">Rebuild item index</button><button class="btn" id="snapClear">Clear recorded prices</button></div>
     <div class="bk">
       <div class="sub" style="margin:0 0 8px">Back up your watchlist, alerts, orders, settings and recorded prices — they're stored only in this browser.</div>
@@ -472,6 +473,7 @@ aside{display:grid;gap:20px;align-content:start}
 .foot b{display:block;color:var(--ink);font:700 18px Rajdhani,Inter,sans-serif;letter-spacing:.02em}
 .foot div{flex:1 1 260px}
 </style>
+<div id="netToast" role="status" hidden style="position:fixed;right:16px;bottom:16px;z-index:40;max-width:min(420px,calc(100vw - 32px));background:#2e1e12;border:1px solid var(--acc);color:#ffe3a6;border-radius:10px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px"></div>
 <footer class="foot"><img data-emblem alt="Heathen's Inc emblem" width="56" height="56"><div><b>Heathen's Inc · Eve Market Tracker</b>Market data from CCP's public ESI. EVE Online and all related marks are property of CCP hf. Fan-made and not affiliated with CCP.</div></footer>
 <script>
 {
@@ -512,15 +514,55 @@ async function pool(list,n,fn){const q=list.slice();await Promise.all(Array.from
 
 // ---------- ESI with cache ----------
 const cache=new Map();
+// ---------- ESI hardening: identify the app, time out stalled requests, respect rate and error limits ----------
+const ESI_UA='HeathensEvePrices/1.1 (+https://github.com/Revanzzt/HeathensEvePrices)';
+const ESI_TIMEOUT=25000;
+const NET={pauseUntil:0,why:'',rl:{},errRemain:null,errReset:null,stats:{req:0,retry:0,r429:0,r420:0,timeout:0,s5xx:0}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setPause(sec,why){const until=Date.now()+Math.max(1,Math.min(+sec||60,300))*1000;if(until>NET.pauseUntil){NET.pauseUntil=until;NET.why=why}renderNetSoon()}
+async function gate(){while(Date.now()<NET.pauseUntil)await sleep(Math.min(1000,NET.pauseUntil-Date.now()))}
+function readLimits(h){
+  const g=h.get('x-ratelimit-group');
+  if(g){const lim=h.get('x-ratelimit-limit')||'',rem=h.get('x-ratelimit-remaining');NET.rl[g]={limit:parseInt(lim)||null,win:lim.split('/')[1]||'',remaining:rem!=null?+rem:null,t:Date.now()}}
+  const er=h.get('x-esi-error-limit-remain');
+  if(er!=null){NET.errRemain=+er;NET.errReset=+h.get('x-esi-error-limit-reset')||null;NET.errT=Date.now();if(NET.errRemain<10)setPause(NET.errReset||60,'error limit nearly reached')}
+}
+async function esiFetch(url,init){
+  for(let attempt=0;;attempt++){
+    await gate();
+    const low=Object.values(NET.rl).some(g=>g.limit&&g.remaining!=null&&g.remaining<g.limit*0.1&&Date.now()-g.t<900e3);
+    if(low)await sleep(400);
+    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ESI_TIMEOUT);let res;NET.stats.req++;
+    try{res=await fetch(url,Object.assign({},init,{signal:ac.signal}))}
+    catch(e){clearTimeout(to);const timeout=e&&e.name==='AbortError';if(timeout)NET.stats.timeout++;renderNetSoon();
+      if(attempt<2){NET.stats.retry++;await sleep(1500*(attempt+1));continue}
+      throw new Error(timeout?"ESI didn't answer in time (tried 3 times). It may be busy — try again in a minute.":"Couldn't reach the ESI API. Check your connection, and open this page in a normal browser tab rather than a sandboxed preview.")}
+    clearTimeout(to);readLimits(res.headers);
+    if(res.status===429){NET.stats.r429++;setPause(+res.headers.get('retry-after')||30,'rate limit');if(attempt<3){NET.stats.retry++;continue}}
+    else if(res.status===420){NET.stats.r420++;setPause(+res.headers.get('x-esi-error-limit-reset')||60,'error limit');if(attempt<2){NET.stats.retry++;continue}}
+    else if(res.status>=500&&res.status!==501){NET.stats.s5xx++;if(attempt<2){NET.stats.retry++;await sleep(2000*(attempt+1));continue}}
+    renderNetSoon();return res;
+  }
+}
+let netT=0;function renderNetSoon(){if(netT)return;netT=setTimeout(()=>{netT=0;renderNet()},400)}
+function renderNet(){
+  const el=document.getElementById('netNote'),toast=document.getElementById('netToast');if(!el)return;
+  const left=Math.ceil((NET.pauseUntil-Date.now())/1000),st=NET.stats;
+  const groups=Object.entries(NET.rl).filter(([,g])=>g.limit&&g.remaining!=null).map(([n,g])=>`${n.replace(/-/g,' ')}: ${int(g.remaining)} of ${int(g.limit)}${g.win?' per '+g.win:''} left`);
+  el.innerHTML=`ESI this session: ${int(st.req)} requests${st.retry?` · ${int(st.retry)} retried`:''}${st.r429?` · ${st.r429} rate-limited`:''}${st.r420?` · ${st.r420} error-limited`:''}${st.timeout?` · ${st.timeout} timed out`:''}${st.s5xx?` · ${st.s5xx} server errors`:''}.`+
+    (groups.length?`<br>Budget: ${esc(groups.join(' · '))}.`:'')+(NET.errRemain!=null&&Date.now()-(NET.errT||0)<(NET.errReset||60)*1000?`<br>Error allowance: ${NET.errRemain} left this minute.`:'');
+  if(toast){toast.hidden=left<=0;if(left>0){toast.textContent=`ESI asked us to slow down (${NET.why}) — resuming in ${left}s…`;setTimeout(renderNet,1000)}}
+}
 async function esi(path,{ttl=300e3,method='GET',body,token}={}){
   const key=method+path+(body?JSON.stringify(body):'');const c=cache.get(key);
   if(c&&Date.now()-c.t<ttl)return c.p;
   const p=(async()=>{
     let res;
     const hd={};if(method==='POST')hd['Content-Type']='application/json';if(token)hd.Authorization='Bearer '+token;
-    try{res=await fetch(ESI+path,method==='POST'?{method,body:JSON.stringify(body),headers:hd}:{headers:hd})}
-    catch(e){throw new Error("Couldn't reach the ESI API. Check your connection, and open this page in a normal browser tab rather than a sandboxed preview.")}
+    const url=ESI+path+(path.includes('?')?'&':'?')+'user_agent='+encodeURIComponent(ESI_UA);
+    res=await esiFetch(url,method==='POST'?{method,body:JSON.stringify(body),headers:hd}:{headers:hd});
     if(res.status===404)return {notFound:true};
+    if(res.status===429||res.status===420){const e=new Error(`ESI asked us to slow down (${res.status===429?'rate limit':'error limit'}). The page pauses automatically — try again in a minute.`);e.status=res.status;throw e}
     if(!res.ok){let m='';try{m=(await res.json()).error||''}catch(e){}const e=new Error(`ESI returned ${res.status}${m?': '+m:''}`);e.status=res.status;throw e}
     return {data:await res.json(),pages:+res.headers.get('x-pages')||0};
   })();
