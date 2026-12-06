@@ -2,7 +2,7 @@
 
 Built for **Heathen's Inc**.
 
-A personal market tracker for EVE Online, in the spirit of Eve Tycoon. It's a single `index.html` file that runs in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server, no login and no cost.
+Another market tracker for EVE Online. It's a single `index.html` file that runs in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server, no login and no cost.
 
 ## Features
 
