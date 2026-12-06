@@ -222,3 +222,4 @@ tr.sel td{background:#3b2a14}
 .mfdd button:hover,.mfdd button:focus{background:var(--panel2)}
 .mfdd img{width:28px;height:28px}
 #piT td:nth-child(3){min-width:260px}
+.bbk{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.bbk span{color:var(--mute)}.bbk b{font-size:17px;word-break:break-all}

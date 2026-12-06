@@ -1,0 +1,32 @@
+{
+ "v": 1,
+ "corp": "Heathen's Inc",
+ "to": "",
+ "hub": "jita",
+ "basis": "buy",
+ "oreMode": "refined",
+ "oreYield": 90.6,
+ "validH": 24,
+ "rates": {
+  "Ore": 90,
+  "Moon ore": 90,
+  "Ice": 90,
+  "Minerals": 92,
+  "Moon materials": 90,
+  "Ice products": 90,
+  "Reaction materials": 85,
+  "Planetary": 85,
+  "Salvage": 80,
+  "Ships": 80,
+  "Modules": 80,
+  "Ammo & charges": 75,
+  "Drones": 75,
+  "Other": 0
+ },
+ "exclude": [
+  "PLEX",
+  "Large Skill Injector",
+  "Skill Extractor"
+ ],
+ "note": ""
+}

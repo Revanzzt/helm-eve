@@ -15,7 +15,7 @@
 
 <header class="top">
   <button class="brand" id="brand" title="Home"><img class="emb" data-emblem alt="" width="38" height="38"><img class="logo" src="assets/logo.jpg" alt="Heathen's Inc" width="113" height="26"><span>Eve Market Tracker</span></button>
-  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pi" data-v="pi">PI</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
+  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pi" data-v="pi">PI</a><a href="#buyback" data-v="buyback">Buyback</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
   <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
@@ -55,7 +55,7 @@
     <img class="banner" src="assets/banner.jpg" alt="Heathen's Inc — mining ships among asteroids in a red nebula" width="1600" height="450">
     <h1>Live prices from every major trade hub</h1>
     <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
-    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a></div></div>
+    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a><a class="chip t" href="#buyback">Sell to the corp</a></div></div>
     <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
     <p class="note" id="idxHero" hidden></p>
     <div id="recentWrap" hidden><h3>Recently viewed</h3><div class="chips" id="recent"></div></div>
@@ -347,6 +347,58 @@
     </div>
   </section>
 
+  <section id="v-buyback" class="card tool" hidden>
+    <h1 id="bbTitle">Corp buyback</h1>
+    <p id="bbPolicy"></p>
+    <div class="chips" id="bbRates"></div>
+    <div class="seg" role="group" aria-label="Buyback" id="bbModes" style="justify-self:start"><button data-m="sell">Sell to the corp</button><button data-m="verify">Check a quote</button><button data-m="settings">Settings</button></div>
+    <div id="bbSell">
+      <textarea id="bbIn" placeholder="Paste items from your inventory, a container or a ship's cargo — the same formats as Appraisal" style="min-height:160px;width:100%"></textarea>
+      <div class="row"><button class="btn pri" id="bbGo">Get quote</button><span class="mute" id="bbMsg"></span></div>
+      <div id="bbOut" hidden>
+        <div class="stats" id="bbStats"></div>
+        <div class="card" style="margin-top:14px;background:var(--panel2)">
+          <h2 style="margin-top:0">Make the contract</h2>
+          <p class="note" id="bbHow" style="margin-top:0"></p>
+          <div class="bbk"><span>Contract to</span><b id="bbTo"></b><button class="btn sm" data-copy="to">Copy</button></div>
+          <div class="bbk"><span>I will receive</span><b id="bbAmt"></b><button class="btn sm" data-copy="amt">Copy</button></div>
+          <div class="bbk"><span>Description</span><b id="bbCode"></b><button class="btn sm" data-copy="code">Copy</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn" data-copy="link">Copy quote link</button><button class="btn" data-copy="all">Copy quote for corp chat</button></div>
+          <p class="note" style="margin-bottom:0">Send the quote link to whoever accepts buyback contracts so they can check it.</p>
+        </div>
+        <div class="note" id="bbBad" style="color:var(--warn)" hidden></div>
+        <div class="scroll" style="max-height:60vh;margin-top:14px"><table><thead><tr><th>Item</th><th>Category</th><th class="num">Qty</th><th class="num">Value each</th><th class="num">Rate</th><th class="num">Payout</th></tr></thead><tbody id="bbT"></tbody></table></div>
+      </div>
+    </div>
+    <div id="bbVer" hidden>
+      <p class="note" style="margin:0">For whoever accepts buyback contracts: open the seller's quote link, or paste it here, to see the items and payout that were quoted and what the same items are worth now.</p>
+      <div class="row"><input class="inp" id="bvIn" placeholder="Paste a quote link" style="flex:1 1 320px"><button class="btn pri" id="bvGo">Check</button></div>
+      <div id="bvOut"></div>
+    </div>
+    <div id="bbSet" hidden>
+      <div class="card" id="bsImport" hidden style="background:var(--panel2)"><p id="bsImportMsg" style="margin-top:0"></p><div class="row"><button class="btn pri" id="bsUse">Use these settings</button><button class="btn" id="bsSkip">Ignore</button></div></div>
+      <p class="sub" id="bsState"></p>
+      <div id="bsForm" style="display:grid;gap:12px">
+        <div class="row">
+          <label>Corp name<input class="inp" id="bsCorp" style="width:200px"></label>
+          <label>Contracts go to<input class="inp" id="bsTo" placeholder="Character or corp name" style="width:220px"></label>
+          <label>Price hub<select id="bsHub"></select></label>
+          <label>Based on<select id="bsBasis"><option value="buy">Buy price (highest buy order)</option><option value="split">Split (between buy and sell)</option><option value="sell">Sell price (lowest sell order)</option></select></label>
+          <label>Quotes valid for (hours)<input class="inp" id="bsValid" type="number" min="1" style="width:110px"></label>
+        </div>
+        <div class="row">
+          <label>Value ore, moon ore and ice<select id="bsOre"><option value="refined">by refined minerals</option><option value="market">at the ore's own price</option></select></label>
+          <label>Refining yield %<input class="inp" id="bsYield" type="number" min="0" max="100" step="0.1" style="width:110px"></label>
+          <label style="flex:1 1 300px">Note shown to members<input class="inp" id="bsNote" placeholder="e.g. Contracts accepted daily. Ask Revan with questions."></label>
+        </div>
+        <div><div class="sub" style="margin-bottom:6px">Rate paid for each category, as % of the price above. 0 means the corp doesn't accept it.</div><div class="row" id="bsRates"></div></div>
+        <label>Never accept these items (one per line)<textarea id="bsEx" style="min-height:90px"></textarea></label>
+      </div>
+      <div class="row"><button class="btn pri" id="bsDl">Download buyback.json</button><button class="btn" id="bsLink">Copy settings link</button><button class="btn" id="bsReset">Reset to the corp's settings</button></div>
+      <div class="note">To publish these rates for everyone: download buyback.json, then on GitHub open the repository, choose Add file → Upload files, drop it in the top folder and commit. The site picks it up within a minute or two. To try settings without publishing, use Copy settings link and open it in another browser.</div>
+    </div>
+  </section>
+
   <section id="v-pilot" class="tool" hidden>
     <div class="card tool">
       <h1 id="plTitle">My pilot</h1>
@@ -435,6 +487,7 @@
 <script src="js/bporoute.js"></script>
 <script src="js/manufacture.js"></script>
 <script src="js/pi.js"></script>
+<script src="js/buyback.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

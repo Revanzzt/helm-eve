@@ -138,6 +138,7 @@ function route(){
   else if(h==='pilot')view('pilot');
   else if(h==='industry')view('industry');
   else if(h==='pi')view('pi');
+  else if(h==='buyback'||h.startsWith('buyback/')){view('buyback');openBuyback(h.slice(8))}
   else if(h==='market'&&state.type)view('item');
   else{view('home');renderLanding()}
 }
