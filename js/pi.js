@@ -45,11 +45,11 @@ function renderPiMargins(){
   document.querySelectorAll('#piTiers button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===PIS.tier));
   const v=rows.filter(r=>!PIS.tier||r.t===PIS.tier).sort((a,b)=>(b.ph??-1e18)-(a.ph??-1e18));
   const pr=x=>x==null?'—':`<span class="${x>=0?'up':'dn'}">${short(x)}</span>`;
-  $('#piT').innerHTML=v.map(r=>`<tr><td><a class="il nm" href="#${r.oid}"><img src="${IMG(r.oid)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(S.name(r.oid))}</span></a></td><td>P${r.t}</td>
+  $('#piT').innerHTML=v.map(r=>`<tr><td><a class="il nm" href="#${r.oid}"><img src="${IMG(r.oid)}" alt=""><span>${esc(S.name(r.oid))}</span></a></td><td>P${r.t}</td>
     <td class="mute" style="font-size:13px" title="Raw materials in the full chain: ${esc(S.raw(r.oid).map(S.name).join(', '))}">${r.ins.map(([i,q])=>`${int(q)} ${esc(S.name(i))}`).join(' + ')} → ${int(r.oq)}</td>
     <td class="num">${r.miss?'<span class="mute">no sellers</span>':short(r.cost)}</td><td class="num">${short(r.taxes)}</td><td class="num">${r.value==null?'—':short(r.value)}</td><td class="num">${pr(r.profit)}</td><td class="num">${r.ph==null?'—':`<b>${pr(r.ph)}</b>`}</td></tr>`).join('');
   const p0=S.ids.filter(i=>S.tier.get(i)===0).sort((a,b)=>S.name(a).localeCompare(S.name(b)));
-  $('#piP0').innerHTML=p0.map(i=>{const p=PIX.P.get(i)||{};return `<tr><td><a class="il nm" href="#${i}"><img src="${IMG(i)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(S.name(i))}</span></a></td><td class="mute">${esc(P0_ON[S.name(i)]||'')}</td><td class="num">${isk(p.sell??null)}</td><td class="num">${isk(p.buy??null)}</td></tr>`}).join('');
+  $('#piP0').innerHTML=p0.map(i=>{const p=PIX.P.get(i)||{};return `<tr><td><a class="il nm" href="#${i}"><img src="${IMG(i)}" alt=""><span>${esc(S.name(i))}</span></a></td><td class="mute">${esc(P0_ON[S.name(i)]||'')}</td><td class="num">${isk(p.sell??null)}</td><td class="num">${isk(p.buy??null)}</td></tr>`}).join('');
 }
 function piForm(){
   $('#piHub').innerHTML=HUBS.map(h=>`<option value="${h.k}">${esc(h.n)}</option>`).join('');$('#piHub').value=PIS.hub||hub().k;

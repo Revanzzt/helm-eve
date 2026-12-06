@@ -47,11 +47,25 @@ async function handleCallback(){
     if(saved.extra&&saved.extra.includes(STRUCT_SCOPE))setTimeout(openSM,300)}
   catch(e){err(e.message)}
 }
+// One refresh at a time per character, across tabs too (Web Locks where available): CCP rotates refresh tokens,
+// so two refreshes racing with the same token can make the second fail. Only a rejected refresh token
+// (HTTP 400/401) marks the login expired; a network error just fails this request.
+const REFRESHING=new Map();
 async function tokenFor(c){
   if(!c)throw new Error('Not logged in.');
-  if(c.access&&c.exp-60e3>Date.now())return c.access;
-  try{return saveTokenKeep(await tokenReq({grant_type:'refresh_token',refresh_token:c.refresh,client_id:clientId()}),c.id).access}
-  catch(e){const all=chars();if(all[c.id]){all[c.id].bad=true;saveChars(all)}renderPilotCard();throw new Error(`${c.name}'s login has expired — please log in again.`)}
+  const fresh=()=>{const x=chars()[c.id]||c;return x.access&&x.exp-60e3>Date.now()?x.access:null};
+  const now=fresh();if(now)return now;
+  if(REFRESHING.has(c.id))return REFRESHING.get(c.id);
+  const run=async()=>{
+    const again=fresh();if(again)return again;   // another tab refreshed while we waited
+    const cur=chars()[c.id]||c;
+    try{return saveTokenKeep(await tokenReq({grant_type:'refresh_token',refresh_token:cur.refresh,client_id:clientId()}),c.id).access}
+    catch(e){
+      if(e.status===400||e.status===401){const all=chars();if(all[c.id]){all[c.id].bad=true;saveChars(all)}renderPilotCard();throw new Error(`${c.name}'s login has expired — please log in again.`)}
+      throw new Error(`Couldn't refresh ${c.name}'s login (${e.message}). Try again in a moment.`)}
+  };
+  const p=(navigator.locks&&navigator.locks.request?navigator.locks.request('emt-refresh-'+c.id,run):run()).finally(()=>REFRESHING.delete(c.id));
+  REFRESHING.set(c.id,p);return p;
 }
 function saveTokenKeep(tok,id){const keep=store.get('activeChar',0),c=saveToken(tok);store.set('activeChar',keep||id);return c}
 async function authEsi(c,path,ttl=300e3){const t=await tokenFor(c);const r=await esi(path,{token:t,ttl});return r.notFound?null:r}
@@ -195,7 +209,7 @@ async function renderPilotView(){
   });
   rows.sort((a,b)=>(a.status==='out'?0:1)-(b.status==='out'?0:1)||tn(a.o.type_id).localeCompare(tn(b.o.type_id)));
   const now=Date.now(),exp=o=>{const dd=(Date.parse(o.issued)+o.duration*864e5-now)/864e5;return dd<1?Math.max(0,Math.round(dd*24))+'h':Math.floor(dd)+'d'};
-  $('#plOrd').innerHTML=rows.length?rows.map(({o,comp,status,beat})=>`<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order?'<span class="up">Buy</span>':'<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status==='ok'?'st-ok':status==='out'?'st-bad':'st-na'}">${status==='ok'?'Best price':status==='out'?`Outbid by ${o._n}`:o._why==='scope'?'Allow structure markets':o._why==='access'?'No market access':'Not checked'}</td><td class="num">${beat==null?'—':isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span></td><td class="num mute">${exp(o)}</td></tr>`).join('')
+  $('#plOrd').innerHTML=rows.length?rows.map(({o,comp,status,beat})=>`<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order?'<span class="up">Buy</span>':'<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status==='ok'?'st-ok':status==='out'?'st-bad':'st-na'}">${status==='ok'?'Best price':status==='out'?`Outbid by ${o._n}`:o._why==='scope'?'Allow structure markets':o._why==='access'?'No market access':'Not checked'}</td><td class="num">${beat==null?'—':isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span></td><td class="num mute">${exp(o)}</td></tr>`).join('')
     :`<tr><td colspan="9" class="empty">${d.orders?'No active market orders.':'Orders not available.'}</td></tr>`;
   $('#plOrdSum').textContent=d.orders?`${ords.length} active · ${outbid} outbid`:'';
   resolveLocs(ords.map(o=>o.location_id));
@@ -204,7 +218,7 @@ async function renderPilotView(){
   const txr=[...by.values()].map(x=>{const ab=x.bq?x.bv/x.bq:null,as=x.sq?x.sv/x.sq:null,pr=ab!=null&&x.sq?x.sv*(1-st)-x.sq*ab:null;return Object.assign(x,{ab,as,pr,mg:pr!=null&&ab?pr/(x.sq*ab):null})}).sort((a,b)=>(b.pr??-Infinity)-(a.pr??-Infinity));
   const totP=txr.reduce((a,x)=>a+(x.pr||0),0),dates=(d.tx||[]).map(t=>t.date).sort();
   POT.series=profitSeries(d.tx||[],st);drawPot();
-  $('#plTx').innerHTML=txr.length?txr.map(x=>`<tr><td><a class="il nm" href="#${x.id}"><img src="${IMG(x.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(tn(x.id))}</span></a></td><td class="num">${x.bq?int(x.bq):'—'}</td><td class="num">${isk(x.ab)}</td><td class="num">${x.sq?int(x.sq):'—'}</td><td class="num">${isk(x.as)}</td><td class="num ${x.pr==null?'':x.pr>=0?'up':'dn'}"><b>${x.pr==null?'—':(x.pr>0?'+':'')+short(x.pr)}</b></td><td class="num">${pct(x.mg)}</td></tr>`).join('')
+  $('#plTx').innerHTML=txr.length?txr.map(x=>`<tr><td><a class="il nm" href="#${x.id}"><img src="${IMG(x.id)}" alt=""><span>${esc(tn(x.id))}</span></a></td><td class="num">${x.bq?int(x.bq):'—'}</td><td class="num">${isk(x.ab)}</td><td class="num">${x.sq?int(x.sq):'—'}</td><td class="num">${isk(x.as)}</td><td class="num ${x.pr==null?'':x.pr>=0?'up':'dn'}"><b>${x.pr==null?'—':(x.pr>0?'+':'')+short(x.pr)}</b></td><td class="num">${pct(x.mg)}</td></tr>`).join('')
     :`<tr><td colspan="7" class="empty">${d.tx?'No recent transactions.':'Wallet not available.'}</td></tr>`;
   $('#plTxSum').textContent=dates.length?`${String(dates[0]).slice(0,10)} to ${String(dates[dates.length-1]).slice(0,10)}`:'';
   // mining
@@ -214,7 +228,7 @@ async function renderPilotView(){
     const top=[...x.sys.entries()].sort((a,b)=>b[1]-a[1])[0];x.sysId=top&&top[0]});
   const sysIds=[...new Set(mr.map(x=>x.sysId).filter(Boolean))],sysN=new Map();await Promise.all(sysIds.map(async i=>{try{sysN.set(i,(await esi(`/universe/systems/${i}/`,{ttl:864e5})).data.name)}catch(e){}}));
   PILOT.mine={rows:mr,tn,sysN};
-  $('#plMine').innerHTML=mr.length?mr.map(x=>`<tr><td><a class="il nm" href="#${x.id}"><img src="${IMG(x.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(tn(x.id))}</span></a></td><td class="num">${int(x.q)}</td><td class="num">${isk(x.b)}</td><td class="num up">${x.v==null?'—':short(x.v)}</td><td class="mute">${esc(sysN.get(x.sysId)||'')}</td></tr>`).join('')
+  $('#plMine').innerHTML=mr.length?mr.map(x=>`<tr><td><a class="il nm" href="#${x.id}"><img src="${IMG(x.id)}" alt=""><span>${esc(tn(x.id))}</span></a></td><td class="num">${int(x.q)}</td><td class="num">${isk(x.b)}</td><td class="num up">${x.v==null?'—':short(x.v)}</td><td class="mute">${esc(sysN.get(x.sysId)||'')}</td></tr>`).join('')
     :`<tr><td colspan="5" class="empty">${d.mining?'Nothing mined in the last 30 days.':'Mining ledger not available.'}</td></tr>`;
   $('#plToOre').disabled=!mr.length;
   $('#plMineSum').textContent=mr.length?`${mr.length} ore types`:'';
@@ -222,7 +236,7 @@ async function renderPilotView(){
     ['','Wallet',d.wallet!=null?short(d.wallet)+' ISK':'—','balance now'],
     [outbid?'neg':'pos','Outbid orders',d.orders?`${outbid} of ${ords.length}`:'—',d.orders?`${short(sellVal)} ISK listed for sale`:'no access'],
     [totP>=0?'pos':'neg','Trading profit',d.tx?(totP>0?'+':'')+short(totP)+' ISK':'—','recent transactions, after sales tax'],
-    ['pos','Mined, 30 days',d.mining?short(mval)+' ISK':'—',`raw value at ${h.n}`]
+    ['pos','Mined, 30 days',d.mining?short(mval)+' ISK':'—',`raw value at ${esc(h.n)}`]
   ].map(([cl,l,v,s2])=>`<div class="stat ${cl}"><span>${l}</span><b>${v}</b><i class="mute">${s2}</i></div>`).join('');
 }
 // ---------- structure markets as hubs ----------

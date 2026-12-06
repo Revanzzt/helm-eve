@@ -52,7 +52,7 @@ function renderAp(){
     ['','Listed for sale, net',T.s*(1-f.st-f.bf),'after broker fee and tax']].map(([c,l,v,s])=>`<div class="stat ${c}"><span>${l}</span><b title="${isk(v)} ISK">${short(v)} ISK</b><i class="mute">${s}</i></div>`).join('')+
     (AP.rep?`<div class="stat ${AP.rep.best>T.b*(1-f.st)+1?'pos':''}"><span>Best of sell or reprocess</span><b title="${isk(AP.rep.best)} ISK">${short(AP.rep.best)} ISK</b><i class="mute">reprocess ${AP.rep.n} of ${rows.length} types, sell the rest instantly</i></div>`:'')+
     `<div class="stat"><span>Volume</span><b>${int(T.v)} m³</b><i class="mute">packaged, ${rows.length} types</i></div>`;
-  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num" title="${r.repInfo?esc(r.repInfo):''}">${r.rep==null?(AP.repBusy?'…':'—'):r.rep>(r.buy||0)*r.qty*(1-f.st)+0.5?`<b style="color:var(--acc)">${isk(r.rep)}</b>`:isk(r.rep)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
+  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num" title="${r.repInfo?esc(r.repInfo):''}">${r.rep==null?(AP.repBusy?'…':'—'):r.rep>(r.buy||0)*r.qty*(1-f.st)+0.5?`<b style="color:var(--acc)">${isk(r.rep)}</b>`:isk(r.rep)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
   const bad=$('#apBad');bad.hidden=!AP.bad.length;bad.textContent=AP.bad.length?`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`:'';
   $('#apCopy').disabled=!rows.length;
 }
@@ -102,7 +102,7 @@ async function renderRepCard(){
     ['','List a sell order',listed==null?'—':short(listed)+' ISK','per unit, after fees and tax'],
     [d==null?'':d>0.005?'pos':d<-0.005?'neg':'','Verdict',d==null?'—':d>0.005?`Reprocess +${(d*100).toFixed(1)}%`:d<-0.005?`Sell — reprocessing ${(d*100).toFixed(1)}%`:'About even','vs selling to a buy order']
   ].map(([c,l,val,s])=>`<div class="stat ${c}"><span>${l}</span><b>${val}</b><i class="mute">${s}</i></div>`).join('');
-  $('#repT').innerHTML=v.lines.filter(l=>l.amt>0).map(l=>`<tr><td><a class="il nm" href="#${l.id}"><img src="${IMG(l.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(l.n)}</span></a></td><td class="num">${int(l.amt)}</td><td class="num">${isk(l.buy)}</td><td class="num up">${l.buy==null?'—':isk(l.val)}</td></tr>`).join('');
+  $('#repT').innerHTML=v.lines.filter(l=>l.amt>0).map(l=>`<tr><td><a class="il nm" href="#${l.id}"><img src="${IMG(l.id)}" alt=""><span>${esc(l.n)}</span></a></td><td class="num">${int(l.amt)}</td><td class="num">${isk(l.buy)}</td><td class="num up">${l.buy==null?'—':isk(l.val)}</td></tr>`).join('');
   $('#repNote').textContent=v.kind==='scrap'?'Modules, ships and loot reprocess at 50% base, +2% per level of Scrapmetal Processing (set it in the Ore seller\'s Refining setup); structure rigs and implants don\'t apply. Reprocessing tax from the Refining setup is included.':'Ore, moon ore and ice use your Refining setup (facility, skills, implant, tax). Values use the best buy order for each material at the selected hub.';
 }
 
@@ -145,7 +145,7 @@ function renderScan(){
     .filter(r=>r.vol>=minV&&(r.pct??-Infinity)>=minP);
   const k=SC.sort,d=SC.dir;
   rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
-  $('#scT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net>0?'up':'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct>0?'up':'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`).join('')
+  $('#scT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net>0?'up':'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct>0?'up':'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`).join('')
     :`<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;
 }
 
@@ -157,7 +157,13 @@ async function resolveSystem(name){
   const si=await esi(`/universe/systems/${sy.id}/`,{ttl:864e5});const c=await esi(`/universe/constellations/${si.data.constellation_id}/`,{ttl:864e5});
   const out={id:sy.id,name:sy.name,region:c.data.region_id,sec:si.data.security_status};homeCache.set(k,out);return out;
 }
-async function routeLen(a,b,flag){if(a===b)return 0;const r=await esi(`/route/${a}/${b}/?flag=${flag}`,{ttl:864e5});return Array.isArray(r.data)?r.data.length-1:null}
+// Jumps between two systems from CCP's star map (data/systems.json), counted in the browser.
+// ESI's old GET /route is being retired (CCP moved route-finding to POST /route in Sept 2025).
+async function routeLen(a,b,flag){
+  if(a===b)return 0;
+  await brMap();const hs=flag==='secure'&&brHigh(a);
+  const j=brJumps(a,b,hs);return isFinite(j)?j:null;
+}
 function walkBuys(orders,Q,st){let left=Q,gross=0,low=null;for(const o of orders){if(left<=0)break;const n=Math.min(left,o.volume_remain);gross+=n*o.price;left-=n;low=o.price}const units=Q-left;return {units,gross,net:gross*(1-st),avg:units?gross/units:null,low}}
 async function nearBuys(home,orders){
   const out=[],need=[];
@@ -297,7 +303,7 @@ function renderOre(){
     if(perJ&&perJ!==b1)lines.push(`<b>Best per jump flown:</b> ${esc(perJ.w)}, ${perJ.form.toLowerCase()} — ${short(perJ.net/perJ.flown)} ISK per jump.`);
     if(lst&&b1)lines.push(`<b>Or list a sell order</b> in ${esc(lst.w)} (${lst.form.toLowerCase()}) at ${isk(lst.price)} → ${short(lst.net)} ISK after fees, ${lst.net>b1.net?`<span class="up">+${short(lst.net-b1.net)}</span>`:`<span class="dn">${short(lst.net-b1.net)}</span>`} vs selling now${lst.days!=null?`, but at least ${lst.days<1?'under a day':Math.ceil(lst.days)+' days'} to sell even if you took all of the region's trade`:''}.`);
     const rows=byNet.map((x,i)=>`<tr class="${i===0?'best':''}"><td class="w">${esc(x.w)}</td><td><span class="pill ${x.form==='Compressed'?'c':x.form==='Refined'?'r':''}">${x.form}</span></td><td class="num">${x.units>=o.qty?'All':int(x.units)}</td><td class="num">${isk(x.avg)}</td><td class="num mute">${isk(x.low)}</td><td class="num up"><b>${short(x.net)}</b></td><td class="num mute">${fmtJ(x)}</td><td class="num">${x.flown>0?short(x.net/x.flown):x.w==='Near you'?'—':'—'}</td></tr>`).join('');
-    return `<div class="oc"><div class="och"><a class="il nm" href="#${forms[0].t.id}"><img src="${IMG(forms[0].t.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(o.base)}</span></a><span class="mute">× ${int(o.qty)}</span>${head}</div>
+    return `<div class="oc"><div class="och"><a class="il nm" href="#${forms[0].t.id}"><img src="${IMG(forms[0].t.id)}" alt=""><span>${esc(o.base)}</span></a><span class="mute">× ${int(o.qty)}</span>${head}</div>
       <div class="arb">${lines.join('<br>')||'No buy orders found for this ore.'}</div>
       <div class="scroll" style="max-height:none"><table><thead><tr><th>Where</th><th>Form</th><th class="num">Units fill</th><th class="num">Avg price</th><th class="num">Lowest order hit</th><th class="num">Net after tax</th><th class="num">Hauling</th><th class="num">Per jump flown</th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="empty">No buy orders</td></tr>'}</tbody></table></div></div>`;
   }).join('');
@@ -432,7 +438,7 @@ function renderCP(){
   const rows=CP.rows.filter(r=>min<=0||r.tot>=min);
   rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
   const sub=r=>{const bits=[];if(CP.any&&r.ra)bits.push(`buy raw ${esc(r.ra.n)} → sell ${esc(r.rb.n)}`);if(CP.any&&r.own!=null&&r.rawBh&&r.compBh&&r.rawBh!==r.compBh)bits.push(`own ore: raw best in ${esc(r.rawBh.n)}, compressed in ${esc(r.compBh.n)}`);return bits.length?`<br><span class="mute" style="font-size:12.5px">${bits.join(' · ')}</span>`:''};
-  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num" title="${isk(r.ref)}">${r.ref==null?'—':r.refWin?`<b style="color:var(--acc)">${short(r.ref)}</b>`:short(r.ref)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
+  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num" title="${isk(r.ref)}">${r.ref==null?'—':r.refWin?`<b style="color:var(--acc)">${short(r.ref)}</b>`:short(r.ref)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
     :`<tr><td colspan="10" class="empty">Nothing above your minimum profit right now.</td></tr>`;
   const pos=CP.rows.filter(r=>r.own>0),arb=CP.rows.filter(r=>r.tot>0),bo=pos.slice().sort((a,b)=>b.ownP-a.ownP)[0],ba=arb.slice().sort((a,b)=>b.tot-a.tot)[0];
   const sm=$('#cpSum');sm.hidden=false;

@@ -117,7 +117,7 @@ async function renderWatch(fetchNow){
   $('#wlSub').textContent=`${state.scope==='station'?(h.struct?h.n:h.n+' station'):h.rn} prices. Click a row to open it.`;
   if(!w.length){$('#wlT').innerHTML=`<tr><td colspan="5" class="empty" style="cursor:default">Nothing watched yet. Open an item and press ☆ Watch.</td></tr>`;return}
   const paint=()=>{$('#wlT').innerHTML=w.map(x=>{const p=wlPrices.get(h.k+':'+x.id);const b=p&&p.o?best(p.o,h):null;const sp=spark(h.k,x.id);
-    return `<tr data-id="${x.id}"><td><div class="nm"><img src="${IMG(x.id)}" alt="" onerror="this.style.visibility='hidden'"><span title="${esc(x.n)}">${esc(x.n)}</span>${otag(h,x.id,b)}</div></td><td class="num dn" title="${b?isk(b.sell):''}">${p?(p.e?'!':short(b.sell)):'…'}</td><td class="num up" title="${b?isk(b.buy):''}">${p?(p.e?'!':short(b.buy)):'…'}</td><td class="num" title="${sp.ch==null?'Not enough recorded prices yet':'Best sell '+pct(sp.ch)+' over the last 24h'}">${sp.svg}</td><td class="x"><button data-rm="${x.id}" aria-label="Remove ${esc(x.n)}">×</button></td></tr>`}).join('')};
+    return `<tr data-id="${x.id}"><td><div class="nm"><img src="${IMG(x.id)}" alt=""><span title="${esc(x.n)}">${esc(x.n)}</span>${otag(h,x.id,b)}</div></td><td class="num dn" title="${b?isk(b.sell):''}">${p?(p.e?'!':short(b.sell)):'…'}</td><td class="num up" title="${b?isk(b.buy):''}">${p?(p.e?'!':short(b.buy)):'…'}</td><td class="num" title="${sp.ch==null?'Not enough recorded prices yet':'Best sell '+pct(sp.ch)+' over the last 24h'}">${sp.svg}</td><td class="x"><button data-rm="${x.id}" aria-label="Remove ${esc(x.n)}">×</button></td></tr>`}).join('')};
   paint();
   if(!fetchNow&&w.every(x=>wlPrices.has(h.k+':'+x.id)))return;
   const my=++wlTok;

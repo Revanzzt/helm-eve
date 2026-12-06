@@ -26,6 +26,9 @@ const CATS=[...new Set(ITEMS.map(i=>i.c))];
 const POPULAR=[44992,40520,34,35,16274,4247,17715,29984,22544,28606];
 
 const $=s=>document.querySelector(s);
+// Broken item icons hide themselves (one listener instead of inline onerror handlers, so a strict CSP can apply).
+document.addEventListener('error',e=>{if(e.target&&e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
+document.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')e.target.style.visibility=''},true);
 const EMBLEM=document.querySelector('link[rel=icon]').href;document.querySelectorAll('img[data-emblem]').forEach(i=>i.src=EMBLEM);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const isk=n=>n==null||!isFinite(n)?'—':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

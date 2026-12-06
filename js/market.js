@@ -128,7 +128,7 @@ function suggest(){
   if(/^\d+$/.test(v))opts.unshift({id:+v,n:`Open type ID ${v}`,c:'Type ID'});
   else if(!m.some(i=>i.l===lv))opts.push({look:v,n:`Look up “${v}” by exact name`,c:'ESI'});
   sel=0;
-  dd.innerHTML=opts.map((o,i)=>`<button role="option" data-i="${i}" aria-selected="${i===sel}">${o.id&&!o.look?`<img src="${IMG(o.id)}" alt="" onerror="this.style.visibility='hidden'">`:'<img alt="" style="visibility:hidden">'}<span>${esc(o.n)}</span><small>${esc(o.c)}</small></button>`).join('');
+  dd.innerHTML=opts.map((o,i)=>`<button role="option" data-i="${i}" aria-selected="${i===sel}">${o.id&&!o.look?`<img src="${IMG(o.id)}" alt="">`:'<img alt="" style="visibility:hidden">'}<span>${esc(o.n)}</span><small>${esc(o.c)}</small></button>`).join('');
   dd.hidden=false;q.parentElement.setAttribute('aria-expanded','true');
 }
 function pick(i){const o=opts[i];if(!o)return;dd.hidden=true;q.parentElement.setAttribute('aria-expanded','false');q.blur();
@@ -144,7 +144,7 @@ q.addEventListener('blur',()=>setTimeout(()=>dd.hidden=true,120));
 
 // ---------- landing ----------
 const nameOf=id=>ITEMS.find(i=>i.id===id)?.n||IDX.map?.get(id)||('Type '+id);
-const chip=(id,n)=>`<a class="chip" href="#${id}"><img src="${IMG(id)}" alt="" onerror="this.style.visibility='hidden'">${esc(n)}</a>`;
+const chip=(id,n)=>`<a class="chip" href="#${id}"><img src="${IMG(id)}" alt="">${esc(n)}</a>`;
 function renderLanding(){
   $('#popular').innerHTML=POPULAR.map(id=>chip(id,nameOf(id))).join('');
   const rec=store.get('recent',[]);$('#recentWrap').hidden=!rec.length;$('#recent').innerHTML=rec.map(r=>chip(r.id,r.n)).join('');
@@ -230,10 +230,10 @@ function paintHubs(){
   const lo=done.filter(h=>res[h.k].sell!=null).sort((a,b)=>res[a.k].sell-res[b.k].sell)[0];
   const hi=done.filter(h=>res[h.k].buy!=null).sort((a,b)=>res[b.k].buy-res[a.k].buy)[0];
   $('#hubT').innerHTML=HUBS.map(h=>{const r=res[h.k];
-    if(!r)return `<tr><td class="n">${h.n}</td><td colspan="6" class="mute">Loading…</td></tr>`;
-    if(r.e)return `<tr><td class="n">${h.n}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
+    if(!r)return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Loading…</td></tr>`;
+    if(r.e)return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
     const sp=r.sell&&r.buy?(r.sell-r.buy)/r.sell:null,nm=netMargin(r.buy,r.sell);
-    return `<tr class="${h.k===state.hub?'cur':''}"><td class="n">${h.n}${h===lo?'<span class="tag s">cheapest</span>':''}${h===hi?'<span class="tag b">top buy</span>':''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp==null?'—':(sp*100).toFixed(1)+'%'}</td><td class="num ${nm.net==null?'':nm.net>0?'up':'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p==null?'—':pct(nm.p)}</td></tr>`}).join('');
+    return `<tr class="${h.k===state.hub?'cur':''}"><td class="n">${esc(h.n)}${h===lo?'<span class="tag s">cheapest</span>':''}${h===hi?'<span class="tag b">top buy</span>':''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp==null?'—':(sp*100).toFixed(1)+'%'}</td><td class="num ${nm.net==null?'':nm.net>0?'up':'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p==null?'—':pct(nm.p)}</td></tr>`}).join('');
   const arb=$('#arb');
   if(!state.type)return;
   if(isGlobal(state.type)){arb.textContent='PLEX trades on one global market, so every hub sees the same orders and there is nothing to haul.';$('#haulWrap').hidden=true;return}
@@ -254,7 +254,7 @@ const JUMPS=new Map(),JP=new Set();
 function jumps(a,b){
   const f=$('#routeF').value,k=`${a.sys}-${b.sys}-${f}`;
   if(JUMPS.has(k))return JUMPS.get(k);
-  if(!JP.has(k)){JP.add(k);esi(`/route/${a.sys}/${b.sys}/?flag=${f}`,{ttl:864e5}).then(r=>JUMPS.set(k,Array.isArray(r.data)?r.data.length-1:null)).catch(()=>JUMPS.set(k,null)).finally(()=>{JP.delete(k);paintHubs()})}
+  if(!JP.has(k)){JP.add(k);routeLen(a.sys,b.sys,f).then(j=>JUMPS.set(k,j)).catch(()=>JUMPS.set(k,null)).finally(()=>{JP.delete(k);paintHubs()})}
   return undefined;
 }
 $('#routeF').value=store.get('routeF','shortest');$('#haulRank').value=store.get('haulRank','profit');

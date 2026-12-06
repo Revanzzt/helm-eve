@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://esi.evetech.net https://login.eveonline.com; img-src 'self' data: blob: https://images.evetech.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Heathen Eve Market Tracker</title>
 <link rel="icon" type="image/png" href="assets/emblem.png">
 <link rel="apple-touch-icon" href="assets/emblem.png">
@@ -64,7 +66,7 @@
   <section id="v-item" hidden>
     <div class="card">
       <div class="ihead">
-        <img id="iIcon" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'">
+        <img id="iIcon" alt="">
         <div><h1 id="iName">—</h1><div class="meta" id="iMeta"></div></div>
         <div class="act"><button class="btn" id="buildBtn" hidden>Build cost</button><button class="btn" id="alertBtn">Add alert</button><button class="btn" id="watchBtn">☆ Watch</button><button class="btn" id="refreshBtn">Refresh</button></div>
       </div>

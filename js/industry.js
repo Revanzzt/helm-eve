@@ -101,7 +101,7 @@ function renderLib(){
     if(n>=LIM)break;
     html+=`<tr class="grp"><td colspan="8"><b>${esc(ln)}</b> <span class="mute">· ${int(cnt)} blueprint${cnt===1?'':'s'}</span></td></tr>`;
     for(const r of L.sort((a,b)=>a.n.localeCompare(b.n)||a.copy-b.copy||b.me-a.me)){if(n++>=LIM)break;
-      html+=`<tr><td><a class="il nm" href="#${r.prod||r.id}" title="${r.prod?'Open the market page for what it makes':''}"><img src="${BPIMG(r.id,r.copy)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a></td>
+      html+=`<tr><td><a class="il nm" href="#${r.prod||r.id}" title="${r.prod?'Open the market page for what it makes':''}"><img src="${BPIMG(r.id,r.copy)}" alt=""><span>${esc(r.n)}</span></a></td>
         <td>${r.copy?'<span class="mute">Copy</span>':r.qty>1?`Original ×${int(r.qty)}`:'Original'}</td><td class="num">${r.me}</td><td class="num">${r.te}</td><td class="num">${r.copy?int(r.runs):'∞'}</td>
         <td>${esc(r.inside||'Hangar')}</td><td>${esc(r.ch)}</td><td>${r.prod?`<button class="btn sm libBuild" data-i="${IND.rows.indexOf(r)}">Build cost</button>`:''}</td></tr>`}
   }
@@ -130,7 +130,7 @@ async function renderMiss(){
     ['Estimated cost',short(cost)+' ISK',unpriced?`${unpriced} without a CCP average price`:'from CCP\'s average prices'],
   ].map(([l,b,s])=>`<div class="stat"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`).join('');
   const LIM=2000;
-  $('#indMissT').innerHTML=v.slice(0,LIM).map(b=>`<tr><td><a class="il nm" href="#${b.prod}" title="Open the market page for ${esc(b.pn)}"><img src="${BPIMG(b.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(b.n)}</span></a></td><td>${esc(b.cat)}</td><td>${esc(b.grp)}</td><td class="num">${isk(prices.get(b.id)||null)}</td></tr>`).join('')||`<tr><td colspan="4" class="empty">${IND.rows?'You own every Tech 1 blueprint in this selection.':'Nothing matches.'}</td></tr>`;
+  $('#indMissT').innerHTML=v.slice(0,LIM).map(b=>`<tr><td><a class="il nm" href="#${b.prod}" title="Open the market page for ${esc(b.pn)}"><img src="${BPIMG(b.id)}" alt=""><span>${esc(b.n)}</span></a></td><td>${esc(b.cat)}</td><td>${esc(b.grp)}</td><td class="num">${isk(prices.get(b.id)||null)}</td></tr>`).join('')||`<tr><td colspan="4" class="empty">${IND.rows?'You own every Tech 1 blueprint in this selection.':'Nothing matches.'}</td></tr>`;
   $('#indMissNote').textContent=(v.length>LIM?`Showing the first ${int(LIM)} of ${int(v.length)}. `:'')+'Tech 1 blueprint originals that NPCs sell on the market, from CCP\'s static data. Prices are CCP\'s average traded price, a guide only — NPC sell prices vary a little by station. Copies you own don\'t count; only originals do.';
   IND.missView=v;$('#indPlan').textContent=`Plan buying route for ${int(v.length)}`;$('#indPlan').disabled=!v.length;
 }

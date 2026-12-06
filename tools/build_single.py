@@ -18,6 +18,8 @@ def data_uri(rel):
     mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
     return f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode()
 
+# the hosted site's CSP allows only script files; the single-file copy inlines them, so drop it here
+html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n?', '', html)
 # stylesheet -> <style>
 html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">',
               lambda m: "<style>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</style>", html)
