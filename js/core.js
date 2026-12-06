@@ -166,7 +166,8 @@ function attention(notes, flash) {
     document.title = flashBase;
   };
   flashT = setInterval(() => {
-    document.title = (on = !on) ? '● ' + flash : flashBase;
+    on = !on;
+    document.title = on ? '● ' + flash : flashBase;
     if (++n > 600) stop();
   }, 1000);
   window.addEventListener('focus', stop, { once: true });
