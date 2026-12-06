@@ -465,7 +465,7 @@ function renderScan() {
     minP = (+$('#scPct').value || 0) / 100;
   const rows = SC.rows
     .map(r => {
-      const m = netMargin(r.buy, r.sell);
+      const m = netMargin(r.buy, r.sell, SC.hub);
       return Object.assign({}, r, {
         net: m.net,
         pct: m.p,

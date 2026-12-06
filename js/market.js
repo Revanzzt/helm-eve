@@ -211,16 +211,18 @@ $('#snapClear').onclick = () => {
 };
 
 // ---------- fees ----------
-const FEES_DEF = { acc: 4, br: 4, abr: 0, fs: 0, cs: 0, ov: '' };
+// man: the user has typed their own values, so a pilot sync no longer overwrites them (see feeSrc)
+const FEES_DEF = { acc: 4, br: 4, abr: 0, fs: 0, cs: 0, ov: '', man: false };
 let FS = Object.assign({}, FEES_DEF, store.get('fees', {}));
 // Fees at a hub. Broker fee depends on your standing with the station owner's faction and corporation, so for
 // a hub other than the selected one it uses that hub's owner standings when known (HSTAND, filled on sync).
 function fees(h) {
   const st = 0.075 * (1 - 0.11 * FS.acc);
-  const sd = h && h.k !== state.hub && typeof HSTAND !== 'undefined' ? HSTAND.get(h.k) : null,
+  const sd = h && h.k !== state.hub && !FS.man && typeof HSTAND !== 'undefined' ? HSTAND.get(h.k) : null,
     fs = sd ? sd.fs : +FS.fs || 0,
     cs = sd ? sd.cs : +FS.cs || 0;
-  const auto = Math.max(0, 3 - 0.3 * FS.br - 0.03 * fs - 0.02 * cs) / 100;
+  // NPC station broker fee: 3% base, never below CCP's 1% floor
+  const auto = Math.max(1, 3 - 0.3 * FS.br - 0.03 * fs - 0.02 * cs) / 100;
   const ov = FS.ov === '' || FS.ov == null || isNaN(+FS.ov) ? null : +FS.ov / 100;
   return { st, bf: ov ?? auto };
 }
@@ -248,8 +250,11 @@ function showFees() {
   $('#fSt').textContent = (f.st * 100).toFixed(2) + '%';
   $('#fBf').textContent = (f.bf * 100).toFixed(2) + '%';
 }
-function onFees() {
+// A change from the user (not from a sync) switches to their own values; the override % is separate.
+function onFees(e) {
+  const man = FS.man || !!(e && e.target && e.target.id !== 'fOv');
   FS = {
+    man,
     acc: +$('#fAcc').value,
     br: +$('#fBr').value,
     abr: +$('#fAbr').value,
@@ -267,7 +272,40 @@ function onFees() {
   renderHelper();
   renderOre();
   if (AP.rows) renderAp();
+  feeSrc();
 }
+// Where the Fees & skills values come from: the logged-in character's skills and standings, or the user.
+const LVL = ['0', 'I', 'II', 'III', 'IV', 'V'];
+function feeSrc() {
+  const el = $('#fSrc'),
+    c = typeof activeChar === 'function' ? activeChar() : null,
+    api = typeof PILOT !== 'undefined' && PILOT.feeApi && c && PILOT.feeApi.id === c.id ? PILOT.feeApi : null;
+  if (!el) return;
+  if (!c) {
+    el.textContent = 'Set by hand. Log in under My pilot to fill these from your character.';
+    return;
+  }
+  if (!hasScope(c, 'esi-skills.read_skills.v1') && !api) {
+    el.textContent = `Set by hand — ${c.name}'s login doesn't include skills access. Log in again under My pilot to allow it.`;
+    return;
+  }
+  if (!api) {
+    el.textContent = PILOT.busy ? `Loading ${c.name}'s skills…` : `Press Sync under My pilot to load ${c.name}'s skills.`;
+    return;
+  }
+  const has = `Accounting ${LVL[api.acc]}, Broker Relations ${LVL[api.br]}, Advanced Broker Relations ${LVL[api.abr]}`;
+  el.innerHTML = FS.man
+    ? `Your own values. ${esc(c.name)} has ${has}. <button type="button" class="btn sm" id="fUseApi">Use ${esc(c.name)}'s skills</button>`
+    : `From ${esc(c.name)}'s skills${PILOT.standApi ? ' and standings' : ''}: ${has}. Changing a value switches to your own.`;
+}
+$('#fSrc').addEventListener('click', e => {
+  if (e.target.id !== 'fUseApi') return;
+  FS.man = false;
+  Object.assign(FS, { acc: PILOT.feeApi.acc, br: PILOT.feeApi.br, abr: PILOT.feeApi.abr }, PILOT.standApi || {});
+  store.set('fees', FS);
+  showFees();
+  onFees();
+});
 ['fAcc', 'fBr', 'fAbr', 'fFs', 'fCs', 'fOv'].forEach(id => $('#' + id).addEventListener('input', onFees));
 
 // ---------- state ----------

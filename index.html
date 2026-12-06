@@ -155,7 +155,7 @@
 
   <section id="v-scan" class="card tool" hidden>
     <h1>Station trading scanner</h1>
-    <p>Ranks items by what you'd make placing a buy order and a sell order at the same hub station, after your broker fees and sales tax, against how much actually trades each day. One scan requests two pages from ESI per item, so large sets take a minute.</p>
+    <p>Station trading: you place a buy order at the top buy price and wait for sellers to fill it, then list the items with a sell order at the lowest sell price and wait for buyers. Net / unit is the sell price minus broker fee and sales tax, less the buy price plus broker fee. Buying from sell orders and dumping into buy orders straight away always loses at one station, which is why the scanner works the other way round. One scan requests two pages from ESI per item, so large sets take a minute.</p>
     <div class="row">
       <label>Item set<select id="scSet"></select></label>
       <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
@@ -164,7 +164,7 @@
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
-    <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy">Buy order</th><th class="num" data-k="sell">Sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+    <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="Highest buy order — you place your buy order here">You buy at</th><th class="num" data-k="sell" title="Lowest sell order — you place your sell order here">You sell at</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
     <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
   </section>
 
@@ -465,6 +465,7 @@
       <label class="w">Broker fee override %<input class="inp" id="fOv" type="number" min="0" max="10" step="0.01" placeholder="Auto — set this for player structures"></label>
     </div>
     <div class="fout"><div>Sales tax<b id="fSt">—</b></div><div>Broker fee<b id="fBf">—</b></div></div>
+    <div class="sub" id="fSrc" role="status"></div>
   </section>
   <section class="card side">
     <h2>Data</h2>

@@ -306,9 +306,11 @@ async function applyStandings() {
     const x = sd.find(s => s.from_id === id);
     return x ? Math.round(x.standing * 100) / 100 : 0;
   };
-  FS.fs = o.faction ? val(o.faction) : 0;
-  FS.cs = val(o.corp);
-  store.set('fees', FS);
+  PILOT.standApi = { fs: o.faction ? val(o.faction) : 0, cs: val(o.corp) };
+  if (!FS.man) {
+    Object.assign(FS, PILOT.standApi);
+    store.set('fees', FS);
+  }
   await pool(
     HUBS.filter(h => !h.struct && h.s),
     3,
@@ -331,6 +333,7 @@ async function syncPilot() {
   const c = activeChar();
   if (!c || PILOT.busy) return;
   PILOT.busy = true;
+  if (PILOT.feeApi && PILOT.feeApi.id !== c.id) PILOT.feeApi = PILOT.standApi = null;
   PILOT.msg = 'Syncing…';
   renderPilotCard();
   err('');
@@ -359,9 +362,10 @@ async function syncPilot() {
         out.forEach(x => nm.set(x.id, x.name));
         const lv = {};
         sk.forEach(x => (lv[nm.get(x.skill_id)] = x.active_skill_level ?? x.trained_skill_level));
+        PILOT.feeApi = { id: c.id, acc: lv.Accounting || 0, br: lv['Broker Relations'] || 0, abr: lv['Advanced Broker Relations'] || 0 };
         Object.entries(SK).forEach(([n, k]) => {
           const v = lv[n] || 0;
-          if (k in FS) FS[k] = v;
+          if (k in FS && !FS.man) FS[k] = v;
           if (k in RS) RS[k] = v;
         });
         const op = Object.entries(lv)
@@ -427,6 +431,7 @@ async function syncPilot() {
   if (state.view === 'pilot') renderPilotView();
 }
 function renderPilotCard() {
+  feeSrc();
   const box = $('#pilotCard'),
     all = Object.values(chars()),
     c = activeChar(),

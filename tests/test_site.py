@@ -318,3 +318,41 @@ def test_trading_profit_subtracts_journal_fees(page, base_url):
         {ref_type:'player_donation',amount:-999,date:'2026-12-02T10:00:00Z'}];
       const a=profitSeries(tx,0.05,j);return [a[a.length-1].run,a.fees]}""")
     assert s == [920, -80]  # 1,000 profit − 50 broker fee − 30 sales tax; donations ignored
+
+
+# ---- scanner direction, fee floor, skills from ESI vs set by hand ----
+def test_scanner_buys_at_buy_orders_and_sells_at_sell_orders(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    m = page.evaluate("()=>{FS.acc=5;FS.br=5;FS.fs=0;FS.cs=0;FS.ov='';return netMargin(100,120)}")
+    # buy order at 100 (+1.5% broker), sell order at 120 (−1.5% broker −3.375% tax)
+    assert abs(m["net"] - (120 * (1 - 0.015 - 0.075 * 0.45) - 101.5)) < 1e-9
+    assert "You buy at" in page.inner_text("#v-scan thead")
+
+
+def test_npc_broker_fee_never_below_one_percent(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    assert page.evaluate("()=>{FS.br=5;FS.fs=10;FS.cs=10;FS.ov='';FS.man=false;return fees().bf}") == 0.01
+
+
+def test_skills_from_esi_unless_set_by_hand(page, base_url, esi):
+    esi.extra["/skills/"] = {"skills": [{"skill_id": 16622, "trained_skill_level": 5, "active_skill_level": 5},
+                                        {"skill_id": 3446, "trained_skill_level": 3, "active_skill_level": 3}]}
+    login(page, base_url, ["esi-skills.read_skills.v1"])
+    page.reload()
+    page.locator("#fSrc", has_text="From Revan").wait_for(timeout=5000)
+    assert page.input_value("#fAcc") == "5" and page.input_value("#fBr") == "3"
+    page.select_option("#fBr", "5")
+    assert "Your own values" in page.inner_text("#fSrc")
+    page.evaluate("syncPilot()")
+    page.wait_for_timeout(800)
+    assert page.input_value("#fBr") == "5"  # a sync keeps the user's own value
+    page.click("#fUseApi")
+    assert page.input_value("#fBr") == "3" and "From Revan" in page.inner_text("#fSrc")
+
+
+def test_fee_source_without_login(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    assert "Log in under My pilot" in page.inner_text("#fSrc")
