@@ -876,14 +876,21 @@ async function renderOreRoute(home) {
   row.hidden = !d.length;
   if (!d.length) return;
   OR.route = await orderStops(home.id, d, $('#orRoute').value === 'secure');
-  $('#orWp').textContent = OR.route.length > 1 ? `Send sale route to autopilot (${OR.route.length} stops)` : 'Set destination for this sale';
+  $('#orWp').textContent =
+    OR.route.length > 1 ? `Send sale route to autopilot (${OR.route.length} stops)` : 'Set destination for this sale';
   $('#orWpTxt').textContent =
     (OR.route.length > 1 ? 'Stops, nearest first from ' + home.name + ': ' : 'Sell at ') +
     OR.route.map(s => `${s.name} (${s.ores.join(', ')})`).join(' → ') +
     '. Each ore goes to its best single place; EVE must be running and logged in.';
 }
 $('#orWp').onclick = () => {
-  if (OR.route) sendWaypoints(OR.route.map(s => s.loc), $('#orWp'), 'the sale route', $('#orWpMsg'));
+  if (OR.route)
+    sendWaypoints(
+      OR.route.map(s => s.loc),
+      $('#orWp'),
+      'the sale route',
+      $('#orWpMsg')
+    );
 };
 function renderOre() {
   const R_ = OR.res;

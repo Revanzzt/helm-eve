@@ -371,7 +371,7 @@ function renderColonies() {
         .slice(0, 4)
         .map(([i, a]) => `${int(a)} ${esc(PCOL.tn(i))}`)
         .join(', ');
-      return `<tr><td><b>${esc(p.name)}</b>${wpBtn([p.solar_system_id], `${(BR.map && BR.map.sys[p.solar_system_id] ? BR.map.sys[p.solar_system_id][0] : 'this planet\'s system')} as your destination (EVE can't target a planet itself)`)}<div class="mute" style="font-size:13px">${esc(p.planet_type[0].toUpperCase() + p.planet_type.slice(1))} · level ${p.upgrade_level} · ${p.num_pins} structures</div></td><td>${esc(p.ch)}</td><td style="font-size:14px">${ex}</td><td style="font-size:14px">${fa}</td><td class="num" title="${esc(it)}">${p.store ? short(p.store) : '—'}</td><td class="num mute">${ago(Date.parse(p.last_update))}</td></tr>`;
+      return `<tr><td><b>${esc(p.name)}</b>${wpBtn([p.solar_system_id], `${BR.map && BR.map.sys[p.solar_system_id] ? BR.map.sys[p.solar_system_id][0] : "this planet's system"} as your destination (EVE can't target a planet itself)`)}<div class="mute" style="font-size:13px">${esc(p.planet_type[0].toUpperCase() + p.planet_type.slice(1))} · level ${p.upgrade_level} · ${p.num_pins} structures</div></td><td>${esc(p.ch)}</td><td style="font-size:14px">${ex}</td><td style="font-size:14px">${fa}</td><td class="num" title="${esc(it)}">${p.store ? short(p.store) : '—'}</td><td class="num mute">${ago(Date.parse(p.last_update))}</td></tr>`;
     }).join('') || '<tr><td colspan="6" class="empty">No colonies found.</td></tr>';
 }
 document.addEventListener('click', e => {

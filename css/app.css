@@ -1436,5 +1436,20 @@ textarea:focus {
   color: var(--acc);
   border-color: var(--acc);
 }
-.wpb.txt{font-size:13px;padding:4px 9px}
-.hlocw{position:relative}.hlocw .hloc{width:100%;padding-right:40px}.hlocw .wpb{position:absolute;top:10px;right:10px;margin:0}
+.wpb.txt {
+  font-size: 13px;
+  padding: 4px 9px;
+}
+.hlocw {
+  position: relative;
+}
+.hlocw .hloc {
+  width: 100%;
+  padding-right: 40px;
+}
+.hlocw .wpb {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+}

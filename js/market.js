@@ -652,7 +652,7 @@ function renderOrders() {
       .slice(0, 60)
       .map(
         (o, i) =>
-          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], 'this order\'s station as your destination')}`}</td><td class="num mute">${exp(o)}</td></tr>`
+          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], "this order's station as your destination")}`}</td><td class="num mute">${exp(o)}</td></tr>`
       )
       .join('');
   };
