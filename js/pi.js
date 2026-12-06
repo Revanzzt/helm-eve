@@ -94,8 +94,7 @@ function piTick(){
   if(!PCOL.list)return;const now=Date.now(),stop=[];
   PCOL.list.forEach(p=>p.ext.forEach(e=>{const k=`${p.planet_id}:${e.id}:${e.end}`;if(e.end&&e.end<=now&&!PCOL.seen.has(k)){PCOL.seen.add(k);stop.push({p,e})}}));
   if(stop.length){store.set('piSeen',[...PCOL.seen].slice(-500));
-    if(store.get('piAlert',true)!==false){beep();try{if('Notification' in window&&Notification.permission==='granted')stop.slice(0,4).forEach(({p,e})=>new Notification(`Extractor stopped: ${p.name}`,{icon:EMBLEM,body:`${p.ch}'s ${PCOL.tn(e.prod)} extractor has finished its program. Restart it in game.`}))}catch(x){}
-      if(document.hidden){const base=document.title;let on=false,n=0;const t=setInterval(()=>{document.title=(on=!on)?`● Extractor stopped — ${stop[0].p.name}`:base;if(++n>60||!document.hidden){clearInterval(t);document.title=base}},1000)}}}
+    if(store.get('piAlert',true)!==false)attention(stop.map(({p,e})=>({title:`Extractor stopped: ${p.name}`,body:`${p.ch}'s ${PCOL.tn(e.prod)} extractor has finished its program. Restart it in game.`})),`Extractor stopped — ${stop[0].p.name}`)}
   if(state.view==='pi'&&PIX.tab==='col')renderColonies();
 }
 function renderColonies(){

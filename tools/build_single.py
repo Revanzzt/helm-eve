@@ -27,7 +27,7 @@ def css_inline(rel):
 html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">', lambda m: "<style>\n" + css_inline(m.group(1)) + "</style>", html)
 # scripts -> inline, same order
 html = re.sub(r'<script src="(js/[^"]+)"></script>',
-              lambda m: "<script>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</script>", html)
+              lambda m: "<script>\n" + (root / m.group(1)).read_text(encoding="utf-8").replace("</script", "<\\/script") + "</script>", html)
 # images (src= and href=) -> data URIs
 html = re.sub(r'(src|href)="(assets/[^"]+)"', lambda m: f'{m.group(1)}="{data_uri(m.group(2))}"', html)
 

@@ -272,6 +272,11 @@ tr.sel td{background:#3b2a14}
 .bbdraft b{color:#ffd23f;text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
 .skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--acc);color:#1a1006;padding:8px 14px;border-radius:8px;font-weight:600}.skip:focus{left:12px}
 textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+/* small utilities: were inline styles in index.html, so they keep inline-style priority */
+.chk-label{flex-direction:row !important;align-items:center !important;gap:8px !important;align-self:end !important;min-height:44px !important}.chk{width:18px !important;height:18px !important;accent-color:var(--acc) !important}
+.m0{margin:0 !important}.mt0{margin-top:0 !important}.mt6{margin-top:6px !important}.mt8{margin-top:8px !important}.mt10{margin-top:10px !important}.mt14{margin-top:14px !important}.mb6{margin-bottom:6px !important}
+.fs13{font-size:13px !important}.nomax{max-height:none !important}.mh70{max-height:70vh !important}.jstart{justify-self:start !important}.contents{display:contents}.warn{color:var(--warn) !important}
+.h3s{font-size:17px !important;margin:18px 0 6px !important}.stack12{display:grid;gap:12px !important}
 </style>
 </head>
 <body>
@@ -300,14 +305,14 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
   <div class="alertbar" id="alertBar" hidden></div>
   <section class="card tool" id="smPanel" hidden style="margin-bottom:16px">
     <h2>Add a market</h2>
-    <p class="note" style="margin:0">Extra markets work like the five main hubs everywhere: item pages, hub comparison and hauling, watchlist, alerts, scanner and the Ore seller.</p>
+    <p class="note m0">Extra markets work like the five main hubs everywhere: item pages, hub comparison and hauling, watchlist, alerts, scanner and the Ore seller.</p>
     <h3 style="font-size:18px;margin-top:6px">NPC station</h3>
-    <div class="row"><span class="mute" style="font-size:13px">Popular secondary hubs:</span><span id="npcPre" style="display:contents"></span></div>
+    <div class="row"><span class="mute fs13">Popular secondary hubs:</span><span class="contents" id="npcPre"></span></div>
     <div class="row"><input class="inp" id="npcSys" placeholder="Or any system, e.g. Tash-Murkon Prime" style="flex:1 1 240px"><button type="button" class="btn" id="npcFind">Find stations</button></div>
     <div class="sub" id="npcMsg" role="status"></div>
     <div class="hlocs" id="npcList"></div>
     <h3 style="font-size:18px;margin-top:10px">Player structure</h3>
-    <p class="note" style="margin:0">Markets in player-owned structures you can dock at, such as a trade citadel or your corp's market. Prices come from your logged-in character's view of the market.</p>
+    <p class="note m0">Markets in player-owned structures you can dock at, such as a trade citadel or your corp's market. Prices come from your logged-in character's view of the market.</p>
     <div id="smNeed"></div>
     <div class="hlocs" id="smCands"></div>
     <div class="row"><input class="inp" id="smId" inputmode="numeric" placeholder="Or a structure ID, e.g. 1035466617946" style="flex:1 1 260px"><button type="button" class="btn" id="smAddId">Add by ID</button><button type="button" class="btn" id="smClose">Close</button></div>
@@ -344,8 +349,8 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     </div>
     <div class="card chartcard" id="repCard" hidden>
       <div class="chd"><h2>Reprocessing value</h2><span class="pl-sub" id="repSub"></span></div>
-      <div class="stats" id="repStats" style="margin-top:6px"></div>
-      <div class="scroll" style="max-height:none"><table><thead><tr><th>Material</th><th class="num">You get</th><th class="num">Best buy</th><th class="num">Value after tax</th></tr></thead><tbody id="repT"></tbody></table></div>
+      <div class="stats mt6" id="repStats"></div>
+      <div class="scroll nomax"><table><thead><tr><th>Material</th><th class="num">You get</th><th class="num">Best buy</th><th class="num">Value after tax</th></tr></thead><tbody id="repT"></tbody></table></div>
       <div class="note" id="repNote"></div>
     </div>
     <div class="card chartcard">
@@ -364,7 +369,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
           <button type="button" data-r="7">7D</button><button type="button" data-r="30">1M</button><button type="button" data-r="90">3M</button><button type="button" data-r="180">6M</button><button type="button" data-r="365">1Y</button><button type="button" data-r="0">All</button>
         </div>
       </div>
-      <div class="cmpbar" id="cmpBar" hidden><input class="inp" id="cmpIn" list="cmpList" placeholder="Add an item to compare (up to 3)" autocomplete="off"><datalist id="cmpList"></datalist><span id="cmpChips" style="display:contents"></span></div>
+      <div class="cmpbar" id="cmpBar" hidden><input class="inp" id="cmpIn" list="cmpList" placeholder="Add an item to compare (up to 3)" autocomplete="off"><datalist id="cmpList"></datalist><span class="contents" id="cmpChips"></span></div>
       <div class="fig"><svg id="chart" role="img" aria-label="Price history chart"></svg><div class="tip" id="tip" hidden></div></div>
       <div class="note" id="histNote"></div>
     </div>
@@ -397,8 +402,8 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
       <div class="hh"><h2>Hub comparison &amp; hauling</h2>
         <div class="hctl"><label>Cargo space (m³)<input class="inp" id="cargo" type="number" min="1" step="1000" inputmode="numeric"></label><label>Route<select id="routeF"><option value="shortest">Shortest</option><option value="secure">Safer (high-sec)</option></select></label><label>Rank hauls by<select id="haulRank"><option value="profit">Total profit</option><option value="jump">Profit per jump</option></select></label></div></div>
       <div class="arb" id="arb">Loading hubs…</div>
-      <div class="scroll" id="haulWrap" style="max-height:none" hidden><table><thead><tr><th>Route</th><th class="num">Jumps</th><th class="num">Units</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Per jump</th><th class="num">Per m³</th></tr></thead><tbody id="haulT"></tbody></table></div>
-      <div class="scroll" style="max-height:none"><table><thead><tr><th>Hub</th><th class="num">Best sell</th><th class="num">Sell stock</th><th class="num">Best buy</th><th class="num">Buy demand</th><th class="num">Spread</th><th class="num">Net trade margin</th></tr></thead><tbody id="hubT"></tbody></table></div>
+      <div class="scroll nomax" id="haulWrap" hidden><table><thead><tr><th>Route</th><th class="num">Jumps</th><th class="num">Units</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Per jump</th><th class="num">Per m³</th></tr></thead><tbody id="haulT"></tbody></table></div>
+      <div class="scroll nomax"><table><thead><tr><th>Hub</th><th class="num">Best sell</th><th class="num">Sell stock</th><th class="num">Best buy</th><th class="num">Buy demand</th><th class="num">Spread</th><th class="num">Net trade margin</th></tr></thead><tbody id="hubT"></tbody></table></div>
       <div class="note">Main station of each hub, plus any extra stations or structures you've added (from the hub menu). Hauling buys from sell orders and sells into buy orders, walking down the order books, after sales tax. Net trade margin = sell order minus buy order after broker fees on both and sales tax. Jumps are one way, from CCP's route planner. Buy-order minimum quantities are not counted.</div>
     </div>
   </section>
@@ -410,7 +415,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     <div class="row"><button type="button" class="btn pri" id="apGo">Appraise</button><button type="button" class="btn" id="apClear">Clear</button><button type="button" class="btn" id="apCopy" disabled>Copy summary</button><div class="prog" id="apProg" hidden><i></i></div><span class="mute" id="apMsg" role="status"></span></div>
     <div class="stats" id="apStats" hidden></div>
     <div class="bad" id="apBad" hidden></div>
-    <div class="scroll" style="max-height:none" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num" title="Value if reprocessed, materials sold into buy orders after tax; gold when it beats selling">Reprocess</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
+    <div class="scroll nomax" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num" title="Value if reprocessed, materials sold into buy orders after tax; gold when it beats selling">Reprocess</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
   </section>
 
   <section id="v-scan" class="card tool" hidden>
@@ -424,13 +429,13 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
-    <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy">Buy order</th><th class="num" data-k="sell">Sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+    <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy">Buy order</th><th class="num" data-k="sell">Sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
     <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
   </section>
 
   <section id="v-ore" class="card tool" hidden>
     <h1>Ore seller</h1>
-    <div class="seg" role="group" aria-label="Ore tools" id="orModes" style="justify-self:start"><button type="button" data-m="sell">Plan my sale</button><button type="button" data-m="comp">Compression profits</button></div>
+    <div class="seg jstart" role="group" aria-label="Ore tools" id="orModes"><button type="button" data-m="sell">Plan my sale</button><button type="button" data-m="comp">Compression profits</button></div>
     <details class="refset" id="refset"><summary>Refining setup <span class="mute" id="rsSum" style="font-weight:400"></span></summary>
       <div class="row">
         <label>Facility<select id="rsFac"><option value="npc">NPC station</option><option value="cit">Citadel / Engineering Complex</option><option value="ath">Athanor</option><option value="tat">Tatara</option></select></label>
@@ -450,7 +455,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     <div id="orSell" class="tool">
     <p>Plan where to sell a large amount of ore, or anything bulky. It works down every buy order at the five hubs and the buy orders whose range reaches your home system, compares raw with compressed ore, counts jumps and hauler trips, and finds the best split across places. Compression is 1:1 in units, so raw and compressed prices compare directly.</p>
     <div id="orHangBox" hidden>
-      <div class="row"><button type="button" class="btn pri" id="orHang">Load ore from my hangars</button><span class="mute" id="orHangMsg" style="font-size:13px" role="status"></span></div>
+      <div class="row"><button type="button" class="btn pri" id="orHang">Load ore from my hangars</button><span class="mute fs13" id="orHangMsg" role="status"></span></div>
       <div class="hlocs" id="orHangList"></div>
     </div>
     <textarea id="orIn" spellcheck="false" placeholder="Paste your ore hold, or one ore per line:&#10;Veldspar	1,250,000&#10;Scordite 480000&#10;Compressed Pyroxeres x 90000"></textarea>
@@ -479,7 +484,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
       </div>
       <div class="row" id="cpProgRow" hidden><div class="prog" id="cpProg"><i></i></div><span class="mute" id="cpMsg" role="status"></span></div>
       <div class="stats" id="cpSum" hidden></div>
-      <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="rawB">Raw buy order</th><th class="num" data-k="compB">Compressed buy order</th><th class="num" data-k="ref">Refine / unit</th><th class="num" data-k="own">Your ore: extra / unit</th><th class="num" data-k="ownP">Extra %</th><th class="num" data-k="per">Buy raw → sell compressed / unit</th><th class="num" data-k="units">Units profitable</th><th class="num" data-k="tot" aria-sort="descending">Total profit now</th><th class="num" data-k="vs">Space saved</th></tr></thead><tbody id="cpT"><tr><td colspan="10" class="empty">Press Find profits.</td></tr></tbody></table></div>
+      <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="rawB">Raw buy order</th><th class="num" data-k="compB">Compressed buy order</th><th class="num" data-k="ref">Refine / unit</th><th class="num" data-k="own">Your ore: extra / unit</th><th class="num" data-k="ownP">Extra %</th><th class="num" data-k="per">Buy raw → sell compressed / unit</th><th class="num" data-k="units">Units profitable</th><th class="num" data-k="tot" aria-sort="descending">Total profit now</th><th class="num" data-k="vs">Space saved</th></tr></thead><tbody id="cpT"><tr><td colspan="10" class="empty">Press Find profits.</td></tr></tbody></table></div>
       <div class="note">“Refine / unit” is what one unit of ore is worth refined at your yield with the minerals sold into buy orders, after tax; gold when it beats selling raw or compressed. “Your ore: extra / unit” is the best compressed buy order minus the best raw buy order, after sales tax: what compressing your own ore adds when you sell it instantly. “Buy raw → sell compressed” buys from raw sell orders and sells into compressed buy orders, working down both order books. “Total profit now” is the whole opportunity at today's orders, after sales tax. In “best across hubs” mode the raw and compressed sides can be at different hubs, shown under the item name.</div>
     </div>
   </section>
@@ -489,7 +494,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     <p>Every blueprint your logged-in characters own, where it is and how far it's researched, plus the Tech 1 blueprint originals you're still missing. Reading blueprints needs one extra read-only permission per character.</p>
     <div class="row" id="indActs"></div>
     <div class="sub" id="indMsg" role="status"></div>
-    <div class="seg" role="group" aria-label="Industry tools" id="indModes" style="justify-self:start"><button type="button" data-m="lib">Blueprint library</button><button type="button" data-m="miss">Missing T1 BPOs</button><button type="button" data-m="route">Buying route</button><button type="button" data-m="calc">Build calculator</button><button type="button" data-m="jobs">Jobs</button></div>
+    <div class="seg jstart" role="group" aria-label="Industry tools" id="indModes"><button type="button" data-m="lib">Blueprint library</button><button type="button" data-m="miss">Missing T1 BPOs</button><button type="button" data-m="route">Buying route</button><button type="button" data-m="calc">Build calculator</button><button type="button" data-m="jobs">Jobs</button></div>
     <div id="indLib">
       <div class="row" id="indLibF" hidden>
         <input class="inp" id="indQ" placeholder="Filter by name" style="flex:1 1 200px" aria-label="Filter blueprints by name">
@@ -499,7 +504,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
         <label id="indChL" hidden>Character<select id="indCh"></select></label>
       </div>
       <div class="stats" id="indLibStats" hidden></div>
-      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Blueprint</th><th>Type</th><th class="num">ME</th><th class="num">TE</th><th class="num">Runs</th><th>Inside</th><th>Character</th><th></th></tr></thead><tbody id="indLibT"></tbody></table></div>
+      <div class="scroll mh70 mt14"><table><thead><tr><th>Blueprint</th><th>Type</th><th class="num">ME</th><th class="num">TE</th><th class="num">Runs</th><th>Inside</th><th>Character</th><th></th></tr></thead><tbody id="indLibT"></tbody></table></div>
       <div class="note" id="indLibNote"></div>
       <div class="note">Grouped by station or structure. ME and TE are material and time efficiency in percent; originals have unlimited runs. Names of player structures need docking access; ESI refreshes blueprints about once an hour.</div>
     </div>
@@ -511,34 +516,34 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
         <label>&nbsp;<button type="button" class="btn pri" id="indPlan">Plan buying route</button></label>
       </div>
       <div class="stats" id="indMissStats"></div>
-      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Blueprint</th><th>Category</th><th>Group</th><th class="num">Est. price</th></tr></thead><tbody id="indMissT"></tbody></table></div>
+      <div class="scroll mh70 mt14"><table><thead><tr><th>Blueprint</th><th>Category</th><th>Group</th><th class="num">Est. price</th></tr></thead><tbody id="indMissT"></tbody></table></div>
       <div class="note" id="indMissNote"></div>
     </div>
     <div id="indRoute" hidden>
-      <p class="note" style="margin:0">Finds who sells each blueprint, picks the fewest, closest stations and puts them in flying order. Filter the Missing T1 BPOs list (for example to one category) and press <b>Plan buying route</b>. <span id="brWhat"></span></p>
+      <p class="note m0">Finds who sells each blueprint, picks the fewest, closest stations and puts them in flying order. Filter the Missing T1 BPOs list (for example to one category) and press <b>Plan buying route</b>. <span id="brWhat"></span></p>
       <div class="row">
         <label>Start system<input class="inp" id="brSys" style="width:200px" autocomplete="off"></label>
         <label>&nbsp;<button type="button" class="btn" id="brLocB" hidden>Use my location</button></label>
-        <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="brHs" style="width:18px;height:18px;accent-color:var(--acc)"> High-sec only</label>
+        <label class="chk-label"><input class="chk" type="checkbox" id="brHs"> High-sec only</label>
         <label style="flex:1 1 220px"><span>Pay up to <b id="brPremV">+10%</b> over the cheapest seller to skip stops</span><input type="range" id="brPrem" min="0" max="50" step="1" style="accent-color:var(--acc)"></label>
       </div>
-      <div class="sub" id="brSysMsg" style="color:var(--warn)" role="status"></div>
-      <div><div class="sub" style="margin-bottom:6px">Regions to search (jumps from your start). Nearby regions are ticked for you.</div><div class="chips" id="brRegs"></div></div>
-      <div class="row"><button type="button" class="btn pri" id="brGo">Find sellers and plan</button><span class="mute" id="brEst" style="font-size:13px" role="status"></span></div>
+      <div class="sub warn" id="brSysMsg" role="status"></div>
+      <div><div class="sub mb6">Regions to search (jumps from your start). Nearby regions are ticked for you.</div><div class="chips" id="brRegs"></div></div>
+      <div class="row"><button type="button" class="btn pri" id="brGo">Find sellers and plan</button><span class="mute fs13" id="brEst" role="status"></span></div>
       <div class="row" id="brProgRow" hidden><div class="prog" id="brProg"><i></i></div><span class="mute" id="brMsg" role="status"></span></div>
       <div id="brOut" hidden>
         <div class="stats" id="brStats"></div>
-        <h3 style="font-size:17px;margin:18px 0 6px">Price premium vs. jumps</h3>
+        <h3 class="h3s">Price premium vs. jumps</h3>
         <div class="scroll"><table><thead><tr><th>Allowed premium</th><th class="num">Stops</th><th class="num">Jumps</th><th class="num">Total cost</th><th class="num">Extra cost</th></tr></thead><tbody id="brTrade"></tbody></table></div>
         <div class="note">Click a row to use it. Higher premiums let one station cover more blueprints, so you fly less but pay more.</div>
-        <h3 style="font-size:17px;margin:18px 0 6px">Route</h3>
+        <h3 class="h3s">Route</h3>
         <div id="brStops"></div>
-        <div class="note" id="brNone" style="color:var(--warn)"></div>
+        <div class="note warn" id="brNone"></div>
         <div class="note">Only NPC stations are used; player structures can't be checked for docking access. Prices are live sell orders, cached for 10 minutes. Jumps use stargates from CCP's static data.</div>
       </div>
     </div>
     <div id="indCalc" hidden>
-      <div id="mfForm" style="display:grid;gap:12px">
+      <div class="stack12" id="mfForm">
         <div class="row">
           <label style="flex:1 1 260px;position:relative">Item to build<input class="inp" id="mfQ" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mfDD" placeholder="e.g. Caracal, Hobgoblin I, Nanite Repair Paste" autocomplete="off"><div class="mfdd" id="mfDD" role="listbox" aria-label="Buildable items" hidden></div></label>
           <label>Runs<input class="inp" id="mfRuns" type="number" min="1" style="width:90px"></label>
@@ -549,27 +554,27 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
           <label>Build in system<input class="inp" id="mfSys" style="width:170px" autocomplete="off"></label>
           <label>&nbsp;<button class="btn" id="mfLocB" type="button" hidden>Use my location</button></label>
           <label>Facility<select id="mfFac"><option value="npc">NPC station</option><option value="raitaru">Raitaru</option><option value="azbel">Azbel</option><option value="sotiyo">Sotiyo</option></select></label>
-          <span id="mfRigs" style="display:contents"><label>ME rig<select id="mfMeRig"><option value="0">None</option><option value="1">T1</option><option value="2">T2</option></select></label><label>TE rig<select id="mfTeRig"><option value="0">None</option><option value="1">T1</option><option value="2">T2</option></select></label></span>
+          <span class="contents" id="mfRigs"><label>ME rig<select id="mfMeRig"><option value="0">None</option><option value="1">T1</option><option value="2">T2</option></select></label><label>TE rig<select id="mfTeRig"><option value="0">None</option><option value="1">T1</option><option value="2">T2</option></select></label></span>
           <label>Facility tax %<input class="inp" id="mfTax" type="number" min="0" step="0.05" style="width:100px"></label>
           <label>Industry<select id="mfInd"><option value="0">0</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option></select></label>
           <label>Advanced Industry<select id="mfAdv"><option value="0">0</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option></select></label>
-          <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="mfAlpha" style="width:18px;height:18px;accent-color:var(--acc)"> Alpha clone</label>
+          <label class="chk-label"><input class="chk" type="checkbox" id="mfAlpha"> Alpha clone</label>
         </div>
         <div class="row">
           <label>Buy materials at<select id="mfBuyHub"></select></label>
           <label>using<select id="mfMatMode"><option value="sell">Sell orders (buy now)</option><option value="buy">Buy orders (place orders)</option></select></label>
           <label>Sell product at<select id="mfSellHub"></select></label>
           <label>as<select id="mfProdMode"><option value="sell">Sell order (list it)</option><option value="buy">Buy order (sell now)</option></select></label>
-          <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="mfComp" style="width:18px;height:18px;accent-color:var(--acc)"> Build components when cheaper</label>
+          <label class="chk-label"><input class="chk" type="checkbox" id="mfComp"> Build components when cheaper</label>
           <label>Component ME<input class="inp" id="mfCompMe" type="number" min="0" max="10" style="width:70px"></label>
         </div>
       </div>
-      <div class="sub" id="mfMsg" style="margin-top:10px" role="status">Pick something to build. Your own blueprint's ME and TE fill in when your library is loaded.</div>
+      <div class="sub mt10" id="mfMsg" role="status">Pick something to build. Your own blueprint's ME and TE fill in when your library is loaded.</div>
       <div id="mfOut" hidden>
         <div class="stats" id="mfStats"></div>
         <div class="scroll" style="max-height:60vh;margin-top:14px"><table><thead><tr><th>Material</th><th class="num">Base</th><th class="num">Needed</th><th class="num">Buy each</th><th class="num" id="mfBuildH">Build each</th><th class="num">Total</th></tr></thead><tbody id="mfMatT"></tbody></table></div>
         <div class="note" id="mfNote"></div>
-        <h3 style="font-size:17px;margin:18px 0 6px">Same job at each hub</h3>
+        <h3 class="h3s">Same job at each hub</h3>
         <div class="scroll"><table><thead><tr><th>Hub</th><th class="num">Materials</th><th class="num">Product, sold now</th><th class="num">Product, listed</th><th class="num">Profit (sell now)</th><th class="num">Profit (listed)</th></tr></thead><tbody id="mfHubT"></tbody></table></div>
         <div class="note" id="mfHubNote"></div>
       </div>
@@ -578,7 +583,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
       <div class="row" id="jbActs"></div>
       <div class="sub" id="jbMsg" role="status"></div>
       <div class="stats" id="jbStats" hidden></div>
-      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Item</th><th>Activity</th><th class="num">Runs</th><th>Character</th><th>Location</th><th class="num">Ends</th><th class="num">Time left</th></tr></thead><tbody id="jbT"></tbody></table></div>
+      <div class="scroll mh70 mt14"><table><thead><tr><th>Item</th><th>Activity</th><th class="num">Runs</th><th>Character</th><th>Location</th><th class="num">Ends</th><th class="num">Time left</th></tr></thead><tbody id="jbT"></tbody></table></div>
       <div class="note">Covers manufacturing, research, copying, invention and reactions for every logged-in character with industry job access. Alerts work while this site is open in a tab, like price alerts.</div>
     </div>
   </section>
@@ -586,20 +591,20 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
   <section id="v-pi" class="card tool" hidden>
     <h1>Planetary Industry</h1>
     <p>What every PI product earns per factory after input costs and customs tax, and the state of your own colonies with an alert when an extractor stops.</p>
-    <div class="seg" role="group" aria-label="PI tools" id="piModes" style="justify-self:start"><button type="button" data-m="margins">Margins</button><button type="button" data-m="col">My colonies</button></div>
+    <div class="seg jstart" role="group" aria-label="PI tools" id="piModes"><button type="button" data-m="margins">Margins</button><button type="button" data-m="col">My colonies</button></div>
     <div id="piMar">
       <div class="row" id="piForm">
         <label>Hub<select id="piHub"></select></label>
         <label>Inputs bought from<select id="piIn"><option value="sell">Sell orders (buy now)</option><option value="buy">Buy orders (place orders)</option></select></label>
         <label>Output sold as<select id="piOut"><option value="sell">Sell order (list it)</option><option value="buy">Buy order (sell now)</option></select></label>
         <label>Customs tax %<input class="inp" id="piTax" type="number" min="0" max="100" step="0.5" style="width:100px"></label>
-        <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="piFree" style="width:18px;height:18px;accent-color:var(--acc)"> I extract raw (P0) materials myself</label>
+        <label class="chk-label"><input class="chk" type="checkbox" id="piFree"> I extract raw (P0) materials myself</label>
       </div>
       <div class="sub" id="piMsg" role="status"></div>
       <div class="seg" role="group" aria-label="Tier" id="piTiers" style="justify-self:start;margin-top:6px"><button type="button" data-t="0">All</button><button type="button" data-t="1">P1</button><button type="button" data-t="2">P2</button><button type="button" data-t="3">P3</button><button type="button" data-t="4">P4</button></div>
       <div class="scroll" style="max-height:70vh;margin-top:12px"><table><thead><tr><th>Product</th><th>Tier</th><th>Recipe per cycle</th><th class="num">Inputs</th><th class="num">Customs tax</th><th class="num">Output value</th><th class="num">Profit / cycle</th><th class="num">Profit / hour</th></tr></thead><tbody id="piT"></tbody></table></div>
       <div class="note">One factory cycle: P1 takes 30 minutes, P2–P4 one hour. Customs tax is export tax on the output plus half-rate import tax on the inputs, on CCP's fixed base values (P0 5, P1 400, P2 7,200, P3 60,000, P4 1,200,000 ISK per unit). High-sec NPC customs offices charge about 10%; player-owned ones set their own rate. Hover a recipe to see the raw materials in its full chain.</div>
-      <h3 style="font-size:17px;margin:18px 0 6px">Raw materials (P0)</h3>
+      <h3 class="h3s">Raw materials (P0)</h3>
       <div class="scroll"><table><thead><tr><th>Resource</th><th>Found on</th><th class="num">Sell</th><th class="num">Buy</th></tr></thead><tbody id="piP0"></tbody></table></div>
     </div>
     <div id="piCol" hidden>
@@ -616,34 +621,34 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     <div class="bbdraft" id="bbDraft" role="note"><b>Draft — not official.</b> This buyback is a work in progress and not an official Heathen's Inc program. Rates and quotes are for testing only; the corp isn't committed to paying them.</div>
     <p id="bbPolicy"></p>
     <div class="chips" id="bbRates"></div>
-    <div class="seg" role="group" aria-label="Buyback" id="bbModes" style="justify-self:start"><button type="button" data-m="sell">Sell to the corp</button><button type="button" data-m="verify">Check a quote</button><button type="button" data-m="settings">Settings</button></div>
+    <div class="seg jstart" role="group" aria-label="Buyback" id="bbModes"><button type="button" data-m="sell">Sell to the corp</button><button type="button" data-m="verify">Check a quote</button><button type="button" data-m="settings">Settings</button></div>
     <div id="bbSell">
       <textarea id="bbIn" placeholder="Paste items from your inventory, a container or a ship's cargo — the same formats as Appraisal" style="min-height:160px;width:100%"></textarea>
       <div class="row"><button type="button" class="btn pri" id="bbGo">Get quote</button><span class="mute" id="bbMsg" role="status"></span></div>
       <div id="bbOut" hidden>
         <div class="stats" id="bbStats"></div>
         <div class="card" style="margin-top:14px;background:var(--panel2)">
-          <h2 style="margin-top:0">Make the contract</h2>
-          <p class="note" id="bbHow" style="margin-top:0"></p>
+          <h2 class="mt0">Make the contract</h2>
+          <p class="note mt0" id="bbHow"></p>
           <div class="bbk"><span>Contract to</span><b id="bbTo"></b><button type="button" class="btn sm" data-copy="to">Copy</button></div>
           <div class="bbk"><span>I will receive</span><b id="bbAmt"></b><button type="button" class="btn sm" data-copy="amt">Copy</button></div>
           <div class="bbk"><span>Description</span><b id="bbCode"></b><button type="button" class="btn sm" data-copy="code">Copy</button></div>
-          <div class="row" style="margin-top:8px"><button type="button" class="btn" data-copy="link">Copy quote link</button><button type="button" class="btn" data-copy="all">Copy quote for corp chat</button></div>
+          <div class="row mt8"><button type="button" class="btn" data-copy="link">Copy quote link</button><button type="button" class="btn" data-copy="all">Copy quote for corp chat</button></div>
           <p class="note" style="margin-bottom:0">Send the quote link to whoever accepts buyback contracts so they can check it.</p>
         </div>
-        <div class="note" id="bbBad" style="color:var(--warn)" hidden></div>
+        <div class="note warn" id="bbBad" hidden></div>
         <div class="scroll" style="max-height:60vh;margin-top:14px"><table><thead><tr><th>Item</th><th>Category</th><th class="num">Qty</th><th class="num">Value each</th><th class="num">Rate</th><th class="num">Payout</th></tr></thead><tbody id="bbT"></tbody></table></div>
       </div>
     </div>
     <div id="bbVer" hidden>
-      <p class="note" style="margin:0">For whoever accepts buyback contracts: open the seller's quote link, or paste it here, to see the items and payout that were quoted and what the same items are worth now.</p>
+      <p class="note m0">For whoever accepts buyback contracts: open the seller's quote link, or paste it here, to see the items and payout that were quoted and what the same items are worth now.</p>
       <div class="row"><input class="inp" id="bvIn" placeholder="Paste a quote link" style="flex:1 1 320px"><button type="button" class="btn pri" id="bvGo">Check</button></div>
       <div id="bvOut"></div>
     </div>
     <div id="bbSet" hidden>
-      <div class="card" id="bsImport" hidden style="background:var(--panel2)"><p id="bsImportMsg" style="margin-top:0" role="status"></p><div class="row"><button type="button" class="btn pri" id="bsUse">Use these settings</button><button type="button" class="btn" id="bsSkip">Ignore</button></div></div>
+      <div class="card" id="bsImport" hidden style="background:var(--panel2)"><p class="mt0" id="bsImportMsg" role="status"></p><div class="row"><button type="button" class="btn pri" id="bsUse">Use these settings</button><button type="button" class="btn" id="bsSkip">Ignore</button></div></div>
       <p class="sub" id="bsState"></p>
-      <div id="bsForm" style="display:grid;gap:12px">
+      <div class="stack12" id="bsForm">
         <div class="row">
           <label>Corp name<input class="inp" id="bsCorp" style="width:200px"></label>
           <label>Contracts go to<input class="inp" id="bsTo" placeholder="Character or corp name" style="width:220px"></label>
@@ -654,10 +659,10 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
         <div class="row">
           <label>Value ore, moon ore and ice<select id="bsOre"><option value="refined">by refined minerals</option><option value="market">at the ore's own price</option></select></label>
           <label>Refining yield %<input class="inp" id="bsYield" type="number" min="0" max="100" step="0.1" style="width:110px"></label>
-          <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="bsDraft" style="width:18px;height:18px;accent-color:var(--acc)"> Mark as draft (not official)</label>
+          <label class="chk-label"><input class="chk" type="checkbox" id="bsDraft"> Mark as draft (not official)</label>
           <label style="flex:1 1 300px">Note shown to members<input class="inp" id="bsNote" placeholder="e.g. Contracts accepted daily. Ask Revan with questions."></label>
         </div>
-        <div><div class="sub" style="margin-bottom:6px">Rate paid for each category, as % of the price above. 0 means the corp doesn't accept it.</div><div class="row" id="bsRates"></div></div>
+        <div><div class="sub mb6">Rate paid for each category, as % of the price above. 0 means the corp doesn't accept it.</div><div class="row" id="bsRates"></div></div>
         <label>Never accept these items (one per line)<textarea id="bsEx" style="min-height:90px"></textarea></label>
       </div>
       <div class="row"><button type="button" class="btn pri" id="bsDl">Download buyback.json</button><button type="button" class="btn" id="bsLink">Copy settings link</button><button type="button" class="btn" id="bsReset">Reset to the corp's settings</button></div>
@@ -674,7 +679,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     </div>
     <div class="card" id="plOrdC" hidden>
       <h2>My market orders <span class="pl-sub" id="plOrdSum"></span></h2>
-      <div class="scroll" style="max-height:70vh"><table><thead><tr><th>Item</th><th>Type</th><th class="num">Your price</th><th class="num">Best competitor</th><th>Status</th><th class="num">Price to beat</th><th class="num">Left / total</th><th>Location</th><th class="num">Expires</th></tr></thead><tbody id="plOrd"></tbody></table></div>
+      <div class="scroll mh70"><table><thead><tr><th>Item</th><th>Type</th><th class="num">Your price</th><th class="num">Best competitor</th><th>Status</th><th class="num">Price to beat</th><th class="num">Left / total</th><th>Location</th><th class="num">Expires</th></tr></thead><tbody id="plOrd"></tbody></table></div>
       <div class="note">Compared with other orders at the same station or structure, refreshed every 5 minutes. Orders in player structures need the structure market permission and docking access. Price to beat follows EVE's four-significant-digit rule.</div>
     </div>
     <div class="card" id="plPotC" hidden>
@@ -689,7 +694,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     </div>
     <div class="card" id="plMineC" hidden>
       <h2>Mining ledger <span class="pl-sub" id="plMineSum"></span></h2>
-      <div class="row" style="margin:8px 0"><button type="button" class="btn pri" id="plToOre">Plan the sale in Ore seller</button><span class="mute" style="font-size:13px">Fills the Ore seller with everything below and sets your home system to where you mined most.</span></div>
+      <div class="row" style="margin:8px 0"><button type="button" class="btn pri" id="plToOre">Plan the sale in Ore seller</button><span class="mute fs13">Fills the Ore seller with everything below and sets your home system to where you mined most.</span></div>
       <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Ore</th><th class="num">Mined (30 days)</th><th class="num">Raw buy order</th><th class="num">Value now</th><th>Main system</th></tr></thead><tbody id="plMine"></tbody></table></div>
       <div class="note">CCP's mining ledger covers the last 30 days. Value uses the best raw buy order at your selected hub, after sales tax.</div>
     </div>
@@ -706,7 +711,7 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
   </section>
   <section class="card side">
     <h2>Alerts <button type="button" class="btn" id="notifBtn">Enable notifications</button></h2>
-    <div class="sub">Checked every 5 minutes while this page is open, even in a background tab. A triggered alert plays a sound, flashes the tab title and, if enabled, shows a desktop notification.</div>
+    <div class="sub">Checked every 5 minutes while this page is open, even in a background tab (browsers can delay background checks by a few minutes). A triggered alert plays a sound, flashes the tab title and, if enabled, shows a desktop notification.</div>
     <div id="alertList"></div>
   </section>
   <section class="card side" id="fees">
@@ -726,18 +731,18 @@ textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
     <h2>Data</h2>
     <div class="sub" id="idxNote" role="status"></div>
     <div class="prog" id="idxProg" hidden><i></i></div>
-    <div class="sub" id="snapNote" style="margin-top:10px"></div>
-    <div class="sub" id="netNote" style="margin-top:10px"></div>
-    <div class="sub" id="sdeNote" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:6px"><button type="button" class="btn" id="idxRebuild">Rebuild item index</button><button type="button" class="btn" id="snapClear">Clear recorded prices</button></div>
+    <div class="sub mt10" id="snapNote"></div>
+    <div class="sub mt10" id="netNote"></div>
+    <div class="sub mt10" id="sdeNote"></div>
+    <div class="row mt6"><button type="button" class="btn" id="idxRebuild">Rebuild item index</button><button type="button" class="btn" id="snapClear">Clear recorded prices</button></div>
     <div class="bk">
       <div class="sub" style="margin:0 0 8px">Back up your watchlist, alerts, orders, settings and recorded prices — they're stored only in this browser.</div>
       <div class="row"><button type="button" class="btn" id="bkDownload">Download backup</button><button type="button" class="btn" id="bkCopy">Copy backup</button><button type="button" class="btn" id="bkRestore">Restore…</button></div>
       <div id="bkPanel" hidden>
         <textarea id="bkText" spellcheck="false" placeholder="Paste a backup here, or choose a backup file below"></textarea>
-        <div class="row" style="margin-top:8px"><input type="file" id="bkFile" accept=".json,application/json" style="font-size:13px;max-width:100%"><button type="button" class="btn pri" id="bkApply">Restore now</button></div>
+        <div class="row mt8"><input type="file" id="bkFile" accept=".json,application/json" style="font-size:13px;max-width:100%"><button type="button" class="btn pri" id="bkApply">Restore now</button></div>
       </div>
-      <div class="sub" id="bkMsg" style="margin-top:8px" role="status"></div>
+      <div class="sub mt8" id="bkMsg" role="status"></div>
     </div>
   </section>
 </aside>
@@ -779,6 +784,12 @@ document.addEventListener('error',e=>{if(e.target&&e.target.tagName==='IMG')e.ta
 document.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')e.target.style.visibility=''},true);
 const EMBLEM=document.querySelector('link[rel=icon]').href;document.querySelectorAll('img[data-emblem]').forEach(i=>i.src=EMBLEM);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// html`<b>${name}</b>` escapes every inserted value; nested html`` results and arrays of them go in as-is,
+// and raw(s) marks a trusted HTML string. Use it for new code; tools/check_code.py guards the older templates.
+const SAFE=Symbol('html');
+const raw=s=>({[SAFE]:String(s??''),toString(){return this[SAFE]}});
+const html=(parts,...vals)=>{const v=x=>x&&x[SAFE]!=null?x[SAFE]:Array.isArray(x)?x.map(v).join(''):esc(x);
+  return raw(parts.reduce((a,p,i)=>a+p+(i<vals.length?v(vals[i]):''),''))};
 const isk=n=>n==null||!isFinite(n)?'—':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const int=n=>n==null||!isFinite(n)?'—':Math.round(n).toLocaleString('en-US');
 const short=n=>{if(n==null||!isFinite(n))return '—';const a=Math.abs(n),f=(v,s)=>(+v.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})+s;
@@ -789,6 +800,22 @@ const store={get(k,d){try{const v=localStorage.getItem('emt.'+k);return v?JSON.p
   set(k,v){try{localStorage.setItem('emt.'+k,JSON.stringify(v));return true}catch(e){
     if(Date.now()-storeWarned>60e3){storeWarned=Date.now();setTimeout(()=>{const el=document.getElementById('err');if(el){el.hidden=false;el.textContent="This browser's storage for the site is full, so a setting or recorded price wasn't saved. Clear recorded prices in the Data panel, or remove watchlist items."}},0)}
     return false}}};
+// shared UI helpers
+const placeTip=(tip,x,width)=>{tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>width?x-14-tw:x+14)+'px';tip.style.top='12px'};
+// table sort: nulls last, strings by locale, numbers by value; d = 1 ascending, -1 descending
+const byKey=(k,d)=>(a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d};
+// Something finished (price alert, outbid, job, extractor): sound, up to 4 desktop notifications, and a flashing
+// tab title until the tab gets focus (or 10 minutes).
+let flashT=null,flashBase='';
+function attention(notes,flash){
+  if(typeof beep==='function')beep();
+  try{if('Notification' in window&&Notification.permission==='granted')notes.slice(0,4).forEach(n=>new Notification(n.title,{icon:EMBLEM,body:n.body}))}catch(e){}
+  if(!document.hidden&&document.hasFocus())return;
+  if(!flashT)flashBase=document.title;clearInterval(flashT);let on=false,n=0;
+  const stop=()=>{clearInterval(flashT);flashT=null;document.title=flashBase};
+  flashT=setInterval(()=>{document.title=(on=!on)?'● '+flash:flashBase;if(++n>600)stop()},1000);
+  window.addEventListener('focus',stop,{once:true});
+}
 async function pool(list,n,fn){const q=list.slice();await Promise.all(Array.from({length:Math.min(n,q.length)},async()=>{while(q.length)await fn(q.shift())}))}
 
 // ---------- ESI with cache ----------
@@ -838,7 +865,8 @@ function renderNet(){
 }
 async function esi(path,{ttl=300e3,method='GET',body,token}={}){
   const key=method+path+(body?JSON.stringify(body):'');const c=cache.get(key);
-  if(c&&Date.now()-c.t<ttl)return c.p;
+  // fresh until the later of ESI's Expires header and our own lifetime for this kind of data
+  if(c&&Date.now()<Math.max(c.exp||0,c.t+ttl))return c.p;
   const p=(async()=>{
     let res;
     const hd={};if(method==='POST')hd['Content-Type']='application/json';if(token)hd.Authorization='Bearer '+token;
@@ -849,12 +877,15 @@ async function esi(path,{ttl=300e3,method='GET',body,token}={}){
     if(res.status===404)return {notFound:true};
     if(res.status===429||res.status===420){const e=new Error(`ESI asked us to slow down (${res.status===429?'rate limit':'error limit'}). The page pauses automatically — try again in a minute.`);e.status=res.status;throw e}
     if(!res.ok){let m='';try{m=(await res.json()).error||''}catch(e){}const e=new Error(`ESI returned ${res.status}${m?': '+m:''}`);e.status=res.status;throw e}
+    const ex=Date.parse(res.headers.get('expires')||'');const ent=cache.get(key);if(ent&&ent.p===p&&ex)ent.exp=Math.min(ex,Date.now()+864e5);
     return {data:await res.json(),pages:+res.headers.get('x-pages')||0};
   })();
   cache.set(key,{t:Date.now(),p});
   p.catch(()=>cache.delete(key));
   return p;
 }
+// drop cache entries older than a day so a tab left open for days doesn't keep growing
+setInterval(()=>{const old=Date.now()-864e5;cache.forEach((v,k)=>{if(v.t<old&&!(v.exp>Date.now()))cache.delete(k)})},10*60e3);
 const SO=new Map();
 const dropOrders=()=>{[...cache.keys()].filter(k=>k.includes('/orders/')||k.includes('/markets/structures/')).forEach(k=>cache.delete(k));SO.clear()};
 async function structOrders(id,ch){
@@ -885,7 +916,10 @@ async function resolveNames(names){ // -> Map(lowercase name -> {id,name})
   return out;
 }
 const volCache=new Map(Object.entries(store.get('vols',{})).map(([k,v])=>[+k,v]));
-async function volOf(id){if(volCache.has(id))return volCache.get(id);const t=await typeInfo(id);const v=+(t.packaged_volume||t.volume||0);volCache.set(id,v);store.set('vols',Object.fromEntries(volCache));return v}
+let volSaveT=0;const volSave=()=>{clearTimeout(volSaveT);volSaveT=setTimeout(()=>store.set('vols',Object.fromEntries(volCache)),2000)};
+async function volOf(id){if(volCache.has(id))return volCache.get(id);
+  const sdv=typeof SD!=='undefined'&&SD.t&&SD.t[id]?+SD.t[id][5]:null;   // packaged volume from CCP's static data
+  const v=sdv!=null?sdv:await typeInfo(id).then(t=>+(t.packaged_volume||t.volume||0));volCache.set(id,v);volSave();return v}
 const locNames=new Map();
 async function resolveLocs(ids){
   const need=[...new Set(ids)].filter(i=>i<1e9&&!locNames.get(i));
@@ -1197,13 +1231,14 @@ function drawDepth(){
     ${xt.map(v=>`<text x="${X(v)}" y="${H-6}" text-anchor="middle" fill="${SVGC.mute}" font-size="12">${short(v)}</text>`).join('')}
     <line id="dcx" y1="${pt}" y2="${y1}" stroke="${SVGC.mute}" stroke-dasharray="3 3" visibility="hidden"/>`;
   DC={bu,se,X,lo,hi,x0,x1,mid};
+  dsvg.setAttribute('aria-label',`Market depth within ${Math.round(r*100)}% of ${short(mid)} ISK: ${int(bu.length?bu[bu.length-1].c:0)} units wanted, ${int(se.length?se[se.length-1].c:0)} units for sale.`);
   $('#depthNote').textContent=`Within ±${Math.round(r*100)}% of ${short(mid)}: ${int(bu.length?bu[bu.length-1].c:0)} units wanted (${short(bu.length?bu[bu.length-1].v:0)} ISK) and ${int(se.length?se[se.length-1].c:0)} units for sale (${short(se.length?se[se.length-1].v:0)} ISK). Steep walls show big orders holding the price.`;
 }
 dsvg.addEventListener('pointermove',e=>{if(!DC)return;const r=dsvg.getBoundingClientRect(),mx=e.clientX-r.left,p=DC.lo+(mx-DC.x0)/(DC.x1-DC.x0)*(DC.hi-DC.lo);
   const side=p<DC.mid?'b':'s',arr=side==='b'?DC.bu:DC.se;let q=null;for(const x of arr){if(side==='b'?x.p>=p:x.p<=p)q=x;else break}
   const cx=dsvg.querySelector('#dcx');if(cx){cx.setAttribute('x1',mx);cx.setAttribute('x2',mx);cx.setAttribute('visibility','visible')}
   dtip.innerHTML=`<b>${isk(p)} ISK</b><table><tr><td>${side==='b'?'Demand at or above':'Stock at or below'}</td><td class="num">${int(q?q.c:0)} units</td></tr><tr><td>Worth</td><td class="num">${short(q?q.v:0)} ISK</td></tr></table>`;
-  dtip.hidden=false;const tw=dtip.offsetWidth;dtip.style.left=(mx+14+tw>r.width?mx-14-tw:mx+14)+'px';dtip.style.top='12px'});
+  placeTip(dtip,mx,r.width)});
 dsvg.addEventListener('pointerleave',()=>{dtip.hidden=true;dsvg.querySelector('#dcx')?.setAttribute('visibility','hidden')});
 const depthRO=new ResizeObserver(()=>drawDepth());depthRO.observe(dsvg);
 // compare
@@ -1266,12 +1301,12 @@ function drawPot(){
     ${S.map((x,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Math.min(Y(x.p),Y(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,Math.abs(Y(x.p)-Y(0))).toFixed(1)}" fill="${x.p>=0?'rgba(92,196,147,.55)':'rgba(232,121,95,.6)'}"/>`).join('')}
     <path d="${S.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(x.run).toFixed(1)).join('')}" fill="none" stroke="#e2b04a" stroke-width="2"/>
     ${S.filter((_,i)=>i%stp===0).map((x,i)=>`<text x="${X(i*stp)}" y="${H-6}" text-anchor="${i===0?'start':'middle'}" fill="${SVGC.mute}" font-size="12">${x.d.slice(5)}</text>`).join('')}`;
-  PC={S,X,x0,x1};const last=S[S.length-1];
+  PC={S,X,x0,x1};const last=S[S.length-1];psvg.setAttribute('aria-label',`Trading profit over ${S.length} days, running total ${short(last.run)} ISK.`);
   $('#plPotSum').textContent=`${S.length} trading day${S.length===1?'':'s'} · ${last.run>=0?'+':''}${short(last.run)} ISK total`;
 }
 psvg.addEventListener('pointermove',e=>{if(!PC)return;const r=psvg.getBoundingClientRect(),mx=e.clientX-r.left,n=PC.S.length;let bi=0,bd=1e9;for(let i=0;i<n;i++){const d=Math.abs(PC.X(i)-mx);if(d<bd){bd=d;bi=i}}const x=PC.S[bi];
   ptip.innerHTML=`<b>${esc(x.d)}</b><table><tr><td>That day</td><td class="num ${x.p>=0?'up':'dn'}">${x.p>=0?'+':''}${isk(x.p)}</td></tr><tr><td>Running total</td><td class="num">${isk(x.run)}</td></tr></table>`;
-  ptip.hidden=false;const tw=ptip.offsetWidth;ptip.style.left=(PC.X(bi)+14+tw>r.width?PC.X(bi)-14-tw:PC.X(bi)+14)+'px';ptip.style.top='12px'});
+  placeTip(ptip,PC.X(bi),r.width)});
 psvg.addEventListener('pointerleave',()=>ptip.hidden=true);
 const potRO=new ResizeObserver(()=>drawPot());potRO.observe(psvg);
 
@@ -1338,23 +1373,24 @@ function drawChart(){
   <line id="cx" y1="${pt}" y2="${vb}" stroke="#a8958c" stroke-dasharray="3 3" visibility="hidden"/>
   <circle id="cd" r="4.5" fill="#e2b04a" stroke="#0b0708" stroke-width="2" visibility="hidden"/>`;
   C={d,ma,X,Y,x0,x1,n};
+  svg.setAttribute('aria-label',`Price history, ${n} days in ${hub().rn}: daily average from ${short(d[0].average)} to ${short(d[n-1].average)} ISK, range ${short(Math.min(...av))} to ${short(Math.max(...av))}.`);
 }
 svg.addEventListener('pointermove',e=>{if(!C)return;const r=svg.getBoundingClientRect(),mx=e.clientX-r.left;
   if(C.cmp){let bd=1e9,d0=null;for(const d of C.xs){const dd=Math.abs(C.X(d)-mx);if(dd<bd){bd=dd;d0=d}}const x=C.X(d0);
     const cx=svg.querySelector('#cx');if(cx){cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible')}
     tip.innerHTML=`<b>${esc(d0)}</b><table>${C.items.map((it,i)=>{const p=C.ser[i].find(q=>q.d===d0);return `<tr><td><span style="color:${CMPCOL[i]}">●</span> ${esc(it.n.length>22?it.n.slice(0,21)+'…':it.n)}</td><td class="num">${p?pct(p.v)+' · '+short(p.a):'—'}</td></tr>`}).join('')}</table>`;
-    tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px';return}
+    placeTip(tip,x,r.width);return}
   if(C.rec){const t=C.t0+(mx-C.x0)/(C.x1-C.x0)*(C.t1-C.t0);let bi=0;C.a.forEach((p,i)=>{if(Math.abs(p[0]-t)<Math.abs(C.a[bi][0]-t))bi=i});const p=C.a[bi],x=C.X(p[0]);
     const cx=svg.querySelector('#cx');if(!cx)return;cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible');
     [['#cd',p[1]],['#cd2',p[2]]].forEach(([s,v])=>{const c=svg.querySelector(s);if(v==null){c.setAttribute('visibility','hidden');return}c.setAttribute('cx',x);c.setAttribute('cy',C.Y(v));c.setAttribute('visibility','visible')});
     const d=new Date(p[0]*6e4);
     tip.innerHTML=`<b>${esc(d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}</b><table><tr><td>Best sell</td><td class="num">${isk(p[1])}</td></tr><tr><td>Best buy</td><td class="num">${isk(p[2])}</td></tr>${p[1]&&p[2]?`<tr><td>Spread</td><td class="num">${((p[1]-p[2])/p[1]*100).toFixed(2)}%</td></tr>`:''}</table>`;
-    tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px';return}
+    placeTip(tip,x,r.width);return}
   const i=Math.max(0,Math.min(C.n-1,Math.round((mx-C.x0)/(C.x1-C.x0)*(C.n-1))));const p=C.d[i],x=C.X(i);
   const cx=svg.querySelector('#cx'),cd=svg.querySelector('#cd');if(!cx)return;
   cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible');cd.setAttribute('cx',x);cd.setAttribute('cy',C.Y(p.average));cd.setAttribute('visibility','visible');
   tip.innerHTML=`<b>${esc(p.date)}</b><table><tr><td>Average</td><td class="num">${isk(p.average)}</td></tr><tr><td>High</td><td class="num">${isk(p.highest)}</td></tr><tr><td>Low</td><td class="num">${isk(p.lowest)}</td></tr>${C.ma[i]!=null?`<tr><td>20-day avg</td><td class="num">${isk(C.ma[i])}</td></tr>`:''}<tr><td>Volume</td><td class="num">${int(p.volume)}</td></tr><tr><td>Orders</td><td class="num">${int(p.order_count)}</td></tr></table>`;
-  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px'});
+  placeTip(tip,x,r.width)});
 svg.addEventListener('pointerleave',()=>{tip.hidden=true;svg.querySelector('#cx')?.setAttribute('visibility','hidden');svg.querySelector('#cd')?.setAttribute('visibility','hidden');svg.querySelector('#cd2')?.setAttribute('visibility','hidden')});
 const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(svg);
 </script>
@@ -1411,9 +1447,9 @@ function renderAp(){
     ['sell','Sell value',T.s,'at lowest sell orders'],['buy','Buy value',T.b,'at highest buy orders'],
     ['','Instant sell after tax',T.b*(1-f.st),`${(f.st*100).toFixed(2)}% sales tax`],
     ['','Listed for sale, net',T.s*(1-f.st-f.bf),'after broker fee and tax']].map(([c,l,v,s])=>`<div class="stat ${c}"><span>${l}</span><b title="${isk(v)} ISK">${short(v)} ISK</b><i class="mute">${s}</i></div>`).join('')+
-    (AP.rep?`<div class="stat ${AP.rep.best>T.b*(1-f.st)+1?'pos':''}"><span>Best of sell or reprocess</span><b title="${isk(AP.rep.best)} ISK">${short(AP.rep.best)} ISK</b><i class="mute">reprocess ${AP.rep.n} of ${rows.length} types, sell the rest instantly</i></div>`:'')+
+    (AP.rep?`<div class="stat ${AP.rep.best>T.b*(1-f.st)+1?'pos':''}"><span>Best of sell or reprocess</span><b title="${isk(AP.rep.best)} ISK">${short(AP.rep.best)} ISK</b><i class="mute">reprocess ${int(AP.rep.n)} of ${rows.length} types, sell the rest instantly</i></div>`:'')+
     `<div class="stat"><span>Volume</span><b>${int(T.v)} m³</b><i class="mute">packaged, ${rows.length} types</i></div>`;
-  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num" title="${r.repInfo?esc(r.repInfo):''}">${r.rep==null?(AP.repBusy?'…':'—'):r.rep>(r.buy||0)*r.qty*(1-f.st)+0.5?`<b style="color:var(--acc)">${isk(r.rep)}</b>`:isk(r.rep)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
+  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num" title="${r.repInfo?esc(r.repInfo):''}">${r.rep==null?(AP.repBusy?'…':'—'):r.rep>(r.buy||0)*r.qty*(1-f.st)+0.5?`<b style="color:var(--acc)" title="Reprocessing pays more than selling">▲ ${isk(r.rep)}</b>`:isk(r.rep)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
   const bad=$('#apBad');bad.hidden=!AP.bad.length;bad.textContent=AP.bad.length?`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`:'';
   $('#apCopy').disabled=!rows.length;
 }
@@ -1441,9 +1477,9 @@ async function apReprocess(){
   try{await sdeAll()}catch(e){AP.rep=null;return}
   AP.repBusy=true;renderAp();
   await pool(rows,4,async r=>{try{const v=await reproValue(r.id,r.qty,h);r.rep=v?v.total:null;r.repInfo=v?`${(v.y*100).toFixed(1)}% ${v.kind==='scrap'?'scrapmetal':v.kind} yield: ${v.lines.slice(0,6).map(l=>`${int(l.amt)} ${l.n}`).join(', ')}${v.lines.length>6?'…':''}${v.left?` · ${v.left} left unrefined`:''}${v.missing?` · ${v.missing} material(s) without buy orders`:''}`:null}catch(e){r.rep=null}});
-  if(my!==apRepTok)return;const st=fees().st;let best=0,n=0;
-  rows.forEach(r=>{const s=(r.buy||0)*r.qty*(1-st);if(r.rep!=null&&r.rep>s){best+=r.rep;n++}else best+=s});
-  AP.rep={best,n};AP.repBusy=false;renderAp();
+  if(my!==apRepTok)return;const st=fees().st;let bestTotal=0,n=0;
+  rows.forEach(r=>{const s=(r.buy||0)*r.qty*(1-st);if(r.rep!=null&&r.rep>s){bestTotal+=r.rep;n++}else bestTotal+=s});
+  AP.rep={best:bestTotal,n};AP.repBusy=false;renderAp();
 }
 // item page card
 let repTok=0;
@@ -1505,7 +1541,7 @@ function renderScan(){
   const rows=SC.rows.map(r=>{const m=netMargin(r.buy,r.sell);return Object.assign({},r,{net:m.net,pct:m.p,score:m.net!=null&&m.net>0?m.net*r.vol:(m.net==null?null:0)})})
     .filter(r=>r.vol>=minV&&(r.pct??-Infinity)>=minP);
   const k=SC.sort,d=SC.dir;
-  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
+  rows.sort(byKey(k,d));
   $('#scT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net>0?'up':'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct>0?'up':'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`).join('')
     :`<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;
 }
@@ -1514,6 +1550,7 @@ function renderScan(){
 const homeCache=new Map();
 async function resolveSystem(name){
   const k=name.trim().toLowerCase();if(homeCache.has(k))return homeCache.get(k);
+  try{await brMap();const id=BR.map.byName.get(k);if(id){const s=BR.map.sys[id],out={id,name:s[0],region:s[1],sec:s[2]};homeCache.set(k,out);return out}}catch(e){}
   const r=await esi('/universe/ids/',{method:'POST',body:[name.trim()],ttl:864e5});const sy=r.data?.systems?.[0];if(!sy)return null;
   const si=await esi(`/universe/systems/${sy.id}/`,{ttl:864e5});const c=await esi(`/universe/constellations/${si.data.constellation_id}/`,{ttl:864e5});
   const out={id:sy.id,name:sy.name,region:c.data.region_id,sec:si.data.security_status};homeCache.set(k,out);return out;
@@ -1676,6 +1713,8 @@ function renderOre(){
 
 // ---------- reprocessing ----------
 const MIN={Tritanium:34,Pyerite:35,Mexallon:36,Isogen:37,Nocxium:38,Zydrine:39,Megacyte:40,Morphite:11399};
+// FALLBACK ONLY: the hosted site uses CCP's static data (data/typematerials.json, see oreInfoSde below). These hand-made
+// tables are used just by the offline single-file copy, which has no data/ folder.
 // Minerals per 100-unit portion at 100% yield (EVE University wiki, checked against EVE Ref). Grades add 5/10/15%.
 const ORE={Veldspar:{Tritanium:400},Scordite:{Tritanium:150,Pyerite:110},Pyroxeres:{Pyerite:90,Mexallon:30},Plagioclase:{Tritanium:175,Mexallon:70},Omber:{Pyerite:90,Isogen:75},Kernite:{Mexallon:60,Isogen:120},Jaspet:{Mexallon:150,Nocxium:50},Hemorphite:{Isogen:240,Nocxium:90},Hedbergite:{Pyerite:450,Nocxium:120},'Dark Ochre':{Mexallon:1360,Isogen:1200,Nocxium:320},Gneiss:{Pyerite:2000,Mexallon:1500,Isogen:800},Crokite:{Pyerite:800,Mexallon:2000,Nocxium:800},Bistot:{Pyerite:3200,Mexallon:1200,Zydrine:160},Arkonor:{Pyerite:3200,Mexallon:1200,Megacyte:120},Mercoxit:{Morphite:140},Spodumain:{Tritanium:48000,Isogen:1000,Nocxium:160,Zydrine:80,Megacyte:40},Bezdnacine:{Tritanium:40000,Isogen:4800,Megacyte:128},Rakovene:{Tritanium:40000,Isogen:3200,Zydrine:200},Talassonite:{Tritanium:40000,Nocxium:960,Megacyte:32},Eifyrium:{Zydrine:266},Ytirium:{Isogen:240},Ducinium:{Megacyte:170},Mordunium:{Pyerite:97},Kylixium:{Tritanium:300,Pyerite:200,Mexallon:550},Griemeer:{Tritanium:250,Isogen:80},Nocxite:{Tritanium:900,Pyerite:150,Nocxium:105},Hezorime:{Tritanium:2000,Isogen:120,Zydrine:60},Ueganite:{Tritanium:800,Megacyte:40}};
 // Moon ore per 100 units (EVE University wiki per 1,000 m3; moon ore is 10 m3 a unit; checked against EVE Ref).
@@ -1739,7 +1778,7 @@ async function minBest(h,m){const id=await matId(m);if(!id)return {b:[],buy:null
 ['rsR','rsRe','rsOp','rsMop','rsIop','rsSm'].forEach(id=>$('#'+id).innerHTML=[0,1,2,3,4,5].map(l=>`<option value="${l}">Level ${['0','I','II','III','IV','V'][l]}</option>`).join(''));
 function showRS(){$('#rsSm').value=RS.sm||0;$('#rsMop').value=RS.mop||0;$('#rsIop').value=RS.iop||0;$('#rsFac').value=RS.fac;$('#rsRig').value=RS.rig;$('#rsSec').value=RS.sec;$('#rsR').value=RS.r;$('#rsRe').value=RS.re;$('#rsOp').value=RS.op;$('#rsImp').value=RS.imp;$('#rsTax').value=RS.tax;
   const up=RS.fac!=='npc';$('#rsRig').disabled=!up;$('#rsSec').disabled=!up||+RS.rig===0;
-  $('#rsSum').textContent=`${(refineYield('ore')*100).toFixed(1)}% ore · ${(refineYield('moon')*100).toFixed(1)}% moon · ${(refineYield('ice')*100).toFixed(1)}% ice · ${(0.5*(1+0.02*(+RS.sm||0))*100).toFixed(1)}% scrap${+RS.tax?` − ${RS.tax}% tax`:''} · ${FACN[RS.fac]}${up&&+RS.rig?` · T${RS.rig===('3')?2:1} rig, ${RS.sec}-sec`:''}`}
+  $('#rsSum').textContent=`${(refineYield('ore')*100).toFixed(1)}% ore · ${(refineYield('moon')*100).toFixed(1)}% moon · ${(refineYield('ice')*100).toFixed(1)}% ice · ${(0.5*(1+0.02*(+RS.sm||0))*100).toFixed(1)}% scrap${+RS.tax?` − ${RS.tax}% tax`:''} · ${FACN[RS.fac]}${up&&+RS.rig?` · T${RS.rig==='3'?2:1} rig, ${RS.sec}-sec`:''}`}
 ['rsFac','rsRig','rsSec','rsR','rsRe','rsOp','rsMop','rsIop','rsSm','rsImp','rsTax'].forEach(id=>$('#'+id).addEventListener('input',()=>{
   RS={fac:$('#rsFac').value,rig:$('#rsRig').value,sec:$('#rsSec').value,r:+$('#rsR').value,re:+$('#rsRe').value,op:+$('#rsOp').value,mop:+$('#rsMop').value,iop:+$('#rsIop').value,sm:+$('#rsSm').value,imp:$('#rsImp').value,tax:+$('#rsTax').value||0};store.set('refine',RS);showRS();
   if(state.type&&state.view==='item')renderRepCard();if(AP.rows)apReprocess();
@@ -1797,9 +1836,9 @@ function renderCP(){
   if(!CP.rows.length)return;
   const min=+$('#cpMin').value||0,k=CP.sort,d=CP.dir;
   const rows=CP.rows.filter(r=>min<=0||r.tot>=min);
-  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
+  rows.sort(byKey(k,d));
   const sub=r=>{const bits=[];if(CP.any&&r.ra)bits.push(`buy raw ${esc(r.ra.n)} → sell ${esc(r.rb.n)}`);if(CP.any&&r.own!=null&&r.rawBh&&r.compBh&&r.rawBh!==r.compBh)bits.push(`own ore: raw best in ${esc(r.rawBh.n)}, compressed in ${esc(r.compBh.n)}`);return bits.length?`<br><span class="mute" style="font-size:12.5px">${bits.join(' · ')}</span>`:''};
-  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num" title="${isk(r.ref)}">${r.ref==null?'—':r.refWin?`<b style="color:var(--acc)">${short(r.ref)}</b>`:short(r.ref)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
+  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num" title="${isk(r.ref)}">${r.ref==null?'—':r.refWin?`<b style="color:var(--acc)" title="Worth more refined">▲ ${short(r.ref)}</b>`:short(r.ref)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
     :`<tr><td colspan="10" class="empty">Nothing above your minimum profit right now.</td></tr>`;
   const pos=CP.rows.filter(r=>r.own>0),arb=CP.rows.filter(r=>r.tot>0),bo=pos.slice().sort((a,b)=>b.ownP-a.ownP)[0],ba=arb.slice().sort((a,b)=>b.tot-a.tot)[0];
   const sm=$('#cpSum');sm.hidden=false;
@@ -1823,7 +1862,7 @@ async function revokeToken(rt){if(!rt)return;try{await fetch(SSO_REVOKE,{method:
 const CLIENT_ID_BUILTIN='53ba382284204b99af18fd363125c154';
 const SCOPES=['esi-skills.read_skills.v1','esi-characters.read_standings.v1','esi-markets.read_character_orders.v1','esi-wallet.read_character_wallet.v1','esi-industry.read_character_mining.v1','esi-location.read_location.v1','esi-universe.read_structures.v1'];
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
-const clientId=()=>CLIENT_ID_BUILTIN||store.get('clientId','');
+const clientId=()=>CLIENT_ID_BUILTIN;
 const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const chars=()=>store.get('chars',{}),saveChars=c=>store.set('chars',c);
 const activeChar=()=>{const c=chars(),id=store.get('activeChar',0);return c[id]||Object.values(c)[0]||null};
@@ -1833,7 +1872,6 @@ const ASSET_SCOPE='esi-assets.read_assets.v1',STRUCT_SCOPE='esi-markets.structur
 const wantScopes=()=>{const w=store.get('wantScopes',null);return w||(store.get('wantAssets',false)?[ASSET_SCOPE]:[])};
 async function login(extra=[]){
   if(location.protocol==='file:'){err('EVE login only works on the hosted site — open https://revanzzt.github.io/HeathensEvePrices/ to log in.');return}
-  if(!clientId()){PILOT.setup=true;renderPilotCard();return}
   const verifier=b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
   const st=b64url(crypto.getRandomValues(new Uint8Array(16)));
@@ -1895,7 +1933,7 @@ async function structName(id){const c=activeChar();if(!hasScope(c,'esi-universe.
 async function typeNames(ids){const need=[...new Set(ids)].filter(i=>!(IDX.map&&IDX.map.has(i))&&!ITEMS.some(x=>x.id===i));const out=[];await namesFor(need,out);const m=new Map(out.map(x=>[x.id,x.name]));return id=>m.get(id)||nameOf(id)}
 // public owner -> faction lookups for broker-fee standings
 async function stationOwner(h){try{const s=await esi(`/universe/stations/${h.s}/`,{ttl:864e5});const corp=s.data.owner;const c=await esi(`/corporations/${corp}/`,{ttl:864e5});return {corp,faction:c.data.faction_id||null}}catch(e){return null}}
-const PILOT={msg:'',setup:false,data:null,busy:false,syncedAt:0};
+const PILOT={msg:'',data:null,busy:false,syncedAt:0};
 async function applyStandings(){
   const c=activeChar(),sd=PILOT.data&&PILOT.data.standings;if(!c||!sd)return;
   const o=await stationOwner(hub());if(!o)return;
@@ -1934,10 +1972,8 @@ function renderPilotCard(){
   $('#orLocL').hidden=!hasScope(c,'esi-location.read_location.v1');
   $('#orHangBox').hidden=!c;if(c&&!$('#orHang').disabled)$('#orHang').textContent=hasScope(c,ASSET_SCOPE)?'Load ore from my hangars':'Allow hangar access';
   if(!c){
-    const setup=PILOT.setup||(!clientId()&&location.protocol!=='file:');
     box.innerHTML=`<h2>Pilot</h2><div class="sub">Log in with EVE Online for your own orders, trading profit and mining ledger. Skills and standings fill in automatically. Read-only; your login stays in this browser.</div>
       ${location.protocol==='file:'?`<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="https://revanzzt.github.io/HeathensEvePrices/">revanzzt.github.io/HeathensEvePrices</a></div>`:`<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
-      ${setup&&location.protocol!=='file:'?`<div class="sub" style="margin-top:12px">Login needs this site's EVE app <b>Client ID</b> (not the secret). Callback URL to register: <code>${esc(REDIRECT)}</code></div><div class="row"><input class="inp" id="plCid" placeholder="Paste Client ID" style="flex:1 1 180px" value="${esc(clientId())}"><button class="btn" id="plCidSave">Save</button></div>`:''}
       ${PILOT.msg?`<div class="sub" style="margin-top:8px">${esc(PILOT.msg)}</div>`:''}`;
     return;
   }
@@ -1963,13 +1999,13 @@ document.addEventListener('click',e=>{
   else if(e.target.closest&&e.target.closest('[data-sm]'))addStructHub(+e.target.closest('[data-sm]').dataset.sm);
   else if(e.target.closest&&e.target.closest('[data-smrm]'))removeStructHub(e.target.closest('[data-smrm]').dataset.smrm);
   else if(e.target.closest&&e.target.closest('.hloc'))useHangar(e.target.closest('.hloc').dataset.loc);
-  else if(id==='plCidSave'){const v=$('#plCid').value.trim();store.set('clientId',v);PILOT.msg=v?'Client ID saved.':'';renderPilotCard()}
   else if(id==='plSync')syncPilot();
   else if(id==='plOut'){const c=activeChar();if(!c)return;const all=chars();revokeToken(all[c.id]&&all[c.id].refresh);delete all[c.id];saveChars(all);store.set('activeChar',+Object.keys(all)[0]||0);PILOT.data=null;PILOT.msg=`Logged out ${c.name}.`;renderPilotCard();if(state.view==='pilot')renderPilotView();if(activeChar())syncPilot()}
   else if(id==='plToOre')pilotToOre();
 });
 document.addEventListener('change',e=>{if(e.target.id==='obOn'){store.set('obOn',e.target.checked);if(e.target.checked){unlockAudio();checkOutbid()}return}if(e.target.id==='plSwitch'){store.set('activeChar',+e.target.value);PILOT.data=null;renderPilotCard();syncPilot()}});
-$('#orLoc').onclick=async()=>{const c=activeChar();try{const r=await authEsi(c,`/characters/${c.id}/location/`,30e3);const sy=await esi(`/universe/systems/${r.data.solar_system_id}/`,{ttl:864e5});$('#orSys').value=sy.data.name;store.set('orSys',sy.data.name)}catch(e){err(e.message)}};
+$('#orLoc').onclick=async()=>{const c=activeChar();try{const r=await authEsi(c,`/characters/${c.id}/location/`,30e3),sid=r.data.solar_system_id;let n=null;try{await brMap();n=BR.map.sys[sid]&&BR.map.sys[sid][0]}catch(e){}
+  if(!n)n=(await esi(`/universe/systems/${sid}/`,{ttl:864e5})).data.name;$('#orSys').value=n;store.set('orSys',n)}catch(e){err(e.message)}};
 // ---------- outbid alerts ----------
 async function orderStatus(o,ch){
   let book;
@@ -2002,11 +2038,7 @@ async function checkOutbid(){
   if(state.view==='pilot'&&PILOT.data)renderPilotView();
 }
 function notifyOutbid(list){
-  beep();
-  try{if('Notification' in window&&Notification.permission==='granted')list.slice(0,4).forEach(f=>new Notification(`Outbid: ${f.n}`,{icon:EMBLEM,body:`${f.c.name}'s ${f.o.is_buy_order?'buy':'sell'} order at ${isk(f.o.price)} was beaten. Price to beat: ${isk(f.st.beat)} ISK.`}))}catch(e){}
-  if(document.hidden||!document.hasFocus()){clearInterval(flashT);const base=document.title;let on=false;
-    flashT=setInterval(()=>{document.title=(on=!on)?`● Outbid — ${list[0].n}`:base},1000);
-    window.addEventListener('focus',()=>{clearInterval(flashT);document.title=base},{once:true})}
+  attention(list.map(f=>({title:`Outbid: ${f.n}`,body:`${f.c.name}'s ${f.o.is_buy_order?'buy':'sell'} order at ${isk(f.o.price)} was beaten. Price to beat: ${isk(f.st.beat)} ISK.`})),`Outbid — ${list[0].n}`);
 }
 let pvBusy=null,pvAgain=false;
 function renderPilotView(){if(pvBusy){pvAgain=true;return pvBusy}
@@ -2048,7 +2080,8 @@ async function renderPilotViewNow(){
   const mr=[...mm.values()].sort((a,b)=>b.q-a.q),h=hub();let mval=0;
   await pool(mr,6,async x=>{try{x.b=best(await getOrders(h.r,x.id),h,true).buy}catch(e){x.b=null}x.v=x.b!=null?x.b*x.q*(1-st):null;mval+=x.v||0;
     const top=[...x.sys.entries()].sort((a,b)=>b[1]-a[1])[0];x.sysId=top&&top[0]});
-  const sysIds=[...new Set(mr.map(x=>x.sysId).filter(Boolean))],sysN=new Map();await Promise.all(sysIds.map(async i=>{try{sysN.set(i,(await esi(`/universe/systems/${i}/`,{ttl:864e5})).data.name)}catch(e){}}));
+  const sysIds=[...new Set(mr.map(x=>x.sysId).filter(Boolean))],sysN=new Map();try{await brMap()}catch(e){}
+  await Promise.all(sysIds.map(async i=>{const s=BR.map&&BR.map.sys[i];if(s){sysN.set(i,s[0]);return}try{sysN.set(i,(await esi(`/universe/systems/${i}/`,{ttl:864e5})).data.name)}catch(e){}}));
   PILOT.mine={rows:mr,tn,sysN};
   $('#plMine').innerHTML=mr.length?mr.map(x=>`<tr><td><a class="il nm" href="#${x.id}"><img src="${IMG(x.id)}" alt=""><span>${esc(tn(x.id))}</span></a></td><td class="num">${int(x.q)}</td><td class="num">${isk(x.b)}</td><td class="num up">${x.v==null?'—':short(x.v)}</td><td class="mute">${esc(sysN.get(x.sysId)||'')}</td></tr>`).join('')
     :`<tr><td colspan="5" class="empty">${d.mining?'Nothing mined in the last 30 days.':'Mining ledger not available.'}</td></tr>`;
@@ -2225,7 +2258,7 @@ async function loadBlueprints(){
     await resolveLocs(ids.filter(i=>i<1e9));
     await pool(ids.filter(i=>i>=1e9&&!locNames.get(i)),4,async i=>{try{const n=await structName(i);if(n)locNames.set(i,n)}catch(e){}});
     rows.forEach(r=>{r.ln=!r.known?'Location needs hangar access':r.loc>=1e9?(locNames.get(r.loc)||'Player structure (no docking access)'):(locNames.get(r.loc)||'Location '+r.loc)});
-    IND.rows=rows;IND.loaded=loaded;IND.at=Date.now();
+    rows.forEach((r,i)=>r.i=i);IND.rows=rows;IND.loaded=loaded;IND.at=Date.now();
   }catch(e){IND.errs.push(e.message)}
   IND.busy=false;renderIndustry();
 }
@@ -2278,7 +2311,7 @@ function renderLib(){
     for(const r of L.sort((a,b)=>a.n.localeCompare(b.n)||a.copy-b.copy||b.me-a.me)){if(n++>=LIM)break;
       html+=`<tr><td><a class="il nm" href="#${r.prod||r.id}" title="${r.prod?'Open the market page for what it makes':''}"><img src="${BPIMG(r.id,r.copy)}" alt=""><span>${esc(r.n)}</span></a></td>
         <td>${r.copy?'<span class="mute">Copy</span>':r.qty>1?`Original ×${int(r.qty)}`:'Original'}</td><td class="num">${r.me}</td><td class="num">${r.te}</td><td class="num">${r.copy?int(r.runs):'∞'}</td>
-        <td>${esc(r.inside||'Hangar')}</td><td>${esc(r.ch)}</td><td>${r.prod?`<button class="btn sm libBuild" data-i="${IND.rows.indexOf(r)}">Build cost</button>`:''}</td></tr>`}
+        <td>${esc(r.inside||'Hangar')}</td><td>${esc(r.ch)}</td><td>${r.prod?`<button class="btn sm libBuild" data-i="${r.i}">Build cost</button>`:''}</td></tr>`}
   }
   $('#indLibT').innerHTML=html||'<tr><td colspan="8" class="empty">No blueprints match these filters.</td></tr>';
   $('#indLibNote').textContent=n>=LIM?`Showing the first ${int(LIM)} — narrow the filters to see the rest.`:'';
@@ -2611,7 +2644,7 @@ function renderMf(){
     [ph==null?'':ph>=0?'pos':'neg','Profit per hour',ph==null?'—':short(ph)+' ISK','of one manufacturing slot']
   ].map(([c,l,b,s])=>`<div class="stat ${c}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`).join('');
   $('#mfBuildH').hidden=!MF.comp;
-  $('#mfMatT').innerHTML=J.mats.slice().sort((a,b)=>(b.each||0)*b.qty-(a.each||0)*a.qty).map(m=>`<tr><td><a class="il nm" href="#${m.id}"><img src="${IMG(m.id)}" alt=""><span>${esc(S.t[m.id]?S.t[m.id][0]:nameOf(m.id))}</span></a></td><td class="num mute">${int(m.base*r.runs)}</td><td class="num">${int(m.qty)}</td><td class="num">${isk(m.buy??null)}</td>${MF.comp?`<td class="num">${m.build==null?'<span class="mute">—</span>':m.buildMiss?'<span class="mute">incomplete</span>':m.use==='build'?`<b style="color:var(--acc)" title="Building is cheaper">${isk(m.build)}</b>`:isk(m.build)}</td>`:''}<td class="num up">${m.each==null?'—':isk(m.each*m.qty)}</td></tr>`).join('');
+  $('#mfMatT').innerHTML=J.mats.slice().sort((a,b)=>(b.each||0)*b.qty-(a.each||0)*a.qty).map(m=>`<tr><td><a class="il nm" href="#${m.id}"><img src="${IMG(m.id)}" alt=""><span>${esc(S.t[m.id]?S.t[m.id][0]:nameOf(m.id))}</span></a></td><td class="num mute">${int(m.base*r.runs)}</td><td class="num">${int(m.qty)}</td><td class="num">${isk(m.buy??null)}</td>${MF.comp?`<td class="num">${m.build==null?'<span class="mute">—</span>':m.buildMiss?'<span class="mute">incomplete</span>':m.use==='build'?`<b style="color:var(--acc)" title="Building is cheaper">▲ ${isk(m.build)}</b>`:isk(m.build)}</td>`:''}<td class="num up">${m.each==null?'—':isk(m.each*m.qty)}</td></tr>`).join('');
   $('#mfNote').textContent=`Facility: ${FAC[MF.fac].n}${MF.fac!=='npc'?` (−${FAC[MF.fac].me*100}% materials, −${FAC[MF.fac].te*100}% time, −${FAC[MF.fac].cost*100}% job cost${J.rigME?`, rig −${(J.rigME*100).toFixed(2)}% materials`:''}${J.rigTE?`, rig −${(J.rigTE*100).toFixed(1)}% time`:''})`:''}, security ${Math.max(0,J.sec).toFixed(2)}. Job cost = EIV × (cost index × structure bonus + facility tax + 4% SCC surcharge${MF.alpha?' + 0.25% alpha':''}). EIV uses CCP's adjusted prices. Time includes Industry ${MF.ind} and Advanced Industry ${MF.adv}; ship and component skills and implants aren't counted.`;
 }
 // product search
@@ -2681,8 +2714,7 @@ async function loadJobs(quiet){
 function jobTick(){
   if(!JB.list)return;const now=Date.now(),done=JB.list.filter(j=>j.end<=now&&!JB.seen.has(j.job_id));
   if(done.length){done.forEach(j=>JB.seen.add(j.job_id));store.set('jobSeen',[...JB.seen].slice(-500));
-    if(store.get('jobAlert',true)!==false){beep();try{if('Notification' in window&&Notification.permission==='granted')done.slice(0,4).forEach(j=>new Notification(`Job finished: ${j.n}`,{icon:EMBLEM,body:`${j.ch}'s ${ACT[j.activity_id]||'industry'} job (${j.runs} run${j.runs===1?'':'s'}) at ${j.ln} is ready to deliver.`}))}catch(e){}
-      if(document.hidden){const base=document.title;let on=false,n=0;const t=setInterval(()=>{document.title=(on=!on)?`● Job done — ${done[0].n}`:base;if(++n>60||!document.hidden){clearInterval(t);document.title=base}},1000)}}}
+    if(store.get('jobAlert',true)!==false)attention(done.map(j=>({title:`Job finished: ${j.n}`,body:`${j.ch}'s ${ACT[j.activity_id]||'industry'} job (${j.runs} run${j.runs===1?'':'s'}) at ${j.ln} is ready to deliver.`})),`Job done — ${done[0].n}`)}
   if(state.view==='industry'&&IND.tab==='jobs')renderJobs();
 }
 function renderJobs(){
@@ -2801,8 +2833,7 @@ function piTick(){
   if(!PCOL.list)return;const now=Date.now(),stop=[];
   PCOL.list.forEach(p=>p.ext.forEach(e=>{const k=`${p.planet_id}:${e.id}:${e.end}`;if(e.end&&e.end<=now&&!PCOL.seen.has(k)){PCOL.seen.add(k);stop.push({p,e})}}));
   if(stop.length){store.set('piSeen',[...PCOL.seen].slice(-500));
-    if(store.get('piAlert',true)!==false){beep();try{if('Notification' in window&&Notification.permission==='granted')stop.slice(0,4).forEach(({p,e})=>new Notification(`Extractor stopped: ${p.name}`,{icon:EMBLEM,body:`${p.ch}'s ${PCOL.tn(e.prod)} extractor has finished its program. Restart it in game.`}))}catch(x){}
-      if(document.hidden){const base=document.title;let on=false,n=0;const t=setInterval(()=>{document.title=(on=!on)?`● Extractor stopped — ${stop[0].p.name}`:base;if(++n>60||!document.hidden){clearInterval(t);document.title=base}},1000)}}}
+    if(store.get('piAlert',true)!==false)attention(stop.map(({p,e})=>({title:`Extractor stopped: ${p.name}`,body:`${p.ch}'s ${PCOL.tn(e.prod)} extractor has finished its program. Restart it in game.`})),`Extractor stopped — ${stop[0].p.name}`)}
   if(state.view==='pi'&&PIX.tab==='col')renderColonies();
 }
 function renderColonies(){
@@ -2843,8 +2874,8 @@ const BB_DEF={v:1,corp:"Heathen's Inc",to:"",hub:'jita',basis:'buy',oreMode:'ref
   rates:{'Ore':90,'Moon ore':90,'Ice':90,'Minerals':92,'Moon materials':90,'Ice products':90,'Reaction materials':85,'Planetary':85,'Salvage':80,'Ships':80,'Modules':80,'Ammo & charges':75,'Drones':75,'Other':0},
   exclude:['PLEX','Large Skill Injector','Skill Extractor'],note:'',draft:true};
 const BB={corp:null,cfg:null,local:false,res:null,tab:'sell'};
-const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+const b64e=s=>{let b='';new TextEncoder().encode(s).forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
 const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36).toUpperCase().padStart(7,'0').slice(-7)};
 const bbNorm=c=>{const o=Object.assign({},BB_DEF,c||{});o.rates=Object.assign({},BB_DEF.rates,(c&&c.rates)||{});o.exclude=Array.isArray(o.exclude)?o.exclude:[];return o};
 const cfgHash=c=>fnv(JSON.stringify([c.hub,c.basis,c.oreMode,c.oreYield,c.rates,c.exclude]));
@@ -3061,16 +3092,12 @@ async function checkAlerts(){
       saveAlerts(cur)}catch(e){}});
   renderAlerts();if(fired.length)notify(fired);
 }
-let actx=null,flashT=null;
+let actx=null;
 function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 document.addEventListener('pointerdown',unlockAudio,{once:true});
 function beep(){try{if(!actx)return;[0,0.22].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(0.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(0.2,actx.currentTime+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+d+0.18);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+0.2)})}catch(e){}}
 function notify(list){
-  beep();
-  try{if('Notification' in window&&Notification.permission==='granted')list.forEach(x=>new Notification('Price alert: '+x.n,{icon:EMBLEM,body:`Best ${x.side} at ${hubN(x.hub)} is ${isk(x.hitPrice)} ISK (your target ${x.op==='below'?'≤':'≥'} ${short(x.price)})`}))}catch(e){}
-  if(document.hidden||!document.hasFocus()){clearInterval(flashT);const base=document.title;let on=false;
-    flashT=setInterval(()=>{document.title=(on=!on)?'● Price alert — '+list[0].n:base},1000);
-    window.addEventListener('focus',()=>{clearInterval(flashT);document.title=base},{once:true})}
+  attention(list.map(x=>({title:'Price alert: '+x.n,body:`Best ${x.side} at ${hubN(x.hub)} is ${isk(x.hitPrice)} ISK (your target ${x.op==='below'?'≤':'≥'} ${short(x.price)})`})),'Price alert — '+list[0].n);
 }
 function notifBtn(){const b=$('#notifBtn');if(!('Notification' in window)){b.hidden=true;return}
   const p=Notification.permission;b.textContent=p==='granted'?'Notifications on':p==='denied'?'Notifications blocked':'Enable notifications';b.disabled=p!=='default'}

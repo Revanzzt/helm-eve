@@ -1,0 +1,30 @@
+name: Lint
+
+# Formatting (Prettier), lint rules (ESLint) and the project's own static checks (tools/check_code.py)
+# on every push and pull request. To reformat everything, run the "Format code" workflow.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python3 tools/check_code.py
+      - run: python3 tools/check_code.py --globals > eslint-globals.json
+      - run: npm install --no-save --no-package-lock prettier@3 eslint@9 @eslint/js@9 globals@15
+      - run: npx prettier --check "js/**/*.js" "css/app.css" "tests/**/*.js"
+      - run: npx eslint js

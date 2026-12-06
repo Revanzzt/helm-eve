@@ -31,6 +31,12 @@ document.addEventListener('error',e=>{if(e.target&&e.target.tagName==='IMG')e.ta
 document.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')e.target.style.visibility=''},true);
 const EMBLEM=document.querySelector('link[rel=icon]').href;document.querySelectorAll('img[data-emblem]').forEach(i=>i.src=EMBLEM);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// html`<b>${name}</b>` escapes every inserted value; nested html`` results and arrays of them go in as-is,
+// and raw(s) marks a trusted HTML string. Use it for new code; tools/check_code.py guards the older templates.
+const SAFE=Symbol('html');
+const raw=s=>({[SAFE]:String(s??''),toString(){return this[SAFE]}});
+const html=(parts,...vals)=>{const v=x=>x&&x[SAFE]!=null?x[SAFE]:Array.isArray(x)?x.map(v).join(''):esc(x);
+  return raw(parts.reduce((a,p,i)=>a+p+(i<vals.length?v(vals[i]):''),''))};
 const isk=n=>n==null||!isFinite(n)?'—':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const int=n=>n==null||!isFinite(n)?'—':Math.round(n).toLocaleString('en-US');
 const short=n=>{if(n==null||!isFinite(n))return '—';const a=Math.abs(n),f=(v,s)=>(+v.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})+s;
@@ -41,6 +47,22 @@ const store={get(k,d){try{const v=localStorage.getItem('emt.'+k);return v?JSON.p
   set(k,v){try{localStorage.setItem('emt.'+k,JSON.stringify(v));return true}catch(e){
     if(Date.now()-storeWarned>60e3){storeWarned=Date.now();setTimeout(()=>{const el=document.getElementById('err');if(el){el.hidden=false;el.textContent="This browser's storage for the site is full, so a setting or recorded price wasn't saved. Clear recorded prices in the Data panel, or remove watchlist items."}},0)}
     return false}}};
+// shared UI helpers
+const placeTip=(tip,x,width)=>{tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>width?x-14-tw:x+14)+'px';tip.style.top='12px'};
+// table sort: nulls last, strings by locale, numbers by value; d = 1 ascending, -1 descending
+const byKey=(k,d)=>(a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d};
+// Something finished (price alert, outbid, job, extractor): sound, up to 4 desktop notifications, and a flashing
+// tab title until the tab gets focus (or 10 minutes).
+let flashT=null,flashBase='';
+function attention(notes,flash){
+  if(typeof beep==='function')beep();
+  try{if('Notification' in window&&Notification.permission==='granted')notes.slice(0,4).forEach(n=>new Notification(n.title,{icon:EMBLEM,body:n.body}))}catch(e){}
+  if(!document.hidden&&document.hasFocus())return;
+  if(!flashT)flashBase=document.title;clearInterval(flashT);let on=false,n=0;
+  const stop=()=>{clearInterval(flashT);flashT=null;document.title=flashBase};
+  flashT=setInterval(()=>{document.title=(on=!on)?'● '+flash:flashBase;if(++n>600)stop()},1000);
+  window.addEventListener('focus',stop,{once:true});
+}
 async function pool(list,n,fn){const q=list.slice();await Promise.all(Array.from({length:Math.min(n,q.length)},async()=>{while(q.length)await fn(q.shift())}))}
 
 // ---------- ESI with cache ----------
@@ -90,7 +112,8 @@ function renderNet(){
 }
 async function esi(path,{ttl=300e3,method='GET',body,token}={}){
   const key=method+path+(body?JSON.stringify(body):'');const c=cache.get(key);
-  if(c&&Date.now()-c.t<ttl)return c.p;
+  // fresh until the later of ESI's Expires header and our own lifetime for this kind of data
+  if(c&&Date.now()<Math.max(c.exp||0,c.t+ttl))return c.p;
   const p=(async()=>{
     let res;
     const hd={};if(method==='POST')hd['Content-Type']='application/json';if(token)hd.Authorization='Bearer '+token;
@@ -101,12 +124,15 @@ async function esi(path,{ttl=300e3,method='GET',body,token}={}){
     if(res.status===404)return {notFound:true};
     if(res.status===429||res.status===420){const e=new Error(`ESI asked us to slow down (${res.status===429?'rate limit':'error limit'}). The page pauses automatically — try again in a minute.`);e.status=res.status;throw e}
     if(!res.ok){let m='';try{m=(await res.json()).error||''}catch(e){}const e=new Error(`ESI returned ${res.status}${m?': '+m:''}`);e.status=res.status;throw e}
+    const ex=Date.parse(res.headers.get('expires')||'');const ent=cache.get(key);if(ent&&ent.p===p&&ex)ent.exp=Math.min(ex,Date.now()+864e5);
     return {data:await res.json(),pages:+res.headers.get('x-pages')||0};
   })();
   cache.set(key,{t:Date.now(),p});
   p.catch(()=>cache.delete(key));
   return p;
 }
+// drop cache entries older than a day so a tab left open for days doesn't keep growing
+setInterval(()=>{const old=Date.now()-864e5;cache.forEach((v,k)=>{if(v.t<old&&!(v.exp>Date.now()))cache.delete(k)})},10*60e3);
 const SO=new Map();
 const dropOrders=()=>{[...cache.keys()].filter(k=>k.includes('/orders/')||k.includes('/markets/structures/')).forEach(k=>cache.delete(k));SO.clear()};
 async function structOrders(id,ch){
@@ -137,7 +163,10 @@ async function resolveNames(names){ // -> Map(lowercase name -> {id,name})
   return out;
 }
 const volCache=new Map(Object.entries(store.get('vols',{})).map(([k,v])=>[+k,v]));
-async function volOf(id){if(volCache.has(id))return volCache.get(id);const t=await typeInfo(id);const v=+(t.packaged_volume||t.volume||0);volCache.set(id,v);store.set('vols',Object.fromEntries(volCache));return v}
+let volSaveT=0;const volSave=()=>{clearTimeout(volSaveT);volSaveT=setTimeout(()=>store.set('vols',Object.fromEntries(volCache)),2000)};
+async function volOf(id){if(volCache.has(id))return volCache.get(id);
+  const sdv=typeof SD!=='undefined'&&SD.t&&SD.t[id]?+SD.t[id][5]:null;   // packaged volume from CCP's static data
+  const v=sdv!=null?sdv:await typeInfo(id).then(t=>+(t.packaged_volume||t.volume||0));volCache.set(id,v);volSave();return v}
 const locNames=new Map();
 async function resolveLocs(ids){
   const need=[...new Set(ids)].filter(i=>i<1e9&&!locNames.get(i));

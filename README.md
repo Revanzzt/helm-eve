@@ -64,6 +64,15 @@ python -m playwright install chromium
 python -m pytest -q tests
 ```
 
+## Contributing
+
+- **Plain files, no build step.** The site is `index.html`, `css/` and the `js/` files, served as they are by GitHub Pages. `tools/build_single.py` makes the offline copy in `dist/`.
+- **One shared scope.** The `js/` files are classic scripts loaded in the order `index.html` lists them, and they share one global scope. A top-level name declared in one file is visible in all of them, so every top-level name must be unique across files. `tools/check_code.py` fails the build if two files declare the same name. Code at the top level of a file may only use names from files loaded before it; anything else must run inside a function called later.
+- **Escape everything that goes into the page.** Use `esc()` for values in `innerHTML` templates, or the `html` tagged template for new code, which escapes by default. `tools/check_code.py` also fails on name-like values written into `innerHTML` without `esc()`.
+- **Formatting and lint** run on every push (the **Lint** workflow: Prettier, ESLint and `tools/check_code.py`). To reformat everything, run **Format code** from the Actions tab.
+- **Tests** run on every push too (see Tests). New features should add a test in `tests/test_site.py` with whatever ESI answers it needs added to the mock in `tests/conftest.py`.
+- **Static data** comes from CCP's SDE through `tools/build_sde.py`; don't edit `data/` by hand.
+
 ## Security and privacy
 
 - Logins use EVE SSO with PKCE; tokens stay in your browser, are checked when received, are left out of backups, and are revoked at CCP when you log out.
@@ -88,6 +97,8 @@ python -m pytest -q tests
 | `buyback.json` | The corp's published buyback rates |
 | `tests/` | Browser tests with a mock ESI (see Tests) |
 | `tools/fetch_fonts.py` | Downloads the web fonts into `assets/fonts/` |
+| `tools/check_code.py` | Static checks: global name clashes, unescaped values in `innerHTML` |
+| `eslint.config.mjs`, `.prettierrc.json` | Lint and formatting settings (used by the Lint and Format code workflows) |
 | `js/app.js` | Order helper, price alerts, backup, watchlist, routing, start-up |
 | `assets/` | Logo, banner and emblem |
 | `tools/build_single.py` | Rebuilds `dist/` (the single-file copy) |

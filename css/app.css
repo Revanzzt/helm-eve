@@ -227,3 +227,8 @@ tr.sel td{background:#3b2a14}
 .bbdraft b{color:#ffd23f;text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
 .skip{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--acc);color:#1a1006;padding:8px 14px;border-radius:8px;font-weight:600}.skip:focus{left:12px}
 textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+/* small utilities: were inline styles in index.html, so they keep inline-style priority */
+.chk-label{flex-direction:row !important;align-items:center !important;gap:8px !important;align-self:end !important;min-height:44px !important}.chk{width:18px !important;height:18px !important;accent-color:var(--acc) !important}
+.m0{margin:0 !important}.mt0{margin-top:0 !important}.mt6{margin-top:6px !important}.mt8{margin-top:8px !important}.mt10{margin-top:10px !important}.mt14{margin-top:14px !important}.mb6{margin-bottom:6px !important}
+.fs13{font-size:13px !important}.nomax{max-height:none !important}.mh70{max-height:70vh !important}.jstart{justify-self:start !important}.contents{display:contents}.warn{color:var(--warn) !important}
+.h3s{font-size:17px !important;margin:18px 0 6px !important}.stack12{display:grid;gap:12px !important}

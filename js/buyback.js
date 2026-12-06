@@ -7,8 +7,8 @@ const BB_DEF={v:1,corp:"Heathen's Inc",to:"",hub:'jita',basis:'buy',oreMode:'ref
   rates:{'Ore':90,'Moon ore':90,'Ice':90,'Minerals':92,'Moon materials':90,'Ice products':90,'Reaction materials':85,'Planetary':85,'Salvage':80,'Ships':80,'Modules':80,'Ammo & charges':75,'Drones':75,'Other':0},
   exclude:['PLEX','Large Skill Injector','Skill Extractor'],note:'',draft:true};
 const BB={corp:null,cfg:null,local:false,res:null,tab:'sell'};
-const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+const b64e=s=>{let b='';new TextEncoder().encode(s).forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
 const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36).toUpperCase().padStart(7,'0').slice(-7)};
 const bbNorm=c=>{const o=Object.assign({},BB_DEF,c||{});o.rates=Object.assign({},BB_DEF.rates,(c&&c.rates)||{});o.exclude=Array.isArray(o.exclude)?o.exclude:[];return o};
 const cfgHash=c=>fnv(JSON.stringify([c.hub,c.basis,c.oreMode,c.oreYield,c.rates,c.exclude]));

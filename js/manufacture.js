@@ -121,7 +121,7 @@ function renderMf(){
     [ph==null?'':ph>=0?'pos':'neg','Profit per hour',ph==null?'—':short(ph)+' ISK','of one manufacturing slot']
   ].map(([c,l,b,s])=>`<div class="stat ${c}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`).join('');
   $('#mfBuildH').hidden=!MF.comp;
-  $('#mfMatT').innerHTML=J.mats.slice().sort((a,b)=>(b.each||0)*b.qty-(a.each||0)*a.qty).map(m=>`<tr><td><a class="il nm" href="#${m.id}"><img src="${IMG(m.id)}" alt=""><span>${esc(S.t[m.id]?S.t[m.id][0]:nameOf(m.id))}</span></a></td><td class="num mute">${int(m.base*r.runs)}</td><td class="num">${int(m.qty)}</td><td class="num">${isk(m.buy??null)}</td>${MF.comp?`<td class="num">${m.build==null?'<span class="mute">—</span>':m.buildMiss?'<span class="mute">incomplete</span>':m.use==='build'?`<b style="color:var(--acc)" title="Building is cheaper">${isk(m.build)}</b>`:isk(m.build)}</td>`:''}<td class="num up">${m.each==null?'—':isk(m.each*m.qty)}</td></tr>`).join('');
+  $('#mfMatT').innerHTML=J.mats.slice().sort((a,b)=>(b.each||0)*b.qty-(a.each||0)*a.qty).map(m=>`<tr><td><a class="il nm" href="#${m.id}"><img src="${IMG(m.id)}" alt=""><span>${esc(S.t[m.id]?S.t[m.id][0]:nameOf(m.id))}</span></a></td><td class="num mute">${int(m.base*r.runs)}</td><td class="num">${int(m.qty)}</td><td class="num">${isk(m.buy??null)}</td>${MF.comp?`<td class="num">${m.build==null?'<span class="mute">—</span>':m.buildMiss?'<span class="mute">incomplete</span>':m.use==='build'?`<b style="color:var(--acc)" title="Building is cheaper">▲ ${isk(m.build)}</b>`:isk(m.build)}</td>`:''}<td class="num up">${m.each==null?'—':isk(m.each*m.qty)}</td></tr>`).join('');
   $('#mfNote').textContent=`Facility: ${FAC[MF.fac].n}${MF.fac!=='npc'?` (−${FAC[MF.fac].me*100}% materials, −${FAC[MF.fac].te*100}% time, −${FAC[MF.fac].cost*100}% job cost${J.rigME?`, rig −${(J.rigME*100).toFixed(2)}% materials`:''}${J.rigTE?`, rig −${(J.rigTE*100).toFixed(1)}% time`:''})`:''}, security ${Math.max(0,J.sec).toFixed(2)}. Job cost = EIV × (cost index × structure bonus + facility tax + 4% SCC surcharge${MF.alpha?' + 0.25% alpha':''}). EIV uses CCP's adjusted prices. Time includes Industry ${MF.ind} and Advanced Industry ${MF.adv}; ship and component skills and implants aren't counted.`;
 }
 // product search
@@ -191,8 +191,7 @@ async function loadJobs(quiet){
 function jobTick(){
   if(!JB.list)return;const now=Date.now(),done=JB.list.filter(j=>j.end<=now&&!JB.seen.has(j.job_id));
   if(done.length){done.forEach(j=>JB.seen.add(j.job_id));store.set('jobSeen',[...JB.seen].slice(-500));
-    if(store.get('jobAlert',true)!==false){beep();try{if('Notification' in window&&Notification.permission==='granted')done.slice(0,4).forEach(j=>new Notification(`Job finished: ${j.n}`,{icon:EMBLEM,body:`${j.ch}'s ${ACT[j.activity_id]||'industry'} job (${j.runs} run${j.runs===1?'':'s'}) at ${j.ln} is ready to deliver.`}))}catch(e){}
-      if(document.hidden){const base=document.title;let on=false,n=0;const t=setInterval(()=>{document.title=(on=!on)?`● Job done — ${done[0].n}`:base;if(++n>60||!document.hidden){clearInterval(t);document.title=base}},1000)}}}
+    if(store.get('jobAlert',true)!==false)attention(done.map(j=>({title:`Job finished: ${j.n}`,body:`${j.ch}'s ${ACT[j.activity_id]||'industry'} job (${j.runs} run${j.runs===1?'':'s'}) at ${j.ln} is ready to deliver.`})),`Job done — ${done[0].n}`)}
   if(state.view==='industry'&&IND.tab==='jobs')renderJobs();
 }
 function renderJobs(){

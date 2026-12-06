@@ -79,16 +79,12 @@ async function checkAlerts(){
       saveAlerts(cur)}catch(e){}});
   renderAlerts();if(fired.length)notify(fired);
 }
-let actx=null,flashT=null;
+let actx=null;
 function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
 document.addEventListener('pointerdown',unlockAudio,{once:true});
 function beep(){try{if(!actx)return;[0,0.22].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(0.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(0.2,actx.currentTime+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+d+0.18);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+0.2)})}catch(e){}}
 function notify(list){
-  beep();
-  try{if('Notification' in window&&Notification.permission==='granted')list.forEach(x=>new Notification('Price alert: '+x.n,{icon:EMBLEM,body:`Best ${x.side} at ${hubN(x.hub)} is ${isk(x.hitPrice)} ISK (your target ${x.op==='below'?'≤':'≥'} ${short(x.price)})`}))}catch(e){}
-  if(document.hidden||!document.hasFocus()){clearInterval(flashT);const base=document.title;let on=false;
-    flashT=setInterval(()=>{document.title=(on=!on)?'● Price alert — '+list[0].n:base},1000);
-    window.addEventListener('focus',()=>{clearInterval(flashT);document.title=base},{once:true})}
+  attention(list.map(x=>({title:'Price alert: '+x.n,body:`Best ${x.side} at ${hubN(x.hub)} is ${isk(x.hitPrice)} ISK (your target ${x.op==='below'?'≤':'≥'} ${short(x.price)})`})),'Price alert — '+list[0].n);
 }
 function notifBtn(){const b=$('#notifBtn');if(!('Notification' in window)){b.hidden=true;return}
   const p=Notification.permission;b.textContent=p==='granted'?'Notifications on':p==='denied'?'Notifications blocked':'Enable notifications';b.disabled=p!=='default'}

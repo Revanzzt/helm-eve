@@ -50,9 +50,9 @@ function renderAp(){
     ['sell','Sell value',T.s,'at lowest sell orders'],['buy','Buy value',T.b,'at highest buy orders'],
     ['','Instant sell after tax',T.b*(1-f.st),`${(f.st*100).toFixed(2)}% sales tax`],
     ['','Listed for sale, net',T.s*(1-f.st-f.bf),'after broker fee and tax']].map(([c,l,v,s])=>`<div class="stat ${c}"><span>${l}</span><b title="${isk(v)} ISK">${short(v)} ISK</b><i class="mute">${s}</i></div>`).join('')+
-    (AP.rep?`<div class="stat ${AP.rep.best>T.b*(1-f.st)+1?'pos':''}"><span>Best of sell or reprocess</span><b title="${isk(AP.rep.best)} ISK">${short(AP.rep.best)} ISK</b><i class="mute">reprocess ${AP.rep.n} of ${rows.length} types, sell the rest instantly</i></div>`:'')+
+    (AP.rep?`<div class="stat ${AP.rep.best>T.b*(1-f.st)+1?'pos':''}"><span>Best of sell or reprocess</span><b title="${isk(AP.rep.best)} ISK">${short(AP.rep.best)} ISK</b><i class="mute">reprocess ${int(AP.rep.n)} of ${rows.length} types, sell the rest instantly</i></div>`:'')+
     `<div class="stat"><span>Volume</span><b>${int(T.v)} m³</b><i class="mute">packaged, ${rows.length} types</i></div>`;
-  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num" title="${r.repInfo?esc(r.repInfo):''}">${r.rep==null?(AP.repBusy?'…':'—'):r.rep>(r.buy||0)*r.qty*(1-f.st)+0.5?`<b style="color:var(--acc)">${isk(r.rep)}</b>`:isk(r.rep)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
+  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num" title="${r.repInfo?esc(r.repInfo):''}">${r.rep==null?(AP.repBusy?'…':'—'):r.rep>(r.buy||0)*r.qty*(1-f.st)+0.5?`<b style="color:var(--acc)" title="Reprocessing pays more than selling">▲ ${isk(r.rep)}</b>`:isk(r.rep)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
   const bad=$('#apBad');bad.hidden=!AP.bad.length;bad.textContent=AP.bad.length?`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`:'';
   $('#apCopy').disabled=!rows.length;
 }
@@ -80,9 +80,9 @@ async function apReprocess(){
   try{await sdeAll()}catch(e){AP.rep=null;return}
   AP.repBusy=true;renderAp();
   await pool(rows,4,async r=>{try{const v=await reproValue(r.id,r.qty,h);r.rep=v?v.total:null;r.repInfo=v?`${(v.y*100).toFixed(1)}% ${v.kind==='scrap'?'scrapmetal':v.kind} yield: ${v.lines.slice(0,6).map(l=>`${int(l.amt)} ${l.n}`).join(', ')}${v.lines.length>6?'…':''}${v.left?` · ${v.left} left unrefined`:''}${v.missing?` · ${v.missing} material(s) without buy orders`:''}`:null}catch(e){r.rep=null}});
-  if(my!==apRepTok)return;const st=fees().st;let best=0,n=0;
-  rows.forEach(r=>{const s=(r.buy||0)*r.qty*(1-st);if(r.rep!=null&&r.rep>s){best+=r.rep;n++}else best+=s});
-  AP.rep={best,n};AP.repBusy=false;renderAp();
+  if(my!==apRepTok)return;const st=fees().st;let bestTotal=0,n=0;
+  rows.forEach(r=>{const s=(r.buy||0)*r.qty*(1-st);if(r.rep!=null&&r.rep>s){bestTotal+=r.rep;n++}else bestTotal+=s});
+  AP.rep={best:bestTotal,n};AP.repBusy=false;renderAp();
 }
 // item page card
 let repTok=0;
@@ -144,7 +144,7 @@ function renderScan(){
   const rows=SC.rows.map(r=>{const m=netMargin(r.buy,r.sell);return Object.assign({},r,{net:m.net,pct:m.p,score:m.net!=null&&m.net>0?m.net*r.vol:(m.net==null?null:0)})})
     .filter(r=>r.vol>=minV&&(r.pct??-Infinity)>=minP);
   const k=SC.sort,d=SC.dir;
-  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
+  rows.sort(byKey(k,d));
   $('#scT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net>0?'up':'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct>0?'up':'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`).join('')
     :`<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;
 }
@@ -153,6 +153,7 @@ function renderScan(){
 const homeCache=new Map();
 async function resolveSystem(name){
   const k=name.trim().toLowerCase();if(homeCache.has(k))return homeCache.get(k);
+  try{await brMap();const id=BR.map.byName.get(k);if(id){const s=BR.map.sys[id],out={id,name:s[0],region:s[1],sec:s[2]};homeCache.set(k,out);return out}}catch(e){}
   const r=await esi('/universe/ids/',{method:'POST',body:[name.trim()],ttl:864e5});const sy=r.data?.systems?.[0];if(!sy)return null;
   const si=await esi(`/universe/systems/${sy.id}/`,{ttl:864e5});const c=await esi(`/universe/constellations/${si.data.constellation_id}/`,{ttl:864e5});
   const out={id:sy.id,name:sy.name,region:c.data.region_id,sec:si.data.security_status};homeCache.set(k,out);return out;
@@ -315,6 +316,8 @@ function renderOre(){
 
 // ---------- reprocessing ----------
 const MIN={Tritanium:34,Pyerite:35,Mexallon:36,Isogen:37,Nocxium:38,Zydrine:39,Megacyte:40,Morphite:11399};
+// FALLBACK ONLY: the hosted site uses CCP's static data (data/typematerials.json, see oreInfoSde below). These hand-made
+// tables are used just by the offline single-file copy, which has no data/ folder.
 // Minerals per 100-unit portion at 100% yield (EVE University wiki, checked against EVE Ref). Grades add 5/10/15%.
 const ORE={Veldspar:{Tritanium:400},Scordite:{Tritanium:150,Pyerite:110},Pyroxeres:{Pyerite:90,Mexallon:30},Plagioclase:{Tritanium:175,Mexallon:70},Omber:{Pyerite:90,Isogen:75},Kernite:{Mexallon:60,Isogen:120},Jaspet:{Mexallon:150,Nocxium:50},Hemorphite:{Isogen:240,Nocxium:90},Hedbergite:{Pyerite:450,Nocxium:120},'Dark Ochre':{Mexallon:1360,Isogen:1200,Nocxium:320},Gneiss:{Pyerite:2000,Mexallon:1500,Isogen:800},Crokite:{Pyerite:800,Mexallon:2000,Nocxium:800},Bistot:{Pyerite:3200,Mexallon:1200,Zydrine:160},Arkonor:{Pyerite:3200,Mexallon:1200,Megacyte:120},Mercoxit:{Morphite:140},Spodumain:{Tritanium:48000,Isogen:1000,Nocxium:160,Zydrine:80,Megacyte:40},Bezdnacine:{Tritanium:40000,Isogen:4800,Megacyte:128},Rakovene:{Tritanium:40000,Isogen:3200,Zydrine:200},Talassonite:{Tritanium:40000,Nocxium:960,Megacyte:32},Eifyrium:{Zydrine:266},Ytirium:{Isogen:240},Ducinium:{Megacyte:170},Mordunium:{Pyerite:97},Kylixium:{Tritanium:300,Pyerite:200,Mexallon:550},Griemeer:{Tritanium:250,Isogen:80},Nocxite:{Tritanium:900,Pyerite:150,Nocxium:105},Hezorime:{Tritanium:2000,Isogen:120,Zydrine:60},Ueganite:{Tritanium:800,Megacyte:40}};
 // Moon ore per 100 units (EVE University wiki per 1,000 m3; moon ore is 10 m3 a unit; checked against EVE Ref).
@@ -378,7 +381,7 @@ async function minBest(h,m){const id=await matId(m);if(!id)return {b:[],buy:null
 ['rsR','rsRe','rsOp','rsMop','rsIop','rsSm'].forEach(id=>$('#'+id).innerHTML=[0,1,2,3,4,5].map(l=>`<option value="${l}">Level ${['0','I','II','III','IV','V'][l]}</option>`).join(''));
 function showRS(){$('#rsSm').value=RS.sm||0;$('#rsMop').value=RS.mop||0;$('#rsIop').value=RS.iop||0;$('#rsFac').value=RS.fac;$('#rsRig').value=RS.rig;$('#rsSec').value=RS.sec;$('#rsR').value=RS.r;$('#rsRe').value=RS.re;$('#rsOp').value=RS.op;$('#rsImp').value=RS.imp;$('#rsTax').value=RS.tax;
   const up=RS.fac!=='npc';$('#rsRig').disabled=!up;$('#rsSec').disabled=!up||+RS.rig===0;
-  $('#rsSum').textContent=`${(refineYield('ore')*100).toFixed(1)}% ore · ${(refineYield('moon')*100).toFixed(1)}% moon · ${(refineYield('ice')*100).toFixed(1)}% ice · ${(0.5*(1+0.02*(+RS.sm||0))*100).toFixed(1)}% scrap${+RS.tax?` − ${RS.tax}% tax`:''} · ${FACN[RS.fac]}${up&&+RS.rig?` · T${RS.rig===('3')?2:1} rig, ${RS.sec}-sec`:''}`}
+  $('#rsSum').textContent=`${(refineYield('ore')*100).toFixed(1)}% ore · ${(refineYield('moon')*100).toFixed(1)}% moon · ${(refineYield('ice')*100).toFixed(1)}% ice · ${(0.5*(1+0.02*(+RS.sm||0))*100).toFixed(1)}% scrap${+RS.tax?` − ${RS.tax}% tax`:''} · ${FACN[RS.fac]}${up&&+RS.rig?` · T${RS.rig==='3'?2:1} rig, ${RS.sec}-sec`:''}`}
 ['rsFac','rsRig','rsSec','rsR','rsRe','rsOp','rsMop','rsIop','rsSm','rsImp','rsTax'].forEach(id=>$('#'+id).addEventListener('input',()=>{
   RS={fac:$('#rsFac').value,rig:$('#rsRig').value,sec:$('#rsSec').value,r:+$('#rsR').value,re:+$('#rsRe').value,op:+$('#rsOp').value,mop:+$('#rsMop').value,iop:+$('#rsIop').value,sm:+$('#rsSm').value,imp:$('#rsImp').value,tax:+$('#rsTax').value||0};store.set('refine',RS);showRS();
   if(state.type&&state.view==='item')renderRepCard();if(AP.rows)apReprocess();
@@ -436,9 +439,9 @@ function renderCP(){
   if(!CP.rows.length)return;
   const min=+$('#cpMin').value||0,k=CP.sort,d=CP.dir;
   const rows=CP.rows.filter(r=>min<=0||r.tot>=min);
-  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
+  rows.sort(byKey(k,d));
   const sub=r=>{const bits=[];if(CP.any&&r.ra)bits.push(`buy raw ${esc(r.ra.n)} → sell ${esc(r.rb.n)}`);if(CP.any&&r.own!=null&&r.rawBh&&r.compBh&&r.rawBh!==r.compBh)bits.push(`own ore: raw best in ${esc(r.rawBh.n)}, compressed in ${esc(r.compBh.n)}`);return bits.length?`<br><span class="mute" style="font-size:12.5px">${bits.join(' · ')}</span>`:''};
-  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num" title="${isk(r.ref)}">${r.ref==null?'—':r.refWin?`<b style="color:var(--acc)">${short(r.ref)}</b>`:short(r.ref)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
+  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num" title="${isk(r.ref)}">${r.ref==null?'—':r.refWin?`<b style="color:var(--acc)" title="Worth more refined">▲ ${short(r.ref)}</b>`:short(r.ref)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
     :`<tr><td colspan="10" class="empty">Nothing above your minimum profit right now.</td></tr>`;
   const pos=CP.rows.filter(r=>r.own>0),arb=CP.rows.filter(r=>r.tot>0),bo=pos.slice().sort((a,b)=>b.ownP-a.ownP)[0],ba=arb.slice().sort((a,b)=>b.tot-a.tot)[0];
   const sm=$('#cpSum');sm.hidden=false;

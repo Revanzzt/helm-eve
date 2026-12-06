@@ -50,7 +50,7 @@ async function loadBlueprints(){
     await resolveLocs(ids.filter(i=>i<1e9));
     await pool(ids.filter(i=>i>=1e9&&!locNames.get(i)),4,async i=>{try{const n=await structName(i);if(n)locNames.set(i,n)}catch(e){}});
     rows.forEach(r=>{r.ln=!r.known?'Location needs hangar access':r.loc>=1e9?(locNames.get(r.loc)||'Player structure (no docking access)'):(locNames.get(r.loc)||'Location '+r.loc)});
-    IND.rows=rows;IND.loaded=loaded;IND.at=Date.now();
+    rows.forEach((r,i)=>r.i=i);IND.rows=rows;IND.loaded=loaded;IND.at=Date.now();
   }catch(e){IND.errs.push(e.message)}
   IND.busy=false;renderIndustry();
 }
@@ -103,7 +103,7 @@ function renderLib(){
     for(const r of L.sort((a,b)=>a.n.localeCompare(b.n)||a.copy-b.copy||b.me-a.me)){if(n++>=LIM)break;
       html+=`<tr><td><a class="il nm" href="#${r.prod||r.id}" title="${r.prod?'Open the market page for what it makes':''}"><img src="${BPIMG(r.id,r.copy)}" alt=""><span>${esc(r.n)}</span></a></td>
         <td>${r.copy?'<span class="mute">Copy</span>':r.qty>1?`Original ×${int(r.qty)}`:'Original'}</td><td class="num">${r.me}</td><td class="num">${r.te}</td><td class="num">${r.copy?int(r.runs):'∞'}</td>
-        <td>${esc(r.inside||'Hangar')}</td><td>${esc(r.ch)}</td><td>${r.prod?`<button class="btn sm libBuild" data-i="${IND.rows.indexOf(r)}">Build cost</button>`:''}</td></tr>`}
+        <td>${esc(r.inside||'Hangar')}</td><td>${esc(r.ch)}</td><td>${r.prod?`<button class="btn sm libBuild" data-i="${r.i}">Build cost</button>`:''}</td></tr>`}
   }
   $('#indLibT').innerHTML=html||'<tr><td colspan="8" class="empty">No blueprints match these filters.</td></tr>';
   $('#indLibNote').textContent=n>=LIM?`Showing the first ${int(LIM)} — narrow the filters to see the rest.`:'';

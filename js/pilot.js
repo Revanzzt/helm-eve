@@ -8,7 +8,7 @@ async function revokeToken(rt){if(!rt)return;try{await fetch(SSO_REVOKE,{method:
 const CLIENT_ID_BUILTIN='53ba382284204b99af18fd363125c154';
 const SCOPES=['esi-skills.read_skills.v1','esi-characters.read_standings.v1','esi-markets.read_character_orders.v1','esi-wallet.read_character_wallet.v1','esi-industry.read_character_mining.v1','esi-location.read_location.v1','esi-universe.read_structures.v1'];
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
-const clientId=()=>CLIENT_ID_BUILTIN||store.get('clientId','');
+const clientId=()=>CLIENT_ID_BUILTIN;
 const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const chars=()=>store.get('chars',{}),saveChars=c=>store.set('chars',c);
 const activeChar=()=>{const c=chars(),id=store.get('activeChar',0);return c[id]||Object.values(c)[0]||null};
@@ -18,7 +18,6 @@ const ASSET_SCOPE='esi-assets.read_assets.v1',STRUCT_SCOPE='esi-markets.structur
 const wantScopes=()=>{const w=store.get('wantScopes',null);return w||(store.get('wantAssets',false)?[ASSET_SCOPE]:[])};
 async function login(extra=[]){
   if(location.protocol==='file:'){err('EVE login only works on the hosted site — open https://revanzzt.github.io/HeathensEvePrices/ to log in.');return}
-  if(!clientId()){PILOT.setup=true;renderPilotCard();return}
   const verifier=b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
   const st=b64url(crypto.getRandomValues(new Uint8Array(16)));
@@ -80,7 +79,7 @@ async function structName(id){const c=activeChar();if(!hasScope(c,'esi-universe.
 async function typeNames(ids){const need=[...new Set(ids)].filter(i=>!(IDX.map&&IDX.map.has(i))&&!ITEMS.some(x=>x.id===i));const out=[];await namesFor(need,out);const m=new Map(out.map(x=>[x.id,x.name]));return id=>m.get(id)||nameOf(id)}
 // public owner -> faction lookups for broker-fee standings
 async function stationOwner(h){try{const s=await esi(`/universe/stations/${h.s}/`,{ttl:864e5});const corp=s.data.owner;const c=await esi(`/corporations/${corp}/`,{ttl:864e5});return {corp,faction:c.data.faction_id||null}}catch(e){return null}}
-const PILOT={msg:'',setup:false,data:null,busy:false,syncedAt:0};
+const PILOT={msg:'',data:null,busy:false,syncedAt:0};
 async function applyStandings(){
   const c=activeChar(),sd=PILOT.data&&PILOT.data.standings;if(!c||!sd)return;
   const o=await stationOwner(hub());if(!o)return;
@@ -119,10 +118,8 @@ function renderPilotCard(){
   $('#orLocL').hidden=!hasScope(c,'esi-location.read_location.v1');
   $('#orHangBox').hidden=!c;if(c&&!$('#orHang').disabled)$('#orHang').textContent=hasScope(c,ASSET_SCOPE)?'Load ore from my hangars':'Allow hangar access';
   if(!c){
-    const setup=PILOT.setup||(!clientId()&&location.protocol!=='file:');
     box.innerHTML=`<h2>Pilot</h2><div class="sub">Log in with EVE Online for your own orders, trading profit and mining ledger. Skills and standings fill in automatically. Read-only; your login stays in this browser.</div>
       ${location.protocol==='file:'?`<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="https://revanzzt.github.io/HeathensEvePrices/">revanzzt.github.io/HeathensEvePrices</a></div>`:`<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
-      ${setup&&location.protocol!=='file:'?`<div class="sub" style="margin-top:12px">Login needs this site's EVE app <b>Client ID</b> (not the secret). Callback URL to register: <code>${esc(REDIRECT)}</code></div><div class="row"><input class="inp" id="plCid" placeholder="Paste Client ID" style="flex:1 1 180px" value="${esc(clientId())}"><button class="btn" id="plCidSave">Save</button></div>`:''}
       ${PILOT.msg?`<div class="sub" style="margin-top:8px">${esc(PILOT.msg)}</div>`:''}`;
     return;
   }
@@ -148,13 +145,13 @@ document.addEventListener('click',e=>{
   else if(e.target.closest&&e.target.closest('[data-sm]'))addStructHub(+e.target.closest('[data-sm]').dataset.sm);
   else if(e.target.closest&&e.target.closest('[data-smrm]'))removeStructHub(e.target.closest('[data-smrm]').dataset.smrm);
   else if(e.target.closest&&e.target.closest('.hloc'))useHangar(e.target.closest('.hloc').dataset.loc);
-  else if(id==='plCidSave'){const v=$('#plCid').value.trim();store.set('clientId',v);PILOT.msg=v?'Client ID saved.':'';renderPilotCard()}
   else if(id==='plSync')syncPilot();
   else if(id==='plOut'){const c=activeChar();if(!c)return;const all=chars();revokeToken(all[c.id]&&all[c.id].refresh);delete all[c.id];saveChars(all);store.set('activeChar',+Object.keys(all)[0]||0);PILOT.data=null;PILOT.msg=`Logged out ${c.name}.`;renderPilotCard();if(state.view==='pilot')renderPilotView();if(activeChar())syncPilot()}
   else if(id==='plToOre')pilotToOre();
 });
 document.addEventListener('change',e=>{if(e.target.id==='obOn'){store.set('obOn',e.target.checked);if(e.target.checked){unlockAudio();checkOutbid()}return}if(e.target.id==='plSwitch'){store.set('activeChar',+e.target.value);PILOT.data=null;renderPilotCard();syncPilot()}});
-$('#orLoc').onclick=async()=>{const c=activeChar();try{const r=await authEsi(c,`/characters/${c.id}/location/`,30e3);const sy=await esi(`/universe/systems/${r.data.solar_system_id}/`,{ttl:864e5});$('#orSys').value=sy.data.name;store.set('orSys',sy.data.name)}catch(e){err(e.message)}};
+$('#orLoc').onclick=async()=>{const c=activeChar();try{const r=await authEsi(c,`/characters/${c.id}/location/`,30e3),sid=r.data.solar_system_id;let n=null;try{await brMap();n=BR.map.sys[sid]&&BR.map.sys[sid][0]}catch(e){}
+  if(!n)n=(await esi(`/universe/systems/${sid}/`,{ttl:864e5})).data.name;$('#orSys').value=n;store.set('orSys',n)}catch(e){err(e.message)}};
 // ---------- outbid alerts ----------
 async function orderStatus(o,ch){
   let book;
@@ -187,11 +184,7 @@ async function checkOutbid(){
   if(state.view==='pilot'&&PILOT.data)renderPilotView();
 }
 function notifyOutbid(list){
-  beep();
-  try{if('Notification' in window&&Notification.permission==='granted')list.slice(0,4).forEach(f=>new Notification(`Outbid: ${f.n}`,{icon:EMBLEM,body:`${f.c.name}'s ${f.o.is_buy_order?'buy':'sell'} order at ${isk(f.o.price)} was beaten. Price to beat: ${isk(f.st.beat)} ISK.`}))}catch(e){}
-  if(document.hidden||!document.hasFocus()){clearInterval(flashT);const base=document.title;let on=false;
-    flashT=setInterval(()=>{document.title=(on=!on)?`● Outbid — ${list[0].n}`:base},1000);
-    window.addEventListener('focus',()=>{clearInterval(flashT);document.title=base},{once:true})}
+  attention(list.map(f=>({title:`Outbid: ${f.n}`,body:`${f.c.name}'s ${f.o.is_buy_order?'buy':'sell'} order at ${isk(f.o.price)} was beaten. Price to beat: ${isk(f.st.beat)} ISK.`})),`Outbid — ${list[0].n}`);
 }
 let pvBusy=null,pvAgain=false;
 function renderPilotView(){if(pvBusy){pvAgain=true;return pvBusy}
@@ -233,7 +226,8 @@ async function renderPilotViewNow(){
   const mr=[...mm.values()].sort((a,b)=>b.q-a.q),h=hub();let mval=0;
   await pool(mr,6,async x=>{try{x.b=best(await getOrders(h.r,x.id),h,true).buy}catch(e){x.b=null}x.v=x.b!=null?x.b*x.q*(1-st):null;mval+=x.v||0;
     const top=[...x.sys.entries()].sort((a,b)=>b[1]-a[1])[0];x.sysId=top&&top[0]});
-  const sysIds=[...new Set(mr.map(x=>x.sysId).filter(Boolean))],sysN=new Map();await Promise.all(sysIds.map(async i=>{try{sysN.set(i,(await esi(`/universe/systems/${i}/`,{ttl:864e5})).data.name)}catch(e){}}));
+  const sysIds=[...new Set(mr.map(x=>x.sysId).filter(Boolean))],sysN=new Map();try{await brMap()}catch(e){}
+  await Promise.all(sysIds.map(async i=>{const s=BR.map&&BR.map.sys[i];if(s){sysN.set(i,s[0]);return}try{sysN.set(i,(await esi(`/universe/systems/${i}/`,{ttl:864e5})).data.name)}catch(e){}}));
   PILOT.mine={rows:mr,tn,sysN};
   $('#plMine').innerHTML=mr.length?mr.map(x=>`<tr><td><a class="il nm" href="#${x.id}"><img src="${IMG(x.id)}" alt=""><span>${esc(tn(x.id))}</span></a></td><td class="num">${int(x.q)}</td><td class="num">${isk(x.b)}</td><td class="num up">${x.v==null?'—':short(x.v)}</td><td class="mute">${esc(sysN.get(x.sysId)||'')}</td></tr>`).join('')
     :`<tr><td colspan="5" class="empty">${d.mining?'Nothing mined in the last 30 days.':'Mining ledger not available.'}</td></tr>`;

@@ -291,13 +291,14 @@ function drawDepth(){
     ${xt.map(v=>`<text x="${X(v)}" y="${H-6}" text-anchor="middle" fill="${SVGC.mute}" font-size="12">${short(v)}</text>`).join('')}
     <line id="dcx" y1="${pt}" y2="${y1}" stroke="${SVGC.mute}" stroke-dasharray="3 3" visibility="hidden"/>`;
   DC={bu,se,X,lo,hi,x0,x1,mid};
+  dsvg.setAttribute('aria-label',`Market depth within ${Math.round(r*100)}% of ${short(mid)} ISK: ${int(bu.length?bu[bu.length-1].c:0)} units wanted, ${int(se.length?se[se.length-1].c:0)} units for sale.`);
   $('#depthNote').textContent=`Within ±${Math.round(r*100)}% of ${short(mid)}: ${int(bu.length?bu[bu.length-1].c:0)} units wanted (${short(bu.length?bu[bu.length-1].v:0)} ISK) and ${int(se.length?se[se.length-1].c:0)} units for sale (${short(se.length?se[se.length-1].v:0)} ISK). Steep walls show big orders holding the price.`;
 }
 dsvg.addEventListener('pointermove',e=>{if(!DC)return;const r=dsvg.getBoundingClientRect(),mx=e.clientX-r.left,p=DC.lo+(mx-DC.x0)/(DC.x1-DC.x0)*(DC.hi-DC.lo);
   const side=p<DC.mid?'b':'s',arr=side==='b'?DC.bu:DC.se;let q=null;for(const x of arr){if(side==='b'?x.p>=p:x.p<=p)q=x;else break}
   const cx=dsvg.querySelector('#dcx');if(cx){cx.setAttribute('x1',mx);cx.setAttribute('x2',mx);cx.setAttribute('visibility','visible')}
   dtip.innerHTML=`<b>${isk(p)} ISK</b><table><tr><td>${side==='b'?'Demand at or above':'Stock at or below'}</td><td class="num">${int(q?q.c:0)} units</td></tr><tr><td>Worth</td><td class="num">${short(q?q.v:0)} ISK</td></tr></table>`;
-  dtip.hidden=false;const tw=dtip.offsetWidth;dtip.style.left=(mx+14+tw>r.width?mx-14-tw:mx+14)+'px';dtip.style.top='12px'});
+  placeTip(dtip,mx,r.width)});
 dsvg.addEventListener('pointerleave',()=>{dtip.hidden=true;dsvg.querySelector('#dcx')?.setAttribute('visibility','hidden')});
 const depthRO=new ResizeObserver(()=>drawDepth());depthRO.observe(dsvg);
 // compare
@@ -360,12 +361,12 @@ function drawPot(){
     ${S.map((x,i)=>`<rect x="${(X(i)-bw/2).toFixed(1)}" y="${Math.min(Y(x.p),Y(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,Math.abs(Y(x.p)-Y(0))).toFixed(1)}" fill="${x.p>=0?'rgba(92,196,147,.55)':'rgba(232,121,95,.6)'}"/>`).join('')}
     <path d="${S.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(x.run).toFixed(1)).join('')}" fill="none" stroke="#e2b04a" stroke-width="2"/>
     ${S.filter((_,i)=>i%stp===0).map((x,i)=>`<text x="${X(i*stp)}" y="${H-6}" text-anchor="${i===0?'start':'middle'}" fill="${SVGC.mute}" font-size="12">${x.d.slice(5)}</text>`).join('')}`;
-  PC={S,X,x0,x1};const last=S[S.length-1];
+  PC={S,X,x0,x1};const last=S[S.length-1];psvg.setAttribute('aria-label',`Trading profit over ${S.length} days, running total ${short(last.run)} ISK.`);
   $('#plPotSum').textContent=`${S.length} trading day${S.length===1?'':'s'} · ${last.run>=0?'+':''}${short(last.run)} ISK total`;
 }
 psvg.addEventListener('pointermove',e=>{if(!PC)return;const r=psvg.getBoundingClientRect(),mx=e.clientX-r.left,n=PC.S.length;let bi=0,bd=1e9;for(let i=0;i<n;i++){const d=Math.abs(PC.X(i)-mx);if(d<bd){bd=d;bi=i}}const x=PC.S[bi];
   ptip.innerHTML=`<b>${esc(x.d)}</b><table><tr><td>That day</td><td class="num ${x.p>=0?'up':'dn'}">${x.p>=0?'+':''}${isk(x.p)}</td></tr><tr><td>Running total</td><td class="num">${isk(x.run)}</td></tr></table>`;
-  ptip.hidden=false;const tw=ptip.offsetWidth;ptip.style.left=(PC.X(bi)+14+tw>r.width?PC.X(bi)-14-tw:PC.X(bi)+14)+'px';ptip.style.top='12px'});
+  placeTip(ptip,PC.X(bi),r.width)});
 psvg.addEventListener('pointerleave',()=>ptip.hidden=true);
 const potRO=new ResizeObserver(()=>drawPot());potRO.observe(psvg);
 
@@ -432,22 +433,23 @@ function drawChart(){
   <line id="cx" y1="${pt}" y2="${vb}" stroke="#a8958c" stroke-dasharray="3 3" visibility="hidden"/>
   <circle id="cd" r="4.5" fill="#e2b04a" stroke="#0b0708" stroke-width="2" visibility="hidden"/>`;
   C={d,ma,X,Y,x0,x1,n};
+  svg.setAttribute('aria-label',`Price history, ${n} days in ${hub().rn}: daily average from ${short(d[0].average)} to ${short(d[n-1].average)} ISK, range ${short(Math.min(...av))} to ${short(Math.max(...av))}.`);
 }
 svg.addEventListener('pointermove',e=>{if(!C)return;const r=svg.getBoundingClientRect(),mx=e.clientX-r.left;
   if(C.cmp){let bd=1e9,d0=null;for(const d of C.xs){const dd=Math.abs(C.X(d)-mx);if(dd<bd){bd=dd;d0=d}}const x=C.X(d0);
     const cx=svg.querySelector('#cx');if(cx){cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible')}
     tip.innerHTML=`<b>${esc(d0)}</b><table>${C.items.map((it,i)=>{const p=C.ser[i].find(q=>q.d===d0);return `<tr><td><span style="color:${CMPCOL[i]}">●</span> ${esc(it.n.length>22?it.n.slice(0,21)+'…':it.n)}</td><td class="num">${p?pct(p.v)+' · '+short(p.a):'—'}</td></tr>`}).join('')}</table>`;
-    tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px';return}
+    placeTip(tip,x,r.width);return}
   if(C.rec){const t=C.t0+(mx-C.x0)/(C.x1-C.x0)*(C.t1-C.t0);let bi=0;C.a.forEach((p,i)=>{if(Math.abs(p[0]-t)<Math.abs(C.a[bi][0]-t))bi=i});const p=C.a[bi],x=C.X(p[0]);
     const cx=svg.querySelector('#cx');if(!cx)return;cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible');
     [['#cd',p[1]],['#cd2',p[2]]].forEach(([s,v])=>{const c=svg.querySelector(s);if(v==null){c.setAttribute('visibility','hidden');return}c.setAttribute('cx',x);c.setAttribute('cy',C.Y(v));c.setAttribute('visibility','visible')});
     const d=new Date(p[0]*6e4);
     tip.innerHTML=`<b>${esc(d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}</b><table><tr><td>Best sell</td><td class="num">${isk(p[1])}</td></tr><tr><td>Best buy</td><td class="num">${isk(p[2])}</td></tr>${p[1]&&p[2]?`<tr><td>Spread</td><td class="num">${((p[1]-p[2])/p[1]*100).toFixed(2)}%</td></tr>`:''}</table>`;
-    tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px';return}
+    placeTip(tip,x,r.width);return}
   const i=Math.max(0,Math.min(C.n-1,Math.round((mx-C.x0)/(C.x1-C.x0)*(C.n-1))));const p=C.d[i],x=C.X(i);
   const cx=svg.querySelector('#cx'),cd=svg.querySelector('#cd');if(!cx)return;
   cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible');cd.setAttribute('cx',x);cd.setAttribute('cy',C.Y(p.average));cd.setAttribute('visibility','visible');
   tip.innerHTML=`<b>${esc(p.date)}</b><table><tr><td>Average</td><td class="num">${isk(p.average)}</td></tr><tr><td>High</td><td class="num">${isk(p.highest)}</td></tr><tr><td>Low</td><td class="num">${isk(p.lowest)}</td></tr>${C.ma[i]!=null?`<tr><td>20-day avg</td><td class="num">${isk(C.ma[i])}</td></tr>`:''}<tr><td>Volume</td><td class="num">${int(p.volume)}</td></tr><tr><td>Orders</td><td class="num">${int(p.order_count)}</td></tr></table>`;
-  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px'});
+  placeTip(tip,x,r.width)});
 svg.addEventListener('pointerleave',()=>{tip.hidden=true;svg.querySelector('#cx')?.setAttribute('visibility','hidden');svg.querySelector('#cd')?.setAttribute('visibility','hidden');svg.querySelector('#cd2')?.setAttribute('visibility','hidden')});
 const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(svg);

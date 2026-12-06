@@ -1,0 +1,6 @@
+data/
+dist/
+assets/
+css/fonts.css
+*.md
+*.html
