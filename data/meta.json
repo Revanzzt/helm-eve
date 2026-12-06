@@ -5,7 +5,7 @@
   "releaseDate": "2026-12-02T11:06:48Z",
   "url": "https://sde.evetech.net/tranquility/20261202T110648Z/"
  },
- "generated": "2026-12-06T17:02:03Z",
+ "generated": "2026-12-06T17:29:33Z",
  "counts": {
   "types": 29835,
   "groups": 994,
@@ -13,6 +13,8 @@
   "blueprints": 5053,
   "typematerials": 9626,
   "schematics": 68,
-  "market": 19913
+  "market": 19913,
+  "systems": 5485,
+  "regions": 70
  }
 }
