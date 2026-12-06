@@ -66,7 +66,7 @@
       <div class="ihead">
         <img id="iIcon" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'">
         <div><h1 id="iName">—</h1><div class="meta" id="iMeta"></div></div>
-        <div class="act"><button class="btn" id="alertBtn">Add alert</button><button class="btn" id="watchBtn">☆ Watch</button><button class="btn" id="refreshBtn">Refresh</button></div>
+        <div class="act"><button class="btn" id="buildBtn" hidden>Build cost</button><button class="btn" id="alertBtn">Add alert</button><button class="btn" id="watchBtn">☆ Watch</button><button class="btn" id="refreshBtn">Refresh</button></div>
       </div>
       <div class="stats" id="stats"></div>
       <div class="alertform" id="alertForm" hidden>
@@ -225,7 +225,7 @@
     <p>Every blueprint your logged-in characters own, where it is and how far it's researched, plus the Tech 1 blueprint originals you're still missing. Reading blueprints needs one extra read-only permission per character.</p>
     <div class="row" id="indActs"></div>
     <div class="sub" id="indMsg"></div>
-    <div class="seg" role="group" aria-label="Industry tools" id="indModes" style="justify-self:start"><button data-m="lib">Blueprint library</button><button data-m="miss">Missing T1 BPOs</button><button data-m="route">Buying route</button></div>
+    <div class="seg" role="group" aria-label="Industry tools" id="indModes" style="justify-self:start"><button data-m="lib">Blueprint library</button><button data-m="miss">Missing T1 BPOs</button><button data-m="route">Buying route</button><button data-m="calc">Build calculator</button><button data-m="jobs">Jobs</button></div>
     <div id="indLib">
       <div class="row" id="indLibF" hidden>
         <input class="inp" id="indQ" placeholder="Filter by name" style="flex:1 1 200px" aria-label="Filter blueprints by name">
@@ -235,7 +235,7 @@
         <label id="indChL" hidden>Character<select id="indCh"></select></label>
       </div>
       <div class="stats" id="indLibStats" hidden></div>
-      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Blueprint</th><th>Type</th><th class="num">ME</th><th class="num">TE</th><th class="num">Runs</th><th>Inside</th><th>Character</th></tr></thead><tbody id="indLibT"></tbody></table></div>
+      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Blueprint</th><th>Type</th><th class="num">ME</th><th class="num">TE</th><th class="num">Runs</th><th>Inside</th><th>Character</th><th></th></tr></thead><tbody id="indLibT"></tbody></table></div>
       <div class="note" id="indLibNote"></div>
       <div class="note">Grouped by station or structure. ME and TE are material and time efficiency in percent; originals have unlimited runs. Names of player structures need docking access; ESI refreshes blueprints about once an hour.</div>
     </div>
@@ -272,6 +272,50 @@
         <div class="note" id="brNone" style="color:var(--warn)"></div>
         <div class="note">Only NPC stations are used; player structures can't be checked for docking access. Prices are live sell orders, cached for 10 minutes. Jumps use stargates from CCP's static data.</div>
       </div>
+    </div>
+    <div id="indCalc" hidden>
+      <div id="mfForm" style="display:grid;gap:12px">
+        <div class="row">
+          <label style="flex:1 1 260px;position:relative">Item to build<input class="inp" id="mfQ" placeholder="e.g. Caracal, Hobgoblin I, Nanite Repair Paste" autocomplete="off"><div class="mfdd" id="mfDD" hidden></div></label>
+          <label>Runs<input class="inp" id="mfRuns" type="number" min="1" style="width:90px"></label>
+          <label>ME<input class="inp" id="mfMe" type="number" min="0" max="10" style="width:70px"></label>
+          <label>TE<input class="inp" id="mfTe" type="number" min="0" max="20" step="2" style="width:70px"></label>
+        </div>
+        <div class="row">
+          <label>Build in system<input class="inp" id="mfSys" style="width:170px" autocomplete="off"></label>
+          <label>&nbsp;<button class="btn" id="mfLocB" type="button" hidden>Use my location</button></label>
+          <label>Facility<select id="mfFac"><option value="npc">NPC station</option><option value="raitaru">Raitaru</option><option value="azbel">Azbel</option><option value="sotiyo">Sotiyo</option></select></label>
+          <span id="mfRigs" style="display:contents"><label>ME rig<select id="mfMeRig"><option value="0">None</option><option value="1">T1</option><option value="2">T2</option></select></label><label>TE rig<select id="mfTeRig"><option value="0">None</option><option value="1">T1</option><option value="2">T2</option></select></label></span>
+          <label>Facility tax %<input class="inp" id="mfTax" type="number" min="0" step="0.05" style="width:100px"></label>
+          <label>Industry<select id="mfInd"><option value="0">0</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option></select></label>
+          <label>Advanced Industry<select id="mfAdv"><option value="0">0</option><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option></select></label>
+          <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="mfAlpha" style="width:18px;height:18px;accent-color:var(--acc)"> Alpha clone</label>
+        </div>
+        <div class="row">
+          <label>Buy materials at<select id="mfBuyHub"></select></label>
+          <label>using<select id="mfMatMode"><option value="sell">Sell orders (buy now)</option><option value="buy">Buy orders (place orders)</option></select></label>
+          <label>Sell product at<select id="mfSellHub"></select></label>
+          <label>as<select id="mfProdMode"><option value="sell">Sell order (list it)</option><option value="buy">Buy order (sell now)</option></select></label>
+          <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="mfComp" style="width:18px;height:18px;accent-color:var(--acc)"> Build components when cheaper</label>
+          <label>Component ME<input class="inp" id="mfCompMe" type="number" min="0" max="10" style="width:70px"></label>
+        </div>
+      </div>
+      <div class="sub" id="mfMsg" style="margin-top:10px">Pick something to build. Your own blueprint's ME and TE fill in when your library is loaded.</div>
+      <div id="mfOut" hidden>
+        <div class="stats" id="mfStats"></div>
+        <div class="scroll" style="max-height:60vh;margin-top:14px"><table><thead><tr><th>Material</th><th class="num">Base</th><th class="num">Needed</th><th class="num">Buy each</th><th class="num" id="mfBuildH">Build each</th><th class="num">Total</th></tr></thead><tbody id="mfMatT"></tbody></table></div>
+        <div class="note" id="mfNote"></div>
+        <h3 style="font-size:17px;margin:18px 0 6px">Same job at each hub</h3>
+        <div class="scroll"><table><thead><tr><th>Hub</th><th class="num">Materials</th><th class="num">Product, sold now</th><th class="num">Product, listed</th><th class="num">Profit (sell now)</th><th class="num">Profit (listed)</th></tr></thead><tbody id="mfHubT"></tbody></table></div>
+        <div class="note" id="mfHubNote"></div>
+      </div>
+    </div>
+    <div id="indJobs" hidden>
+      <div class="row" id="jbActs"></div>
+      <div class="sub" id="jbMsg"></div>
+      <div class="stats" id="jbStats" hidden></div>
+      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Item</th><th>Activity</th><th class="num">Runs</th><th>Character</th><th>Location</th><th class="num">Ends</th><th class="num">Time left</th></tr></thead><tbody id="jbT"></tbody></table></div>
+      <div class="note">Covers manufacturing, research, copying, invention and reactions for every logged-in character with industry job access. Alerts work while this site is open in a tab, like price alerts.</div>
     </div>
   </section>
 
@@ -361,6 +405,7 @@
 <script src="js/pilot.js"></script>
 <script src="js/industry.js"></script>
 <script src="js/bporoute.js"></script>
+<script src="js/manufacture.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

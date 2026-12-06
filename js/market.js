@@ -156,7 +156,7 @@ async function openType(id){
   view('item');
   $('#iIcon').src=IMG(id);$('#iName').textContent=nameOf(id).startsWith('Type ')?'Loading…':nameOf(id);$('#iMeta').textContent='';
   $('#stats').innerHTML='';$('#sellT').innerHTML=$('#buyT').innerHTML=`<tr><td colspan="4" class="empty">Loading…</td></tr>`;paintHubs();
-  updWatchBtn();drawChart();window.scrollTo({top:0});$('#alertForm').hidden=true;$('#ohOut').innerHTML='';renderAlerts();
+  updWatchBtn();drawChart();if(typeof mfItemLink==='function')mfItemLink(id);window.scrollTo({top:0});$('#alertForm').hidden=true;$('#ohOut').innerHTML='';renderAlerts();
   let info;
   try{info=await typeInfo(id)}catch(e){if(my===tok){err(e.message);$('#iName').textContent='Unknown item'}return}
   if(my!==tok)return;

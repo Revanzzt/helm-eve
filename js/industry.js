@@ -61,7 +61,7 @@ async function indPrices(){
 }
 
 // ---------- rendering ----------
-function indTab(t){IND.tab=t;store.set('indTab',t);document.querySelectorAll('#indModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===t));$('#indLib').hidden=t!=='lib';$('#indMiss').hidden=t!=='miss';$('#indRoute').hidden=t!=='route';renderIndustry()}
+function indTab(t){IND.tab=t;store.set('indTab',t);document.querySelectorAll('#indModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===t));$('#indLib').hidden=t!=='lib';$('#indMiss').hidden=t!=='miss';$('#indRoute').hidden=t!=='route';$('#indCalc').hidden=t!=='calc';$('#indJobs').hidden=t!=='jobs';renderIndustry()}
 function renderIndustry(){
   if(state.view!=='industry')return;
   const all=Object.values(chars()),act=$('#indActs'),c=activeChar();
@@ -76,7 +76,7 @@ function renderIndustry(){
   if(IND.errs.length)st.push(`<span style="color:var(--warn)">${esc(IND.errs.join(' · '))}</span>`);
   $('#indMsg').innerHTML=st.join(' ');
   if(c&&!anyScope&&!IND.rows)$('#indMsg').innerHTML=`Blueprint access is a separate, read-only permission. If EVE refuses it, add <code>${BP_SCOPE}</code> to the app's scopes on developers.eveonline.com first.`;
-  if(IND.tab==='lib')renderLib();else if(IND.tab==='miss')renderMiss();else renderRoute();
+  if(IND.tab==='lib')renderLib();else if(IND.tab==='miss')renderMiss();else if(IND.tab==='route')renderRoute();else if(IND.tab==='calc')renderCalc();else{renderJobs();if(!JB.list&&!JB.busy)loadJobs()}
 }
 
 function libFiltered(){
@@ -87,7 +87,7 @@ function indOpts(sel,vals,label,cur){const el=$(sel);el.innerHTML=`<option value
 const indTally=(rows,k)=>{const m=new Map();rows.forEach(r=>m.set(r[k],(m.get(r[k])||0)+r.qty));return [...m.entries()].sort((a,b)=>b[1]-a[1])};
 function renderLib(){
   const rows=IND.rows;
-  if(!rows){$('#indLibStats').hidden=true;$('#indLibF').hidden=true;$('#indLibT').innerHTML=`<tr><td colspan="7" class="empty">${IND.busy?'Loading blueprints…':activeChar()?'Load your blueprints to see them here.':'Log in to see your blueprints.'}</td></tr>`;return}
+  if(!rows){$('#indLibStats').hidden=true;$('#indLibF').hidden=true;$('#indLibT').innerHTML=`<tr><td colspan="8" class="empty">${IND.busy?'Loading blueprints…':activeChar()?'Load your blueprints to see them here.':'Log in to see your blueprints.'}</td></tr>`;return}
   $('#indLibF').hidden=false;
   indOpts('#indCat',indTally(rows,'cat'),'All categories',IND.f.cat);indOpts('#indLoc',indTally(rows,'ln'),'All locations',IND.f.loc);
   $('#indChL').hidden=IND.loaded.length<2;if(IND.loaded.length>1)indOpts('#indCh',indTally(rows,'ch'),'All characters',IND.f.ch);
@@ -99,13 +99,13 @@ function renderLib(){
   const LIM=2000;let n=0,html='';
   for(const [ln,L,cnt] of [...locs.entries()].map(([k,L])=>[k,L,L.reduce((a,r)=>a+r.qty,0)]).sort((a,b)=>b[2]-a[2])){
     if(n>=LIM)break;
-    html+=`<tr class="grp"><td colspan="7"><b>${esc(ln)}</b> <span class="mute">· ${int(cnt)} blueprint${cnt===1?'':'s'}</span></td></tr>`;
+    html+=`<tr class="grp"><td colspan="8"><b>${esc(ln)}</b> <span class="mute">· ${int(cnt)} blueprint${cnt===1?'':'s'}</span></td></tr>`;
     for(const r of L.sort((a,b)=>a.n.localeCompare(b.n)||a.copy-b.copy||b.me-a.me)){if(n++>=LIM)break;
       html+=`<tr><td><a class="il nm" href="#${r.prod||r.id}" title="${r.prod?'Open the market page for what it makes':''}"><img src="${BPIMG(r.id,r.copy)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a></td>
         <td>${r.copy?'<span class="mute">Copy</span>':r.qty>1?`Original ×${int(r.qty)}`:'Original'}</td><td class="num">${r.me}</td><td class="num">${r.te}</td><td class="num">${r.copy?int(r.runs):'∞'}</td>
-        <td>${esc(r.inside||'Hangar')}</td><td>${esc(r.ch)}</td></tr>`}
+        <td>${esc(r.inside||'Hangar')}</td><td>${esc(r.ch)}</td><td>${r.prod?`<button class="btn sm libBuild" data-i="${IND.rows.indexOf(r)}">Build cost</button>`:''}</td></tr>`}
   }
-  $('#indLibT').innerHTML=html||'<tr><td colspan="7" class="empty">No blueprints match these filters.</td></tr>';
+  $('#indLibT').innerHTML=html||'<tr><td colspan="8" class="empty">No blueprints match these filters.</td></tr>';
   $('#indLibNote').textContent=n>=LIM?`Showing the first ${int(LIM)} — narrow the filters to see the rest.`:'';
 }
 

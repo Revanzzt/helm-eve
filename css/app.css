@@ -216,3 +216,8 @@ tr.sel td{background:#3b2a14}
 .brstop summary{padding:10px 12px;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .brstop summary .brcopy{margin-left:auto}
 .brstop table{margin:0 0 6px}
+#indModes{flex-wrap:wrap}
+.mfdd{position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:360px;overflow:auto;box-shadow:0 10px 30px #0008}
+.mfdd button{display:flex;gap:10px;align-items:center;width:100%;background:none;border:0;color:var(--ink);padding:6px 10px;text-align:left;cursor:pointer;font:inherit}
+.mfdd button:hover,.mfdd button:focus{background:var(--panel2)}
+.mfdd img{width:28px;height:28px}
