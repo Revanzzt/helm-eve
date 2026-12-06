@@ -1481,8 +1481,23 @@ textarea:focus {
   color: var(--acc);
   border-color: var(--acc);
 }
-.wpb.txt{font-size:13px;padding:4px 9px}
-.hlocw{position:relative}.hlocw .hloc{width:100%;padding-right:40px}.hlocw .wpb{position:absolute;top:10px;right:10px;margin:0}
+.wpb.txt {
+  font-size: 13px;
+  padding: 4px 9px;
+}
+.hlocw {
+  position: relative;
+}
+.hlocw .hloc {
+  width: 100%;
+  padding-right: 40px;
+}
+.hlocw .wpb {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  margin: 0;
+}
 </style>
 </head>
 <body>
@@ -3139,7 +3154,7 @@ function renderOrders() {
       .slice(0, 60)
       .map(
         (o, i) =>
-          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], 'this order\'s station as your destination')}`}</td><td class="num mute">${exp(o)}</td></tr>`
+          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], "this order's station as your destination")}`}</td><td class="num mute">${exp(o)}</td></tr>`
       )
       .join('');
   };
@@ -4835,14 +4850,21 @@ async function renderOreRoute(home) {
   row.hidden = !d.length;
   if (!d.length) return;
   OR.route = await orderStops(home.id, d, $('#orRoute').value === 'secure');
-  $('#orWp').textContent = OR.route.length > 1 ? `Send sale route to autopilot (${OR.route.length} stops)` : 'Set destination for this sale';
+  $('#orWp').textContent =
+    OR.route.length > 1 ? `Send sale route to autopilot (${OR.route.length} stops)` : 'Set destination for this sale';
   $('#orWpTxt').textContent =
     (OR.route.length > 1 ? 'Stops, nearest first from ' + home.name + ': ' : 'Sell at ') +
     OR.route.map(s => `${s.name} (${s.ores.join(', ')})`).join(' → ') +
     '. Each ore goes to its best single place; EVE must be running and logged in.';
 }
 $('#orWp').onclick = () => {
-  if (OR.route) sendWaypoints(OR.route.map(s => s.loc), $('#orWp'), 'the sale route', $('#orWpMsg'));
+  if (OR.route)
+    sendWaypoints(
+      OR.route.map(s => s.loc),
+      $('#orWp'),
+      'the sale route',
+      $('#orWpMsg')
+    );
 };
 function renderOre() {
   const R_ = OR.res;
@@ -6164,7 +6186,7 @@ async function renderPilotViewNow() {
     ? rows
         .map(
           ({ o, comp, status, beat }) =>
-            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${beat == null ? '—' : isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], 'this order\'s station as your destination')}</td><td class="num mute">${exp(o)}</td></tr>`
+            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${beat == null ? '—' : isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], "this order's station as your destination")}</td><td class="num mute">${exp(o)}</td></tr>`
         )
         .join('')
     : `<tr><td colspan="9" class="empty">${d.orders ? 'No active market orders.' : 'Orders not available.'}</td></tr>`;
@@ -6674,7 +6696,12 @@ document.addEventListener('click', e => {
   e.preventDefault();
   e.stopPropagation();
   const ids = b.dataset.wp.split(',').map(Number).filter(Boolean);
-  sendWaypoints(ids, b, ids.length > 1 ? 'a route' : 'a destination', b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null);
+  sendWaypoints(
+    ids,
+    b,
+    ids.length > 1 ? 'a route' : 'a destination',
+    b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null
+  );
 });
 // Order stops (each {loc, sys}) nearest-first from a start system, using the star map; unknown systems go last.
 async function orderStops(startSys, stops, secure) {
@@ -8632,7 +8659,7 @@ function renderColonies() {
         .slice(0, 4)
         .map(([i, a]) => `${int(a)} ${esc(PCOL.tn(i))}`)
         .join(', ');
-      return `<tr><td><b>${esc(p.name)}</b>${wpBtn([p.solar_system_id], `${(BR.map && BR.map.sys[p.solar_system_id] ? BR.map.sys[p.solar_system_id][0] : 'this planet\'s system')} as your destination (EVE can't target a planet itself)`)}<div class="mute" style="font-size:13px">${esc(p.planet_type[0].toUpperCase() + p.planet_type.slice(1))} · level ${p.upgrade_level} · ${p.num_pins} structures</div></td><td>${esc(p.ch)}</td><td style="font-size:14px">${ex}</td><td style="font-size:14px">${fa}</td><td class="num" title="${esc(it)}">${p.store ? short(p.store) : '—'}</td><td class="num mute">${ago(Date.parse(p.last_update))}</td></tr>`;
+      return `<tr><td><b>${esc(p.name)}</b>${wpBtn([p.solar_system_id], `${BR.map && BR.map.sys[p.solar_system_id] ? BR.map.sys[p.solar_system_id][0] : "this planet's system"} as your destination (EVE can't target a planet itself)`)}<div class="mute" style="font-size:13px">${esc(p.planet_type[0].toUpperCase() + p.planet_type.slice(1))} · level ${p.upgrade_level} · ${p.num_pins} structures</div></td><td>${esc(p.ch)}</td><td style="font-size:14px">${ex}</td><td style="font-size:14px">${fa}</td><td class="num" title="${esc(it)}">${p.store ? short(p.store) : '—'}</td><td class="num mute">${ago(Date.parse(p.last_update))}</td></tr>`;
     }).join('') || '<tr><td colspan="6" class="empty">No colonies found.</td></tr>';
 }
 document.addEventListener('click', e => {
