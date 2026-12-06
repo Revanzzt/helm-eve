@@ -184,3 +184,19 @@ def test_autopilot_asks_for_permission_first(page, base_url, esi):
     page.click("#hubT tr:first-child .wpb")
     page.wait_for_timeout(1500)
     assert esi.sso_urls and "esi-ui.write_waypoint.v1" in esi.sso_urls[-1].replace("%2E", ".")
+
+
+def test_colonies_show_planet_names(page, base_url, esi):
+    now = time.time()
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    esi.extra["/characters/90001/planets/40009077/"] = {"pins": [{"pin_id": 1, "type_id": 3060, "expiry_time": iso(now + 7200),
+        "extractor_details": {"product_type_id": 2267, "cycle_time": 1800, "qty_per_cycle": 6000, "heads": [{}] * 8}}]}
+    esi.extra["/characters/90001/planets/"] = [{"planet_id": 40009077, "solar_system_id": 30000142, "planet_type": "barren",
+        "upgrade_level": 4, "num_pins": 9, "last_update": iso(now - 3600), "owner_id": 90001}]
+    login(page, base_url, ["esi-planets.manage_planets.v1"])
+    page.goto(base_url + "#pi")
+    page.reload()
+    page.click("#piModes button[data-m=col]")
+    page.wait_for_timeout(3000)
+    rows = page.inner_text("#pcT")
+    assert "Jita I" in rows and "Planet 40009077" not in rows

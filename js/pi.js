@@ -210,8 +210,16 @@ async function loadColonies(quiet) {
       PCOL.errs.push(`${c.name}: ${e.message}`);
     }
   });
+  // Planet names ("Jita IV") come from /universe/planets/{id}/ — the general /universe/names/ lookup doesn't cover
+  // planets. They never change, so they're cached for a week.
+  await pool([...new Set(list.map(p => p.planet_id))].filter(id => !locNames.get(id)), 4, async id => {
+    try {
+      const r = await esi(`/universe/planets/${id}/`, { ttl: 7 * 864e5 });
+      if (r.data && r.data.name) locNames.set(id, r.data.name);
+    } catch (e) {}
+  });
   try {
-    await resolveLocs(list.map(p => p.planet_id));
+    await brMap();
   } catch (e) {}
   const h = hub(),
     f = fees(),
@@ -224,7 +232,8 @@ async function loadColonies(quiet) {
   });
   const tn = S ? S.name : nameOf;
   for (const p of list) {
-    p.name = locNames.get(p.planet_id) || 'Planet ' + p.planet_id;
+    const sys = BR.map && BR.map.sys[p.solar_system_id];
+    p.name = locNames.get(p.planet_id) || (sys ? `Planet in ${sys[0]}` : 'Planet ' + p.planet_id);
     p.ext = p.pins
       .filter(x => x.extractor_details)
       .map(x => ({

@@ -96,6 +96,9 @@ class MockEsi:
             if len(ids) > 1000 or any(i == 1 for i in ids):  # ESI: max 1,000; any unknown ID fails the whole call
                 return route.fulfill(status=404, body=json.dumps({"error": "Ensure all IDs are valid"}), headers=hdr)
             body = [{"id": i, "name": f"Station {i}", "category": "station"} for i in ids]
+        elif "/universe/planets/" in url:
+            pid = int(url.split("/universe/planets/")[1].split("/")[0])
+            body = {"planet_id": pid, "name": {40009077: "Jita I", 40009078: "Jita II"}.get(pid, f"Planet {pid}"), "system_id": 30000142, "type_id": 11}
         elif "/industry/systems/" in url:
             body = [{"solar_system_id": 30000142, "cost_indices": [{"activity": "manufacturing", "cost_index": 0.05}]}]
         elif "/markets/prices/" in url:
