@@ -54,7 +54,7 @@ select{cursor:pointer}
 </style>
 <header class="top">
   <button class="brand" id="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#5fb4e0" stroke-width="2"><circle cx="16" cy="16" r="13"/><path d="M6 21l6-7 5 4 9-10" stroke="#e8795f"/><path d="M3 16h26M16 3v26" stroke-opacity=".25"/></svg>Heathen Eve Market Tracker</button>
-  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a></nav>
+  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a></nav>
   <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
@@ -113,7 +113,7 @@ a.il{color:var(--ink);text-decoration:none}a.il:hover{color:var(--acc)}
   <section class="hero card" id="v-home">
     <h1>Live prices from every major trade hub</h1>
     <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
-    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a></div></div>
+    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a></div></div>
     <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
     <p class="note" id="idxHero" hidden></p>
     <div id="recentWrap" hidden><h3>Recently viewed</h3><div class="chips" id="recent"></div></div>
@@ -252,6 +252,34 @@ th[aria-sort]::after{content:' ▾'}th[aria-sort=ascending]::after{content:' ▴
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg"></span></div>
     <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy">Buy order</th><th class="num" data-k="sell">Sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
     <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
+  </section>
+
+<style>
+.oc{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+.och{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.och .nm{font:700 22px Rajdhani,Inter,sans-serif}
+.och .nm img{width:32px;height:32px}
+.oc .arb{line-height:1.6}
+.oc td.w{font-weight:600;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#1e2a38;color:var(--mute)}
+.pill.c{background:rgba(95,180,224,.15);color:#9fd3ef}
+</style>
+  <section id="v-ore" class="card tool" hidden>
+    <h1>Ore seller</h1>
+    <p>Plan where to sell a large amount of ore, or anything bulky. It works down every buy order at the five hubs and the buy orders whose range reaches your home system, compares raw with compressed ore, counts jumps and hauler trips, and finds the best split across places. Compression is 1:1 in units, so raw and compressed prices compare directly.</p>
+    <textarea id="orIn" spellcheck="false" placeholder="Paste your ore hold, or one ore per line:&#10;Veldspar	1,250,000&#10;Scordite 480000&#10;Compressed Pyroxeres x 90000"></textarea>
+    <div class="row">
+      <label>Home system<input class="inp" id="orSys" placeholder="e.g. Hek" style="width:180px" autocomplete="off"></label>
+      <label>Hauler cargo (m³)<input class="inp" id="orCargo" type="number" min="1" step="1000" style="width:150px"></label>
+      <label>Hauling route<select id="orRoute"><option value="shortest">Shortest</option><option value="secure">Safer (high-sec)</option></select></label>
+      <label>Forms<select id="orComp"><option value="1">Compare raw and compressed</option><option value="0">Only what I pasted</option></select></label>
+      <label>&nbsp;<button class="btn pri" id="orGo">Plan sale</button></label>
+    </div>
+    <div class="row" id="orProgRow" hidden><div class="prog" id="orProg"><i></i></div><span class="mute" id="orMsg"></span></div>
+    <div class="bad" id="orBad" hidden></div>
+    <div class="stats" id="orSum" hidden></div>
+    <div id="orOut"></div>
+    <div class="note">Instant sales go into buy orders, highest first, after your sales tax. “Near you” means buy orders whose range covers your home system, so you sell where you are with no hauling. Jumps flown count every round trip a hauler of your cargo size needs. Buy-order minimum quantities are not checked. Selling compressed ore assumes you can compress it first.</div>
   </section>
 </main>
 
@@ -490,7 +518,7 @@ const netMargin=(buy,sell)=>{if(!buy||!sell)return {net:null,p:null};const f=fee
 function showFees(){$('#fAbr').value=FS.abr;$('#fAcc').value=FS.acc;$('#fBr').value=FS.br;$('#fFs').value=FS.fs;$('#fCs').value=FS.cs;$('#fOv').value=FS.ov;const f=fees();$('#fSt').textContent=(f.st*100).toFixed(2)+'%';$('#fBf').textContent=(f.bf*100).toFixed(2)+'%'}
 function onFees(){FS={acc:+$('#fAcc').value,br:+$('#fBr').value,abr:+$('#fAbr').value,fs:Math.max(-10,Math.min(10,+$('#fFs').value||0)),cs:Math.max(-10,Math.min(10,+$('#fCs').value||0)),ov:$('#fOv').value.trim()};store.set('fees',FS);
   const f=fees();$('#fSt').textContent=(f.st*100).toFixed(2)+'%';$('#fBf').textContent=(f.bf*100).toFixed(2)+'%';
-  if(state.orders)renderOrders();paintHubs();renderScan();renderHelper();if(AP.rows)renderAp()}
+  if(state.orders)renderOrders();paintHubs();renderScan();renderHelper();renderOre();if(AP.rows)renderAp()}
 ['fAcc','fBr','fAbr','fFs','fCs','fOv'].forEach(id=>$('#'+id).addEventListener('input',onFees));
 
 // ---------- state ----------
@@ -501,10 +529,10 @@ const inScope=(o,h)=>state.scope==='region'||o.location_id===h.s;
 const best=(orders,h,stationOnly)=>{const f=orders.filter(o=>stationOnly?o.location_id===h.s:inScope(o,h));const s=f.filter(o=>!o.is_buy_order).sort((a,b)=>a.price-b.price),b=f.filter(o=>o.is_buy_order).sort((a,b)=>b.price-a.price);
   return {sell:s.length?s[0].price:null,buy:b.length?b[0].price:null,sv:s.reduce((a,o)=>a+o.volume_remain,0),bv:b.reduce((a,o)=>a+o.volume_remain,0),s,b}};
 function err(m){const e=$('#err');e.hidden=!m;e.textContent=m||''}
-function view(v){state.view=v;['home','item','appraise','scan'].forEach(x=>$('#v-'+x).hidden=x!==v);
+function view(v){state.view=v;['home','item','appraise','scan','ore'].forEach(x=>$('#v-'+x).hidden=x!==v);
   document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===(v==='home'||v==='item'?'market':v)));
   document.querySelectorAll('.tabs a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
-  if(v!=='item')document.title={home:'Heathen Eve Market Tracker',appraise:'Appraisal · Heathen Eve Market Tracker',scan:'Scanner · Heathen Eve Market Tracker'}[v];
+  if(v!=='item')document.title={home:'Heathen Eve Market Tracker',appraise:'Appraisal · Heathen Eve Market Tracker',scan:'Scanner · Heathen Eve Market Tracker',ore:'Ore seller · Heathen Eve Market Tracker'}[v];
   if(v==='item')requestAnimationFrame(drawChart)}
 
 // ---------- controls ----------
@@ -840,6 +868,118 @@ function renderScan(){
     :`<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;
 }
 
+// ---------- ore seller ----------
+const homeCache=new Map();
+async function resolveSystem(name){
+  const k=name.trim().toLowerCase();if(homeCache.has(k))return homeCache.get(k);
+  const r=await esi('/universe/ids/',{method:'POST',body:[name.trim()],ttl:864e5});const sy=r.data?.systems?.[0];if(!sy)return null;
+  const si=await esi(`/universe/systems/${sy.id}/`,{ttl:864e5});const c=await esi(`/universe/constellations/${si.data.constellation_id}/`,{ttl:864e5});
+  const out={id:sy.id,name:sy.name,region:c.data.region_id,sec:si.data.security_status};homeCache.set(k,out);return out;
+}
+async function routeLen(a,b,flag){if(a===b)return 0;const r=await esi(`/route/${a}/${b}/?flag=${flag}`,{ttl:864e5});return Array.isArray(r.data)?r.data.length-1:null}
+function walkBuys(orders,Q,st){let left=Q,gross=0,low=null;for(const o of orders){if(left<=0)break;const n=Math.min(left,o.volume_remain);gross+=n*o.price;left-=n;low=o.price}const units=Q-left;return {units,gross,net:gross*(1-st),avg:units?gross/units:null,low}}
+async function nearBuys(home,orders){
+  const out=[],need=[];
+  for(const o of orders){if(!o.is_buy_order)continue;
+    if(o.range==='region'||o.system_id===home.id){out.push(o);continue}
+    if(+o.range>0)need.push(o)}
+  need.sort((a,b)=>b.price-a.price);
+  const sys=[...new Set(need.map(o=>o.system_id))].slice(0,30),J=new Map();
+  await pool(sys,4,async x=>{try{J.set(x,await routeLen(home.id,x,'shortest'))}catch(e){}});
+  need.forEach(o=>{const j=J.get(o.system_id);if(j!=null&&j<=+o.range)out.push(o)});
+  return out.sort((a,b)=>b.price-a.price);
+}
+$('#orIn').value=store.get('orIn','');$('#orSys').value=store.get('orSys','');$('#orCargo').value=store.get('orCargo',60000);$('#orRoute').value=store.get('routeF','shortest');$('#orComp').value=store.get('orComp','1');
+$('#orIn').addEventListener('input',()=>store.set('orIn',$('#orIn').value));
+$('#orSys').addEventListener('input',()=>store.set('orSys',$('#orSys').value));
+$('#orCargo').addEventListener('input',()=>store.set('orCargo',+$('#orCargo').value||0));
+$('#orRoute').addEventListener('change',()=>{store.set('routeF',$('#orRoute').value);$('#routeF').value=$('#orRoute').value});
+$('#orComp').addEventListener('change',()=>store.set('orComp',$('#orComp').value));
+const OR={res:null};
+$('#orGo').onclick=async()=>{
+  const list=parseList($('#orIn').value);if(!list.length){$('#orBad').hidden=false;$('#orBad').textContent='Paste some ore first.';return}
+  const btn=$('#orGo'),bar=$('#orProg').firstElementChild,msg=$('#orMsg'),bad=[];btn.disabled=true;$('#orProgRow').hidden=false;bar.style.width='3%';$('#orBad').hidden=true;err('');
+  const f=fees(),cargo=+$('#orCargo').value||0,flag=$('#orRoute').value,compare=$('#orComp').value==='1';
+  try{
+    let home=null;const sn=$('#orSys').value.trim();
+    if(sn){msg.textContent='Finding your home system…';home=await resolveSystem(sn);if(!home)bad.push(`Home system “${sn}” not found — skipped nearby orders and jumps.`)}
+    // merge raw/compressed of the same ore
+    const ores=new Map();
+    for(const x of list){const base=x.name.replace(/^compressed\s+/i,'').trim(),k=base.toLowerCase();if(!ores.has(k))ores.set(k,{base,qty:0,comp:false,raw:false});const o=ores.get(k);o.qty+=x.qty;if(/^compressed\s/i.test(x.name))o.comp=true;else o.raw=true}
+    const names=[];ores.forEach(o=>{if(compare||o.raw)names.push(o.base);if(compare||o.comp)names.push('Compressed '+o.base)});
+    msg.textContent='Matching names…';
+    const ids=await resolveNames(names);
+    const HJ={};if(home)await Promise.all(HUBS.map(async h=>{try{HJ[h.k]=await routeLen(home.id,h.sys,flag)}catch(e){HJ[h.k]=null}}));
+    const nearRegionHub=home?HUBS.find(h=>h.r===home.region):null;
+    const out=[];let done=0;const arr=[...ores.values()];
+    for(const o of arr){
+      msg.textContent=`Pricing ${o.base} (${done+1} of ${arr.length})…`;
+      const forms=[];
+      const rawT=ids.get(o.base.toLowerCase()),compT=ids.get(('Compressed '+o.base).toLowerCase());
+      if(rawT&&(compare||o.raw))forms.push({f:'Raw',t:rawT});if(compT&&(compare||o.comp))forms.push({f:'Compressed',t:compT});
+      if(!forms.length){bad.push(`Not recognised: ${o.base}`);done++;continue}
+      const opts=[],splits=[],lists=[];
+      for(const fm of forms){
+        const id=fm.t.id,vol=await volOf(id).catch(()=>0);fm.vol=vol;
+        const per={};
+        await pool(HUBS,5,async h=>{try{const [ord,hist]=await Promise.all([getOrders(h.r,id),getHistory(h.r,id)]);per[h.k]={ord,hist}}catch(e){per[h.k]=null}});
+        let near=[];if(home){try{const ord=nearRegionHub&&per[nearRegionHub.k]?per[nearRegionHub.k].ord:await getOrders(home.region,id);near=await nearBuys(home,ord)}catch(e){}}
+        const pool_=new Map();
+        for(const h of HUBS){const p=per[h.k];if(!p)continue;
+          const buys=p.ord.filter(x=>x.is_buy_order&&x.location_id===h.s).sort((a,b)=>b.price-a.price);
+          buys.forEach(x=>{if(!pool_.has(x.order_id))pool_.set(x.order_id,{o:x,w:h.n,h})});
+          const w=walkBuys(buys,o.qty,f.st),trips=cargo>0?Math.ceil(w.units*vol/cargo):null,j=HJ[h.k];
+          const flown=j!=null&&trips?j*(2*trips-1):j===0?0:null;
+          opts.push({w:h.n,h,form:fm.f,id,vol,...w,j,trips,flown});
+          const sells=p.ord.filter(x=>!x.is_buy_order&&x.location_id===h.s).sort((a,b)=>a.price-b.price);
+          const l30=p.hist.slice(-30),dv=l30.length?l30.reduce((a,q)=>a+q.volume,0)/30:0;
+          if(sells.length){const lp=under(sells[0].price);lists.push({w:h.n,form:fm.f,price:lp,net:lp*o.qty*(1-f.bf-f.st),days:dv>0?o.qty/dv:null,j})}
+        }
+        if(near.length){near.forEach(x=>pool_.set(x.order_id,{o:x,w:'Near you',h:null}));
+          const w=walkBuys(near,o.qty,f.st);opts.push({w:'Near you',h:null,form:fm.f,id,vol,...w,j:0,trips:0,flown:0})}
+        // best split across all places
+        const all=[...pool_.values()].sort((a,b)=>b.o.price-a.o.price);let left=o.qty;const grp=new Map();
+        for(const x of all){if(left<=0)break;const n=Math.min(left,x.o.volume_remain);left-=n;const g=grp.get(x.w)||{w:x.w,h:x.h,units:0,gross:0};g.units+=n;g.gross+=n*x.o.price;grp.set(x.w,g)}
+        const parts=[...grp.values()].sort((a,b)=>b.gross-a.gross);
+        splits.push({form:fm.f,parts,units:o.qty-left,net:parts.reduce((a,g)=>a+g.gross,0)*(1-f.st)});
+      }
+      out.push({o,forms,opts,splits,lists});done++;bar.style.width=(3+97*done/arr.length)+'%';
+    }
+    OR.res={out,home,cargo,flag};renderOre();
+    msg.textContent=`Planned ${out.length} ore type${out.length===1?'':'s'}${home?` from ${home.name}`:''}.`;
+  }catch(e){err(e.message);msg.textContent=''}
+  if(bad.length){$('#orBad').hidden=false;$('#orBad').textContent=bad.join(' · ')}
+  btn.disabled=false;setTimeout(()=>{$('#orProgRow').hidden=!$('#orMsg').textContent},0);
+};
+function renderOre(){
+  const R_=OR.res;if(!R_)return;const {out,home}=R_;
+  const fmtJ=x=>x.w==='Near you'?'none':x.j===0?'none — in your system':x.j==null?'—':`${x.trips} trip${x.trips===1?'':'s'} · ${int(x.flown)} jumps`;
+  let tBest=0,tSplit=0,tNear=0,vRaw=0,vComp=0;
+  $('#orOut').innerHTML=out.map(({o,forms,opts,splits,lists})=>{
+    const byNet=opts.slice().sort((a,b)=>b.net-a.net),b1=byNet[0],nearB=byNet.filter(x=>x.w==='Near you')[0];
+    const sp=splits.slice().sort((a,b)=>b.net-a.net)[0];
+    const perJ=opts.filter(x=>x.flown>0&&x.units>0).sort((a,b)=>b.net/b.flown-a.net/a.flown)[0];
+    const lst=lists.slice().sort((a,b)=>b.net-a.net)[0];
+    tBest+=b1?b1.net:0;tSplit+=Math.max(sp?sp.net:0,b1?b1.net:0);tNear+=nearB?nearB.net:0;
+    forms.forEach(fm=>{if(fm.f==='Raw')vRaw+=o.qty*fm.vol;else vComp+=o.qty*fm.vol});
+    const head=forms.map(fm=>`<span class="pill ${fm.f==='Compressed'?'c':''}">${fm.f}: ${int(o.qty*fm.vol)} m³</span>`).join(' ');
+    const lines=[];
+    if(b1)lines.push(`<b class="up">Most ISK in one place:</b> ${esc(b1.w)}, ${b1.form.toLowerCase()} — <b>${short(b1.net)} ISK</b> after tax${b1.units<o.qty?` <span class="dn">(only ${int(b1.units)} of ${int(o.qty)} units fill)</span>`:''}, average ${isk(b1.avg)}${b1.w!=='Near you'&&b1.j!=null?`, ${fmtJ(b1)}`:''}.`);
+    if(nearB&&nearB!==b1)lines.push(`<b>No hauling:</b> sell near ${esc(home.name)}, ${nearB.form.toLowerCase()} — ${short(nearB.net)} ISK${nearB.units<o.qty?` (${int(nearB.units)} units fill)`:''}, ${short(b1.net-nearB.net)} less than the best.`);
+    if(sp&&b1&&sp.parts.length>1&&sp.net>b1.net*1.005)lines.push(`<b>Best split (${sp.form.toLowerCase()}):</b> ${sp.parts.map(g=>`${esc(g.w)} ${Math.round(g.units/o.qty*100)}%`).join(' · ')} → ${short(sp.net)} ISK, <span class="up">+${short(sp.net-b1.net)}</span> over one place.`);
+    if(perJ&&perJ!==b1)lines.push(`<b>Best per jump flown:</b> ${esc(perJ.w)}, ${perJ.form.toLowerCase()} — ${short(perJ.net/perJ.flown)} ISK per jump.`);
+    if(lst&&b1)lines.push(`<b>Or list a sell order</b> in ${esc(lst.w)} (${lst.form.toLowerCase()}) at ${isk(lst.price)} → ${short(lst.net)} ISK after fees, ${lst.net>b1.net?`<span class="up">+${short(lst.net-b1.net)}</span>`:`<span class="dn">${short(lst.net-b1.net)}</span>`} vs selling now${lst.days!=null?`, but at least ${lst.days<1?'under a day':Math.ceil(lst.days)+' days'} to sell even if you took all of the region's trade`:''}.`);
+    const rows=byNet.map((x,i)=>`<tr class="${i===0?'best':''}"><td class="w">${esc(x.w)}</td><td><span class="pill ${x.form==='Compressed'?'c':''}">${x.form}</span></td><td class="num">${x.units>=o.qty?'All':int(x.units)}</td><td class="num">${isk(x.avg)}</td><td class="num mute">${isk(x.low)}</td><td class="num up"><b>${short(x.net)}</b></td><td class="num mute">${fmtJ(x)}</td><td class="num">${x.flown>0?short(x.net/x.flown):x.w==='Near you'?'—':'—'}</td></tr>`).join('');
+    return `<div class="oc"><div class="och"><a class="il nm" href="#${forms[0].t.id}"><img src="${IMG(forms[0].t.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(o.base)}</span></a><span class="mute">× ${int(o.qty)}</span>${head}</div>
+      <div class="arb">${lines.join('<br>')||'No buy orders found for this ore.'}</div>
+      <div class="scroll" style="max-height:none"><table><thead><tr><th>Where</th><th>Form</th><th class="num">Units fill</th><th class="num">Avg price</th><th class="num">Lowest order hit</th><th class="num">Net after tax</th><th class="num">Hauling</th><th class="num">Per jump flown</th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="empty">No buy orders</td></tr>'}</tbody></table></div></div>`;
+  }).join('');
+  const st=$('#orSum');st.hidden=!out.length;
+  st.innerHTML=[['pos','Best single place, total',tBest,'one destination per ore'],['pos','With best splits',tSplit,'spreading across places'],['',home?'Near '+home.name+', no hauling':'Near you',home?tNear:null,home?'buy orders that reach you':'add a home system']]
+    .map(([c,l,v,s])=>`<div class="stat ${c}"><span>${esc(l)}</span><b title="${isk(v)} ISK">${v==null?'—':short(v)+' ISK'}</b><i class="mute">${esc(s)}</i></div>`).join('')+
+    `<div class="stat"><span>Volume to haul</span><b>${vComp?int(vComp)+' m³':int(vRaw)+' m³'}</b><i class="mute">${vComp&&vRaw?`compressed · raw would be ${int(vRaw)} m³`:vComp?'compressed':'raw'}</i></div>`;
+}
+
 // ---------- order helper ----------
 const tick=p=>Math.max(0.01,10**(Math.floor(Math.log10(Math.max(p,0.01)))-3));
 const r2=v=>Math.round(v*100)/100;
@@ -973,6 +1113,7 @@ function route(){
   if(id){if(id!==state.type)openType(id);else view('item')}
   else if(h==='appraise'){view('appraise');apHubNote()}
   else if(h==='scan')view('scan');
+  else if(h==='ore')view('ore');
   else if(h==='market'&&state.type)view('item');
   else{view('home');renderLanding()}
 }
