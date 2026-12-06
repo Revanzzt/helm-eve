@@ -1,4 +1,4 @@
-// Heathen Eve Market Tracker — Pilot: EVE login (SSO with PKCE), My pilot tab, outbid alerts, extra markets (structures and NPC stations) and ore in hangars.
+// HELM (Heathen EVE Logistics & Markets) — Pilot: EVE login (SSO with PKCE), My pilot tab, outbid alerts, extra markets (structures and NPC stations) and ore in hangars.
 // Files load in order: core, market, tools, pilot, app. They share one global scope.
 
 // ---------- EVE login (SSO with PKCE; no server) ----------

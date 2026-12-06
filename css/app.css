@@ -1,16 +1,21 @@
-/* Heathen Eve Market Tracker — styles. Sections follow the page from top to bottom. */
+/* HELM — Heathen EVE Logistics & Markets — styles. Sections follow the page from top to bottom.
+   VOICE: a ship's helm for your EVE economy — exact, numbers first, quietly confident.
+   IDEA: the HELM banner made into an instrument panel: deep-space navy, gold knot emblem, HUD corner brackets.
+   COLOUR+TYPE: navy-black ground with a faint blue nebula, gold accent from the emblem, brushed-silver headings like
+   the HELM lettering; Michroma for the wordmark, Rajdhani titles, Inter figures.
+   LAYOUT: search + tabs on top, the active tool in the main column, watchlist, alerts, fees and data on the right. */
 /* VOICE: Heathen's Inc trading terminal — exact, numbers first, with corp swagger.
    IDEA: the corp banner made into an instrument panel: red nebula behind smoked-glass panels.
    PICTURE: the price chart in gold, the emblem's colour, over the nebula.
    COLOUR+TYPE: nebula black-red ground, emblem gold accent, metallic silver headings like the logo lettering; Rajdhani titles, Inter figures.
    LAYOUT: search + tabs on top, the active tool in the main column, watchlist, alerts, fees and data on the right. */
 :root {
-  --bg: #0b0708;
-  --panel: #150d0f;
-  --panel2: #1d1315;
-  --line: #3a2327;
-  --ink: #efe6de;
-  --mute: #a8958c;
+  --bg: #070b11;
+  --panel: #0d141d;
+  --panel2: #121b27;
+  --line: #223043;
+  --ink: #e9eef4;
+  --mute: #93a7bb;
   --acc: #e2b04a;
   --sell: #e8795f;
   --buy: #5cc493;
@@ -33,9 +38,9 @@ body {
 }
 body {
   background:
-    radial-gradient(1100px 620px at 12% -8%, rgba(160, 22, 32, 0.38), transparent 62%),
-    radial-gradient(900px 560px at 100% 4%, rgba(125, 14, 38, 0.3), transparent 60%),
-    radial-gradient(900px 700px at 50% 112%, rgba(100, 10, 18, 0.32), transparent 62%), var(--bg);
+    radial-gradient(1100px 620px at 12% -8%, rgba(38, 86, 150, 0.30), transparent 62%),
+    radial-gradient(900px 560px at 100% 4%, rgba(22, 58, 110, 0.30), transparent 60%),
+    radial-gradient(900px 700px at 50% 112%, rgba(16, 40, 80, 0.34), transparent 62%), var(--bg);
   background-attachment: fixed;
 }
 body::before {
@@ -47,22 +52,22 @@ body::before {
   opacity: 0.5;
   background:
     radial-gradient(1px 1px at 23px 41px, #fff, transparent),
-    radial-gradient(1px 1px at 141px 97px, #ffd9d0, transparent),
+    radial-gradient(1px 1px at 141px 97px, #d6e6ff, transparent),
     radial-gradient(1.5px 1.5px at 211px 171px, #fff, transparent),
-    radial-gradient(1px 1px at 77px 203px, #ffb8a8, transparent),
+    radial-gradient(1px 1px at 77px 203px, #a8c8ff, transparent),
     radial-gradient(1px 1px at 189px 13px, #fff, transparent);
   background-size: 240px 240px;
 }
 h1,
 h2,
-.brand span {
+.brand .wm b {
   background: linear-gradient(180deg, #ffffff 0%, #d6d9de 42%, #80858e 56%, #eef0f3 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 h1 {
-  filter: drop-shadow(0 1px 0 rgba(150, 26, 20, 0.95)) drop-shadow(0 0 10px rgba(200, 40, 30, 0.22));
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 10px rgba(120, 170, 230, 0.16));
 }
 h2 .btn,
 h2 small {
@@ -119,7 +124,7 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(11, 7, 8, 0.88);
+  background: rgba(7, 11, 17, 0.88);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 0 rgba(226, 176, 74, 0.18);
@@ -148,23 +153,42 @@ textarea {
   padding: 0;
 }
 .brand .emb {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  filter: drop-shadow(0 0 6px rgba(230, 180, 80, 0.35));
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 0 8px rgba(230, 180, 80, 0.35));
 }
-.brand .logo {
-  height: 34px;
-  width: auto;
-  border-radius: 5px;
-  box-shadow: 0 0 0 1px rgba(232, 121, 95, 0.25);
+.brand .wm {
+  display: grid;
+  line-height: 1;
+  text-align: left;
+}
+.brand .wm b {
+  font-family: Michroma, Rajdhani, system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 0.14em;
+}
+.brand .wm i {
+  font-style: normal;
+  font-family: Rajdhani, Inter, sans-serif;
+  font-weight: 600;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-top: 5px;
+}
+@media (max-width: 1100px) {
+  .brand .wm i {
+    display: none;
+  }
 }
 .banner {
   display: block;
   width: calc(100% + 36px);
   max-width: none;
   height: auto;
-  aspect-ratio: 1600/450;
+  aspect-ratio: 1600/533;
   object-fit: cover;
   margin: -18px -18px 0;
   border-radius: 12px 12px 0 0;
@@ -253,7 +277,7 @@ textarea {
   width: 28px;
   height: 28px;
   border-radius: 4px;
-  background: #0e0809;
+  background: #09101a;
 }
 .dd small {
   margin-left: auto;
@@ -308,7 +332,7 @@ select {
   }
 }
 .card {
-  background: linear-gradient(180deg, rgba(32, 19, 22, 0.9), rgba(19, 11, 13, 0.92));
+  background: linear-gradient(180deg, rgba(13, 20, 29, 0.9), rgba(9, 14, 21, 0.92));
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 18px;
@@ -363,7 +387,7 @@ select {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #0e0809;
+  background: #09101a;
 }
 .chip.t {
   padding: 5px 14px;
@@ -435,7 +459,7 @@ th.num {
 }
 td {
   padding: 6px 8px;
-  border-bottom: 1px solid #26181b;
+  border-bottom: 1px solid #172230;
 }
 .empty {
   padding: 22px 8px;
@@ -499,7 +523,7 @@ td {
   height: 24px;
   border-radius: 4px;
   flex: none;
-  background: #0e0809;
+  background: #09101a;
 }
 .nm span {
   overflow: hidden;
@@ -523,7 +547,7 @@ a.il:hover {
   width: 64px;
   height: 64px;
   border-radius: 8px;
-  background: #0e0809;
+  background: #09101a;
   border: 1px solid var(--line);
 }
 .ihead h1 {
@@ -682,7 +706,7 @@ a.il:hover {
   color: var(--mute);
 }
 tr.best td {
-  background: #26181b;
+  background: #172230;
 }
 td.loc {
   max-width: 260px;
@@ -1045,7 +1069,7 @@ aside {
   gap: 10px;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid #26181b;
+  border-bottom: 1px solid #172230;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -1157,7 +1181,7 @@ aside {
   border-radius: 8px;
   border: 1px solid var(--line);
   flex: none;
-  background: #0e0809;
+  background: #09101a;
 }
 .who b {
   display: block;
@@ -1185,33 +1209,50 @@ aside {
 
 .foot {
   border-top: 1px solid var(--line);
-  padding: 22px max(3vw, 14px) 30px;
-  display: flex;
-  gap: 16px;
-  align-items: center;
-  flex-wrap: wrap;
-  max-width: 1500px;
-  margin: 0 auto;
+  background: linear-gradient(180deg, rgba(13, 20, 29, 0.6), rgba(7, 11, 17, 0.95));
+  padding: 30px max(3vw, 14px) 34px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
   color: var(--mute);
   font-size: 13px;
 }
-.foot img {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+.foot-emb {
+  width: 48px;
+  height: 48px;
   filter: drop-shadow(0 0 10px rgba(230, 180, 80, 0.3));
 }
-.foot b {
-  display: block;
-  color: var(--ink);
-  font:
-    700 18px Rajdhani,
-    Inter,
-    sans-serif;
-  letter-spacing: 0.02em;
+.foot-name,
+.foot-pillars {
+  font: 600 15px Rajdhani, Inter, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #a9c6e0;
 }
-.foot div {
-  flex: 1 1 260px;
+.foot-tag {
+  color: var(--ink);
+  font-size: 15px;
+}
+.foot hr {
+  width: min(560px, 90%);
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 10px 0 6px;
+}
+.foot-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.foot-by img {
+  border-radius: 50%;
+}
+.foot-legal {
+  max-width: 70ch;
+  font-size: 12px;
+  opacity: 0.75;
+  margin-top: 6px;
 }
 #hub {
   max-width: 260px;
@@ -1452,4 +1493,41 @@ textarea:focus {
   top: 10px;
   right: 10px;
   margin: 0;
+}
+
+/* HELM: pillars line under the banner, HUD corner brackets on cards */
+.pillars {
+  font: 600 14px Rajdhani, Inter, sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #a9c6e0;
+  text-align: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, transparent, rgba(226, 176, 74, 0.55), transparent) bottom / 60% 1px no-repeat;
+}
+.card {
+  position: relative;
+}
+.card::before,
+.card::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: rgba(226, 176, 74, 0.55);
+  border-style: solid;
+}
+.card::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 12px;
+}
+.card::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 12px;
 }

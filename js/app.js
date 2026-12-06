@@ -1,4 +1,4 @@
-// Heathen Eve Market Tracker — App: order helper, price alerts, backup, watchlist, routing and start-up. Loaded last.
+// HELM (Heathen EVE Logistics & Markets) — App: order helper, price alerts, backup, watchlist, routing and start-up. Loaded last.
 // Files load in order: core, market, tools, pilot, app. They share one global scope.
 
 // ---------- order helper ----------
@@ -343,7 +343,7 @@ function backupText() {
         data[k] = localStorage.getItem(k);
     }
   } catch (e) {}
-  return JSON.stringify({ app: 'heathen-eve-market-tracker', version: 1, saved: new Date().toISOString(), data });
+  return JSON.stringify({ app: 'helm', version: 1, saved: new Date().toISOString(), data });
 }
 $('#bkDownload').onclick = () => {
   try {
@@ -351,7 +351,7 @@ $('#bkDownload').onclick = () => {
       a = document.createElement('a'),
       d = new Date();
     a.href = URL.createObjectURL(blob);
-    a.download = `heathen-emt-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    a.download = `helm-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -387,8 +387,8 @@ $('#bkApply').onclick = () => {
     bkMsg("That isn't a valid backup.");
     return;
   }
-  if (!j || j.app !== 'heathen-eve-market-tracker' || typeof j.data !== 'object') {
-    bkMsg("That isn't a Heathen Eve Market Tracker backup.");
+  if (!j || !['helm', 'heathen-eve-market-tracker'].includes(j.app) || typeof j.data !== 'object') {
+    bkMsg("That isn't a HELM backup.");
     return;
   }
   // only settings and lists the backup is meant to carry (never logins), and only valid JSON

@@ -1,4 +1,4 @@
-// Heathen Eve Market Tracker — Tools: appraisal, station-trading scanner, Ore seller, reprocessing tables and compression profits.
+// HELM (Heathen EVE Logistics & Markets) — Tools: appraisal, station-trading scanner, Ore seller, reprocessing tables and compression profits.
 // Files load in order: core, market, tools, pilot, app. They share one global scope.
 
 // ---------- appraisal ----------

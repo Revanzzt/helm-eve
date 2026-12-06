@@ -1,4 +1,4 @@
-// Heathen Eve Market Tracker — Market: full item index, recorded prices, fees, page state, controls, search, landing, item page, hub comparison and all price charts.
+// HELM (Heathen EVE Logistics & Markets) — Market: full item index, recorded prices, fees, page state, controls, search, landing, item page, hub comparison and all price charts.
 // Files load in order: core, market, tools, pilot, app. They share one global scope.
 
 // ---------- full item index ----------
@@ -337,14 +337,14 @@ function view(v) {
   }
   if (v !== 'item')
     document.title = {
-      home: 'Heathen Eve Market Tracker',
-      appraise: 'Appraisal · Heathen Eve Market Tracker',
-      scan: 'Scanner · Heathen Eve Market Tracker',
-      ore: 'Ore seller · Heathen Eve Market Tracker',
-      industry: 'Industry · Heathen Eve Market Tracker',
-      pi: 'Planetary Industry · Heathen Eve Market Tracker',
-      buyback: 'Corp buyback · Heathen Eve Market Tracker',
-      pilot: 'My pilot · Heathen Eve Market Tracker',
+      home: 'HELM — Heathen EVE Logistics & Markets',
+      appraise: 'Appraisal · HELM',
+      scan: 'Scanner · HELM',
+      ore: 'Ore seller · HELM',
+      industry: 'Industry · HELM',
+      pi: 'Planetary Industry · HELM',
+      buyback: 'Corp buyback · HELM',
+      pilot: 'My pilot · HELM',
     }[v];
   if (v === 'pilot') renderPilotView();
   if (v === 'industry') openIndustry();
@@ -543,7 +543,7 @@ async function openType(id) {
   if (my !== tok) return;
   state.info = info;
   $('#iName').textContent = info.name;
-  document.title = info.name + ' · Heathen Eve Market Tracker';
+  document.title = info.name + ' · HELM';
   const vol = +(info.packaged_volume || info.volume || 0);
   volCache.set(id, vol);
   const g = await groupName(info.group_id);
@@ -840,7 +840,7 @@ $('#refreshBtn').onclick = () => {
 };
 
 // ---------- extra charts: depth, compare, profit over time ----------
-const SVGC = { grid: '#2a1a1d', mute: '#a8958c' };
+const SVGC = { grid: '#1a2533', mute: '#93a7bb' };
 const yAxis = (vals, Y, x1, fmt) =>
   vals
     .map(
@@ -1264,7 +1264,7 @@ function drawRec(W, H) {
   $('#histNote').textContent =
     `Best sell and buy at ${h.n} station, recorded by this tracker every 5 minutes while it's open and the item is on your watchlist. Stored only in this browser · ${int(a.length)} snapshots. Gaps are times the page was closed.`;
   if (a.length < 2) {
-    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8958c" font-size="15">${isWatched(state.type) ? 'Recording — check back after a few 5-minute refreshes.' : 'Add this item to your watchlist to start recording.'}</text>`;
+    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#93a7bb" font-size="15">${isWatched(state.type) ? 'Recording — check back after a few 5-minute refreshes.' : 'Add this item to your watchlist to start recording.'}</text>`;
     C = null;
     return;
   }
@@ -1315,12 +1315,12 @@ function drawRec(W, H) {
   let xl = '';
   for (let k = 0; k <= nl; k++) {
     const t = t0 + (span * k) / nl;
-    xl += `<text x="${X(t)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === nl ? 'end' : 'middle'}" fill="#a8958c" font-size="12">${fmtT(t)}</text>`;
+    xl += `<text x="${X(t)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === nl ? 'end' : 'middle'}" fill="#93a7bb" font-size="12">${fmtT(t)}</text>`;
   }
-  svg.innerHTML = `${yt.map(v => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a1a1d"/><text x="${x1 + 8}" y="${Y(v) + 4}" fill="#a8958c" font-size="12">${short(v)}</text>`).join('')}
+  svg.innerHTML = `${yt.map(v => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1a2533"/><text x="${x1 + 8}" y="${Y(v) + 4}" fill="#93a7bb" font-size="12">${short(v)}</text>`).join('')}
   <path d="${path(1)}" fill="none" stroke="#e8795f" stroke-width="2"/><path d="${path(2)}" fill="none" stroke="#5cc493" stroke-width="2"/>${xl}
-  <line id="cx" y1="${pt}" y2="${y1}" stroke="#a8958c" stroke-dasharray="3 3" visibility="hidden"/>
-  <circle id="cd" r="4" fill="#e8795f" stroke="#0b0708" stroke-width="2" visibility="hidden"/><circle id="cd2" r="4" fill="#5cc493" stroke="#0b0708" stroke-width="2" visibility="hidden"/>`;
+  <line id="cx" y1="${pt}" y2="${y1}" stroke="#93a7bb" stroke-dasharray="3 3" visibility="hidden"/>
+  <circle id="cd" r="4" fill="#e8795f" stroke="#070b11" stroke-width="2" visibility="hidden"/><circle id="cd2" r="4" fill="#5cc493" stroke="#070b11" stroke-width="2" visibility="hidden"/>`;
   C = { rec: true, a, X, Y, x0, x1, t0, t1 };
 }
 function drawChart() {
@@ -1342,7 +1342,7 @@ function drawChart() {
   const all = state.hist;
   const d = state.range ? all.slice(-state.range) : all.slice();
   if (!d.length) {
-    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8958c" font-size="15">${state.orders ? 'No trades recorded in this region' : 'Loading history…'}</text>`;
+    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#93a7bb" font-size="15">${state.orders ? 'No trades recorded in this region' : 'Loading history…'}</text>`;
     C = null;
     return;
   }
@@ -1411,10 +1411,10 @@ function drawChart() {
   };
   let xl = '';
   for (let i = 0; i < n; i += step)
-    xl += `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : 'middle'}" fill="#a8958c" font-size="12">${fmtD(d[i].date)}</text>`;
+    xl += `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : 'middle'}" fill="#93a7bb" font-size="12">${fmtD(d[i].date)}</text>`;
   svg.innerHTML = `<defs><clipPath id="cp"><rect x="${x0}" y="${pt}" width="${x1 - x0}" height="${ph}"/></clipPath><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e2b04a" stop-opacity=".22"/><stop offset="1" stop-color="#e2b04a" stop-opacity="0"/></linearGradient></defs>
-  ${yt.map(v => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a1a1d"/><text x="${x1 + 8}" y="${Y(v) + 4}" fill="#a8958c" font-size="12">${short(v)}</text>`).join('')}
-  <line x1="${x0}" x2="${x1}" y1="${vb}" y2="${vb}" stroke="#3a2327"/>
+  ${yt.map(v => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1a2533"/><text x="${x1 + 8}" y="${Y(v) + 4}" fill="#93a7bb" font-size="12">${short(v)}</text>`).join('')}
+  <line x1="${x0}" x2="${x1}" y1="${vb}" y2="${vb}" stroke="#223043"/>
   <g clip-path="url(#cp)">
    <polygon points="${band}" fill="rgba(226,176,74,.13)"/>
    <path d="${line(av)}L${X(n - 1)},${pt + ph}L${X(0)},${pt + ph}Z" fill="url(#ga)"/>
@@ -1427,10 +1427,10 @@ function drawChart() {
       return `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${(vb - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 0.5).toFixed(1)}" fill="${i && p.average < d[i - 1].average ? '#5a2a25' : '#2d4a3b'}"/>`;
     })
     .join('')}
-  <text x="${x1 + 8}" y="${vb - vh + 10}" fill="#a8958c" font-size="12">${short(vmax)}</text>
+  <text x="${x1 + 8}" y="${vb - vh + 10}" fill="#93a7bb" font-size="12">${short(vmax)}</text>
   ${xl}
-  <line id="cx" y1="${pt}" y2="${vb}" stroke="#a8958c" stroke-dasharray="3 3" visibility="hidden"/>
-  <circle id="cd" r="4.5" fill="#e2b04a" stroke="#0b0708" stroke-width="2" visibility="hidden"/>`;
+  <line id="cx" y1="${pt}" y2="${vb}" stroke="#93a7bb" stroke-dasharray="3 3" visibility="hidden"/>
+  <circle id="cd" r="4.5" fill="#e2b04a" stroke="#070b11" stroke-width="2" visibility="hidden"/>`;
   C = { d, ma, X, Y, x0, x1, n };
   svg.setAttribute(
     'aria-label',

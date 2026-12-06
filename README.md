@@ -1,4 +1,6 @@
-# Heathen Eve Market Tracker
+# HELM — Heathen EVE Logistics & Markets
+
+*Take command of your EVE economy.* Markets · Mining · Logistics · Industry · Intelligence. Powered by Heathen's Inc.
 
 Built for **Heathen's Inc**.
 
@@ -49,7 +51,7 @@ All requests identify the app with CCP's `user_agent` parameter. Market data is 
 
 Open **https://revanzzt.github.io/HeathensEvePrices/**.
 
-For an offline copy, download [`dist/heathen-eve-market-tracker.html`](dist/heathen-eve-market-tracker.html) and open it in Chrome, Edge or Firefox. It's the whole site in one file. EVE login only works on the hosted site, because CCP's login has to return to a web address.
+For an offline copy, download [`dist/helm.html`](dist/helm.html) and open it in Chrome, Edge or Firefox. It's the whole site in one file. EVE login only works on the hosted site, because CCP's login has to return to a web address.
 
 ## Static data
 

@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://esi.evetech.net https://login.eveonline.com; img-src 'self' data: blob: https://images.evetech.net; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Heathen Eve Market Tracker</title>
-<link rel="icon" type="image/png" href="assets/emblem.png">
-<link rel="apple-touch-icon" href="assets/emblem.png">
+<title>HELM — Heathen EVE Logistics &amp; Markets</title>
+<meta name="description" content="HELM: live EVE Online market prices, hauling, ore selling, industry, planetary industry and corp tools. Take command of your EVE economy.">
+<meta name="theme-color" content="#070b11">
+<link rel="icon" type="image/png" href="assets/helm-icon-64.png">
+<link rel="apple-touch-icon" href="assets/helm-touch.png">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -15,7 +17,7 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
-  <button type="button" class="brand" id="brand" title="Home"><img class="emb" data-emblem alt="" width="38" height="38"><img class="logo" src="assets/logo.jpg" alt="Heathen's Inc" width="113" height="26"><span>Eve Market Tracker</span></button>
+  <button type="button" class="brand" id="brand" title="HELM home"><img class="emb" src="assets/helm-emblem.png" alt="" width="40" height="40"><span class="wm"><b>HELM</b><i>Heathen EVE Logistics &amp; Markets</i></span></button>
   <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pi" data-v="pi">PI</a><a href="#buyback" data-v="buyback">Buyback</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
@@ -53,8 +55,9 @@
   </section>
 
   <section class="hero card" id="v-home">
-    <img class="banner" src="assets/banner.jpg" alt="Heathen's Inc — mining ships among asteroids in a red nebula" width="1600" height="450">
-    <h1>Live prices from every major trade hub</h1>
+    <img class="banner" src="assets/helm-banner.jpg" alt="HELM — Heathen EVE Logistics &amp; Markets: the gold knot emblem beside a space station and ships" width="1600" height="533">
+    <div class="pillars" aria-label="What HELM covers">Markets · Mining · Logistics · Industry · Intelligence</div>
+    <h1>Take command of your EVE economy</h1>
     <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
     <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a><a class="chip t" href="#buyback">Sell to the corp (draft)</a></div></div>
     <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
@@ -485,7 +488,15 @@
 </div>
 
 <div id="netToast" role="status" hidden style="position:fixed;right:16px;bottom:16px;z-index:40;max-width:min(420px,calc(100vw - 32px));background:#2e1e12;border:1px solid var(--acc);color:#ffe3a6;border-radius:10px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:14px"></div>
-<footer class="foot"><img data-emblem alt="Heathen's Inc emblem" width="56" height="56"><div><b>Heathen's Inc · Eve Market Tracker</b>Market data from CCP's public ESI. EVE Online and all related marks are property of CCP hf. Fan-made and not affiliated with CCP.</div></footer>
+<footer class="foot">
+  <img class="foot-emb" src="assets/helm-emblem.png" alt="" width="48" height="48">
+  <b class="foot-name">Heathen EVE Logistics &amp; Markets</b>
+  <span class="foot-tag">Take command of your EVE economy.</span>
+  <hr>
+  <span class="foot-pillars">Markets · Mining · Logistics · Industry · Intelligence</span>
+  <span class="foot-by"><img src="assets/emblem.png" alt="" width="20" height="20">Powered by Heathen's Inc.</span>
+  <span class="foot-legal">Market data from CCP's public ESI. EVE Online and all related marks are property of CCP hf. Fan-made and not affiliated with CCP.</span>
+</footer>
 <script src="js/core.js"></script>
 <script src="js/market.js"></script>
 <script src="js/tools.js"></script>

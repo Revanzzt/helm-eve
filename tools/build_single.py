@@ -2,7 +2,7 @@
 """Bundle the site into one self-contained HTML file for offline use.
 
 Usage:  python3 tools/build_single.py [output.html]
-Default output: dist/heathen-eve-market-tracker.html
+Default output: dist/helm.html
 
 It inlines css/app.css, the js/*.js files (in the order index.html loads them)
 and the images in assets/ as data URIs. No dependencies beyond Python 3.
@@ -10,7 +10,7 @@ and the images in assets/ as data URIs. No dependencies beyond Python 3.
 import base64, mimetypes, pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / "heathen-eve-market-tracker.html"
+out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / "helm.html"
 html = (root / "index.html").read_text(encoding="utf-8")
 
 def data_uri(rel):

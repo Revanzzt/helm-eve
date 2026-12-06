@@ -1,4 +1,4 @@
-// Heathen Eve Market Tracker — Core: hubs, built-in item list, formatting helpers, storage, and the ESI client (caching, rate limits, retries).
+// HELM (Heathen EVE Logistics & Markets) — Core: hubs, built-in item list, formatting helpers, storage, and the ESI client (caching, rate limits, retries).
 // Files load in order: core, market, tools, pilot, app. They share one global scope.
 
 const ESI = 'https://esi.evetech.net/latest';
@@ -185,7 +185,7 @@ async function pool(list, n, fn) {
 // ---------- ESI with cache ----------
 const cache = new Map();
 // ---------- ESI hardening: identify the app, time out stalled requests, respect rate and error limits ----------
-const ESI_UA = 'HeathensEvePrices/1.1 (+https://github.com/Revanzzt/HeathensEvePrices)';
+const ESI_UA = 'HELM/1.2 (+https://github.com/Revanzzt/HeathensEvePrices)';
 const ESI_TIMEOUT = 25000;
 // CCP asks apps to send X-Compatibility-Date (the date the code was last checked against ESI). It's sent only on requests
 // that already need a CORS preflight (logged-in and POST), so public price lookups don't gain an extra round trip each.

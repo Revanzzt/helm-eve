@@ -8,7 +8,7 @@ from conftest import ROOT, login
 def test_home_loads(page, base_url):
     page.goto(base_url)
     page.wait_for_timeout(800)
-    assert "Live prices" in page.inner_text("#v-home")
+    assert "Take command of your EVE economy" in page.inner_text("#v-home")
 
 
 def test_search_uses_static_index(page, base_url):
