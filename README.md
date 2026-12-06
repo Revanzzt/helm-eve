@@ -16,6 +16,7 @@ A personal market tracker for EVE Online, in the spirit of Eve Tycoon. It's a si
 - **Recorded prices.** Watchlist items get their best sell and buy saved every 5 minutes. You see 24h trend lines in the watchlist and a Recorded chart on item pages.
 - **Appraisal.** Paste inventory, cargo, contracts or EFT fittings to get sell value, buy value, after-tax value and volume.
 - **Ore seller.** Plans bulk ore sales by working down the buy orders at every hub and those whose range reaches your home system. It compares raw and compressed ore, counts hauler trips and jumps, finds the best split across places, and compares against listing a sell order.
+- **Compression profits.** Finds ore, ice and gas where the compressed form pays more. It shows the extra per unit for compressing your own ore, and buy raw → compress → sell compressed opportunities, at one hub or across all hubs.
 - **Station trading scanner.** Ranks items by net margin × daily volume.
 - **Fees and skills.** Accounting, Broker Relations, Advanced Broker Relations, standings, and a broker fee override for player structures.
 - **Backup and restore.** Everything is stored in your browser's local storage, so download a backup now and then.

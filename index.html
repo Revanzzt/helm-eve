@@ -266,6 +266,8 @@ th[aria-sort]::after{content:' ▾'}th[aria-sort=ascending]::after{content:' ▴
 </style>
   <section id="v-ore" class="card tool" hidden>
     <h1>Ore seller</h1>
+    <div class="seg" role="group" aria-label="Ore tools" id="orModes" style="justify-self:start"><button data-m="sell">Plan my sale</button><button data-m="comp">Compression profits</button></div>
+    <div id="orSell" class="tool">
     <p>Plan where to sell a large amount of ore, or anything bulky. It works down every buy order at the five hubs and the buy orders whose range reaches your home system, compares raw with compressed ore, counts jumps and hauler trips, and finds the best split across places. Compression is 1:1 in units, so raw and compressed prices compare directly.</p>
     <textarea id="orIn" spellcheck="false" placeholder="Paste your ore hold, or one ore per line:&#10;Veldspar	1,250,000&#10;Scordite 480000&#10;Compressed Pyroxeres x 90000"></textarea>
     <div class="row">
@@ -280,6 +282,20 @@ th[aria-sort]::after{content:' ▾'}th[aria-sort=ascending]::after{content:' ▴
     <div class="stats" id="orSum" hidden></div>
     <div id="orOut"></div>
     <div class="note">Instant sales go into buy orders, highest first, after your sales tax. “Near you” means buy orders whose range covers your home system, so you sell where you are with no hauling. Jumps flown count every round trip a hauler of your cargo size needs. Buy-order minimum quantities are not checked. Selling compressed ore assumes you can compress it first.</div>
+    </div>
+    <div id="orCP" class="tool" hidden>
+      <p>Finds ore, ice and gas where the compressed form sells for more than the raw form. There are two ways to profit: compress <b>your own</b> ore before selling it, or <b>buy raw</b> from sell orders, compress it and sell the compressed form into buy orders. Compression is 1:1 in units and needs a compression facility: a structure with compression, or an Orca, Rorqual or Porpoise.</p>
+      <div class="row">
+        <label>Items<select id="cpSet"><option value="all">All compressible items</option><option value="mine">Only ores in my sale list</option></select></label>
+        <label>Where<select id="cpWhere"><option value="hub">At the selected hub</option><option value="any">Best across all hubs (slower)</option></select></label>
+        <label>Min. total profit (ISK)<input class="inp" id="cpMin" type="number" min="0" step="100000" value="0" style="width:170px"></label>
+        <label>&nbsp;<button class="btn pri" id="cpGo">Find profits</button></label>
+      </div>
+      <div class="row" id="cpProgRow" hidden><div class="prog" id="cpProg"><i></i></div><span class="mute" id="cpMsg"></span></div>
+      <div class="stats" id="cpSum" hidden></div>
+      <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="rawB">Raw buy order</th><th class="num" data-k="compB">Compressed buy order</th><th class="num" data-k="own">Your ore: extra / unit</th><th class="num" data-k="ownP">Extra %</th><th class="num" data-k="per">Buy raw → sell compressed / unit</th><th class="num" data-k="units">Units profitable</th><th class="num" data-k="tot" aria-sort="descending">Total profit now</th><th class="num" data-k="vs">Space saved</th></tr></thead><tbody id="cpT"><tr><td colspan="9" class="empty">Press Find profits.</td></tr></tbody></table></div>
+      <div class="note">“Your ore: extra / unit” is the best compressed buy order minus the best raw buy order, after sales tax: what compressing your own ore adds when you sell it instantly. “Buy raw → sell compressed” buys from raw sell orders and sells into compressed buy orders, working down both order books. “Total profit now” is the whole opportunity at today's orders, after sales tax. In “best across hubs” mode the raw and compressed sides can be at different hubs, shown under the item name.</div>
+    </div>
   </section>
 </main>
 
@@ -980,6 +996,70 @@ function renderOre(){
     `<div class="stat"><span>Volume to haul</span><b>${vComp?int(vComp)+' m³':int(vRaw)+' m³'}</b><i class="mute">${vComp&&vRaw?`compressed · raw would be ${int(vRaw)} m³`:vComp?'compressed':'raw'}</i></div>`;
 }
 
+// ---------- compression profits ----------
+const CP={rows:[],sort:'tot',dir:-1,tok:0};
+function orMode(m){store.set('orMode',m);document.querySelectorAll('#orModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#orSell').hidden=m!=='sell';$('#orCP').hidden=m!=='comp'}
+document.querySelectorAll('#orModes button').forEach(b=>b.onclick=()=>orMode(b.dataset.m));
+$('#cpSet').value=store.get('cpSet','all');$('#cpWhere').value=store.get('cpWhere','hub');$('#cpMin').value=store.get('cpMin',0);
+['cpSet','cpWhere'].forEach(id=>$('#'+id).addEventListener('change',()=>store.set(id,$('#'+id).value)));
+$('#cpMin').addEventListener('input',()=>{store.set('cpMin',+$('#cpMin').value||0);renderCP()});
+document.querySelectorAll('#orCP th[data-k]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;CP.dir=CP.sort===k?-CP.dir:(k==='n'?1:-1);CP.sort=k;
+  document.querySelectorAll('#orCP th[data-k]').forEach(x=>x.removeAttribute('aria-sort'));th.setAttribute('aria-sort',CP.dir>0?'ascending':'descending');renderCP()}));
+async function compPairs(set){
+  let names;
+  if(set==='mine')names=[...new Set(parseList($('#orIn').value).map(x=>x.name.replace(/^compressed\s+/i,'').trim()))];
+  else if(IDX.list){const m=new Map(IDX.list.map(x=>[x.l,x])),out=[];
+    IDX.list.forEach(x=>{if(x.l.startsWith('compressed ')){const r=m.get(x.l.slice(11));if(r)out.push({raw:{id:r.id,name:r.n},comp:{id:x.id,name:x.n}})}});return out}
+  else names=ITEMS.filter(i=>i.c==='Ore').map(i=>i.n);
+  if(!names.length)return [];
+  const ids=await resolveNames(names.flatMap(n=>[n,'Compressed '+n]));
+  return names.map(n=>({raw:ids.get(n.toLowerCase()),comp:ids.get(('compressed '+n).toLowerCase())})).filter(p=>p.raw&&p.comp)
+    .map(p=>({raw:{id:p.raw.id,name:p.raw.name},comp:{id:p.comp.id,name:p.comp.name}}));
+}
+$('#cpGo').onclick=async()=>{
+  const my=++CP.tok,set=$('#cpSet').value,any=$('#cpWhere').value==='any',btn=$('#cpGo'),bar=$('#cpProg').firstElementChild,msg=$('#cpMsg');
+  btn.disabled=true;$('#cpProgRow').hidden=false;bar.style.width='2%';msg.textContent='Finding compressible items…';err('');
+  try{
+    const pairs=await compPairs(set);
+    if(!pairs.length){msg.textContent=set==='mine'?'No compressible ores in your sale list — paste some under Plan my sale.':'No compressible items found.';btn.disabled=false;return}
+    const hubs=any?HUBS:[hub()],st=fees().st;CP.rows=[];CP.any=any;CP.where=any?'across all five hubs':'at '+hub().n+' station';let done=0;
+    await pool(pairs,6,async p=>{if(my!==CP.tok)return;
+      try{
+        const Rw={},Cm={};
+        await Promise.all(hubs.map(async h=>{const [ro,co]=await Promise.all([getOrders(h.r,p.raw.id),getOrders(h.r,p.comp.id)]);Rw[h.k]=best(ro,h,true);Cm[h.k]=best(co,h,true)}));
+        const [vr,vc]=await Promise.all([volOf(p.raw.id).catch(()=>0),volOf(p.comp.id).catch(()=>0)]);
+        let rawB=null,rawBh=null,compB=null,compBh=null;
+        hubs.forEach(h=>{const r=Rw[h.k],c=Cm[h.k];if(r.buy!=null&&(rawB==null||r.buy>rawB)){rawB=r.buy;rawBh=h}if(c.buy!=null&&(compB==null||c.buy>compB)){compB=c.buy;compBh=h}});
+        let A=null;
+        for(const a of hubs)for(const b of hubs){const x=haul(Rw[a.k],Cm[b.k],Infinity,0,st);if(x.units>0&&x.profit>0&&(!A||x.profit>A.x.profit))A={a,b,x}}
+        const own=rawB!=null&&compB!=null?(compB-rawB)*(1-st):null;
+        CP.rows.push({id:p.raw.id,n:p.raw.name,rawB,compB,rawBh,compBh,own,ownP:own!=null&&rawB?own/(rawB*(1-st)):null,
+          per:A?A.x.profit/A.x.units:null,units:A?A.x.units:0,tot:A?A.x.profit:0,cost:A?A.x.cost:0,ra:A&&A.a,rb:A&&A.b,vs:vr>0&&vc>0?1-vc/vr:null});
+      }catch(e){}
+      done++;if(my===CP.tok){bar.style.width=(2+98*done/pairs.length)+'%';msg.textContent=`Checked ${done} of ${pairs.length} ${CP.where}…`;if(done%15===0)renderCP()}});
+    if(my!==CP.tok)return;
+    msg.textContent=`Checked ${pairs.length} compressible items ${CP.where}.`;renderCP();
+  }catch(e){err(e.message);msg.textContent=''}
+  btn.disabled=false;
+};
+function renderCP(){
+  if(!CP.rows.length)return;
+  const min=+$('#cpMin').value||0,k=CP.sort,d=CP.dir;
+  const rows=CP.rows.filter(r=>min<=0||r.tot>=min);
+  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
+  const sub=r=>{const bits=[];if(CP.any&&r.ra)bits.push(`buy raw ${esc(r.ra.n)} → sell ${esc(r.rb.n)}`);if(CP.any&&r.own!=null&&r.rawBh&&r.compBh&&r.rawBh!==r.compBh)bits.push(`own ore: raw best in ${esc(r.rawBh.n)}, compressed in ${esc(r.compBh.n)}`);return bits.length?`<br><span class="mute" style="font-size:12.5px">${bits.join(' · ')}</span>`:''};
+  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
+    :`<tr><td colspan="9" class="empty">Nothing above your minimum profit right now.</td></tr>`;
+  const pos=CP.rows.filter(r=>r.own>0),arb=CP.rows.filter(r=>r.tot>0),bo=pos.slice().sort((a,b)=>b.ownP-a.ownP)[0],ba=arb.slice().sort((a,b)=>b.tot-a.tot)[0];
+  const sm=$('#cpSum');sm.hidden=false;
+  sm.innerHTML=[
+    ['pos','Worth compressing your own',`${pos.length} of ${CP.rows.length}`,'items where compressed buy orders pay more'],
+    ['pos','Biggest uplift for your ore',bo?pct(bo.ownP):'—',bo?esc(bo.n):'none right now'],
+    ['pos','Buy-compress-sell chances',String(arb.length),'items with profit at today\'s orders'],
+    ['pos','Best one right now',ba?'+'+short(ba.tot)+' ISK':'—',ba?`${esc(ba.n)} · ${int(ba.units)} units for ${short(ba.cost)}`:'none right now']
+  ].map(([c,l,v,s2])=>`<div class="stat ${c}"><span>${l}</span><b>${v}</b><i class="mute">${s2}</i></div>`).join('');
+}
+
 // ---------- order helper ----------
 const tick=p=>Math.max(0.01,10**(Math.floor(Math.log10(Math.max(p,0.01)))-3));
 const r2=v=>Math.round(v*100)/100;
@@ -1119,7 +1199,7 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 $('#brand').onclick=()=>{location.hash='home'};
-showFees();setScope(state.scope);setMode(state.mode);initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();
+showFees();setScope(state.scope);setMode(state.mode);orMode(store.get('orMode','sell'));initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();
 }
 </script>
 </body>
