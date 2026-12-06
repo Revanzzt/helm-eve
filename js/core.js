@@ -131,7 +131,7 @@ async function resolveLocs(ids){
   if(need.length){try{const r=await esi('/universe/names/',{method:'POST',body:need,ttl:864e5});(r.data||[]).forEach(x=>locNames.set(x.id,x.name))}catch(e){}}
   const st=[...new Set(ids)].filter(i=>i>=1e9&&!locNames.get(i));
   if(st.length&&typeof structName==='function')await Promise.all(st.slice(0,20).map(async i=>{const n=await structName(i);if(n)locNames.set(i,n)}));
-  document.querySelectorAll('[data-loc]').forEach(el=>{const id=+el.dataset.loc;el.textContent=id>=1e9?(locNames.get(id)||'Player structure'):(locNames.get(id)||'Station '+id);el.title=el.textContent});
+  document.querySelectorAll('[data-loc]:not(.hloc)').forEach(el=>{const id=+el.dataset.loc;el.textContent=id>=1e9?(locNames.get(id)||'Player structure'):(locNames.get(id)||'Station '+id);el.title=el.textContent});
 }
 
 // ---------- static data (built weekly from CCP's SDE by .github/workflows/sde.yml) ----------

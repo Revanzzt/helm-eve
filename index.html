@@ -15,7 +15,7 @@
 
 <header class="top">
   <button class="brand" id="brand" title="Home"><img class="emb" data-emblem alt="" width="38" height="38"><img class="logo" src="assets/logo.jpg" alt="Heathen's Inc" width="113" height="26"><span>Eve Market Tracker</span></button>
-  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
+  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
   <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
@@ -55,7 +55,7 @@
     <img class="banner" src="assets/banner.jpg" alt="Heathen's Inc — mining ships among asteroids in a red nebula" width="1600" height="450">
     <h1>Live prices from every major trade hub</h1>
     <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
-    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a></div></div>
+    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a></div></div>
     <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
     <p class="note" id="idxHero" hidden></p>
     <div id="recentWrap" hidden><h3>Recently viewed</h3><div class="chips" id="recent"></div></div>
@@ -220,6 +220,37 @@
     </div>
   </section>
 
+  <section id="v-industry" class="card tool" hidden>
+    <h1>Industry</h1>
+    <p>Every blueprint your logged-in characters own, where it is and how far it's researched, plus the Tech 1 blueprint originals you're still missing. Reading blueprints needs one extra read-only permission per character.</p>
+    <div class="row" id="indActs"></div>
+    <div class="sub" id="indMsg"></div>
+    <div class="seg" role="group" aria-label="Industry tools" id="indModes" style="justify-self:start"><button data-m="lib">Blueprint library</button><button data-m="miss">Missing T1 BPOs</button></div>
+    <div id="indLib">
+      <div class="row" id="indLibF" hidden>
+        <input class="inp" id="indQ" placeholder="Filter by name" style="flex:1 1 200px" aria-label="Filter blueprints by name">
+        <label>Type<select id="indKind"><option value="">Originals and copies</option><option value="bpo">Originals (BPO)</option><option value="bpc">Copies (BPC)</option></select></label>
+        <label>Category<select id="indCat"></select></label>
+        <label>Location<select id="indLoc" style="max-width:260px"></select></label>
+        <label id="indChL" hidden>Character<select id="indCh"></select></label>
+      </div>
+      <div class="stats" id="indLibStats" hidden></div>
+      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Blueprint</th><th>Type</th><th class="num">ME</th><th class="num">TE</th><th class="num">Runs</th><th>Inside</th><th>Character</th></tr></thead><tbody id="indLibT"></tbody></table></div>
+      <div class="note" id="indLibNote"></div>
+      <div class="note">Grouped by station or structure. ME and TE are material and time efficiency in percent; originals have unlimited runs. Names of player structures need docking access; ESI refreshes blueprints about once an hour.</div>
+    </div>
+    <div id="indMiss" hidden>
+      <div class="row">
+        <input class="inp" id="indMQ" placeholder="Filter by name or group, e.g. Frigate" style="flex:1 1 220px" aria-label="Filter missing blueprints">
+        <label>Category<select id="indMCat" style="max-width:300px"></select></label>
+        <label>&nbsp;<button class="btn" id="indCopy">Copy as multibuy</button></label>
+      </div>
+      <div class="stats" id="indMissStats"></div>
+      <div class="scroll" style="max-height:70vh;margin-top:14px"><table><thead><tr><th>Blueprint</th><th>Category</th><th>Group</th><th class="num">Est. price</th></tr></thead><tbody id="indMissT"></tbody></table></div>
+      <div class="note" id="indMissNote"></div>
+    </div>
+  </section>
+
   <section id="v-pilot" class="tool" hidden>
     <div class="card tool">
       <h1 id="plTitle">My pilot</h1>
@@ -304,6 +335,7 @@
 <script src="js/market.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/pilot.js"></script>
+<script src="js/industry.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

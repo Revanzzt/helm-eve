@@ -136,6 +136,7 @@ function route(){
   else if(h==='scan')view('scan');
   else if(h==='ore')view('ore');
   else if(h==='pilot')view('pilot');
+  else if(h==='industry')view('industry');
   else if(h==='market'&&state.type)view('item');
   else{view('home');renderLanding()}
 }

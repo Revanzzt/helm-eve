@@ -12,7 +12,7 @@ const chars=()=>store.get('chars',{}),saveChars=c=>store.set('chars',c);
 const activeChar=()=>{const c=chars(),id=store.get('activeChar',0);return c[id]||Object.values(c)[0]||null};
 const hasScope=(c,sc)=>!!c&&(c.scopes||[]).includes(sc);
 function jwtPayload(t){let p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');p+='='.repeat((4-p.length%4)%4);return JSON.parse(decodeURIComponent(escape(atob(p))))}
-const ASSET_SCOPE='esi-assets.read_assets.v1',STRUCT_SCOPE='esi-markets.structure_markets.v1',OPT_SCOPES=[ASSET_SCOPE,STRUCT_SCOPE];
+const ASSET_SCOPE='esi-assets.read_assets.v1',STRUCT_SCOPE='esi-markets.structure_markets.v1',BP_SCOPE='esi-characters.read_blueprints.v1',OPT_SCOPES=[ASSET_SCOPE,STRUCT_SCOPE,BP_SCOPE];
 const wantScopes=()=>{const w=store.get('wantScopes',null);return w||(store.get('wantAssets',false)?[ASSET_SCOPE]:[])};
 async function login(extra=[]){
   if(location.protocol==='file:'){err('EVE login only works on the hosted site — open https://revanzzt.github.io/HeathensEvePrices/ to log in.');return}
@@ -43,7 +43,7 @@ async function handleCallback(){
   if(!saved||saved.state!==q.get('state')){err("EVE login failed a security check (the login didn't start from this page). Please try again.");return}
   try{const c=saveToken(await tokenReq({grant_type:'authorization_code',code:q.get('code'),client_id:clientId(),code_verifier:saved.verifier}));PILOT.msg=`Logged in as ${c.name}.`;
     const got=OPT_SCOPES.filter(x=>hasScope(c,x));store.set('wantScopes',[...new Set([...wantScopes(),...got])]);
-    if(saved.extra&&saved.extra.length&&saved.extra.every(x=>hasScope(c,x)))PILOT.msg+=saved.extra.includes(STRUCT_SCOPE)?' Structure markets allowed.':' Hangar access allowed.';
+    if(saved.extra&&saved.extra.length&&saved.extra.every(x=>hasScope(c,x)))PILOT.msg+=saved.extra.includes(STRUCT_SCOPE)?' Structure markets allowed.':saved.extra.includes(BP_SCOPE)?' Blueprint access allowed.':' Hangar access allowed.';
     if(saved.extra&&saved.extra.includes(STRUCT_SCOPE))setTimeout(openSM,300)}
   catch(e){err(e.message)}
 }

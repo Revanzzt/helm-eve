@@ -205,3 +205,8 @@ aside{display:grid;gap:20px;align-content:start}
 .foot b{display:block;color:var(--ink);font:700 18px Rajdhani,Inter,sans-serif;letter-spacing:.02em}
 .foot div{flex:1 1 260px}
 #hub{max-width:260px}
+tr.grp td{background:var(--panel2);border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+#v-industry .seg{margin-top:14px}
+.tabs{overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:0 0 auto}
