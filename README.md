@@ -26,6 +26,8 @@ Another market tracker for EVE Online. It's a single `index.html` file that runs
 - **Ore from your hangars.** When logged in (with the optional `esi-assets.read_assets.v1` permission), the Ore seller finds asteroid ore in your hangars, containers and ships, grouped by station or structure, and prices any location in one click.
 - **Outbid alerts.** While the page is open, every logged-in character's market orders are checked every 5 minutes. When one is undercut you get a banner, sound, flashing tab and optional desktop notification with the price to beat.
 - **Structure markets.** With the optional `esi-markets.structure_markets.v1` permission, add player-owned markets you can dock at (picked from your orders and assets, or by ID) as extra hubs used across every tool. Your orders in structures get outbid checks too.
+- **Trading charts.** Market depth (cumulative buy and sell volume around the mid price) and a Compare mode on the price chart (up to 3 extra items, as % change) on item pages, plus a Profit over time chart in My pilot.
+- **Extra NPC hubs.** Add any NPC station as a hub from the hub menu. Pick a system (with presets for popular secondary hubs) and choose from its stations, ranked by market activity.
 - **Station trading scanner.** Ranks items by net margin × daily volume.
 - **Fees and skills.** Accounting, Broker Relations, Advanced Broker Relations, standings, and a broker fee override for player structures.
 - **Backup and restore.** Everything is stored in your browser's local storage, so download a backup now and then.
