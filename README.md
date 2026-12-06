@@ -4,7 +4,7 @@ Built for **Heathen's Inc**.
 
 **Live site: https://revanzzt.github.io/HeathensEvePrices/**
 
-Another market tracker for EVE Online. It's a single `index.html` file that runs in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server, no login and no cost.
+Another market tracker for EVE Online. It runs entirely in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server and no cost. Logging in with EVE is optional.
 
 ## Features
 
@@ -38,6 +38,25 @@ All requests identify the app with CCP's `user_agent` parameter. Market data is 
 
 ## Use
 
-Open **https://revanzzt.github.io/HeathensEvePrices/**, or download `index.html` and open it in Chrome, Edge or Firefox.
+Open **https://revanzzt.github.io/HeathensEvePrices/**.
+
+For an offline copy, download [`dist/heathen-eve-market-tracker.html`](dist/heathen-eve-market-tracker.html) and open it in Chrome, Edge or Firefox. It's the whole site in one file. EVE login only works on the hosted site, because CCP's login has to return to a web address.
+
+## Project layout
+
+| Path | What's in it |
+|---|---|
+| `index.html` | Page markup only |
+| `css/app.css` | All styles, in page order |
+| `js/core.js` | Hubs, built-in item list, helpers, storage, ESI client (cache, rate limits, retries) |
+| `js/market.js` | Item index, recorded prices, fees, search, item page, hub comparison, all charts |
+| `js/tools.js` | Appraisal, scanner, Ore seller, reprocessing tables, compression profits |
+| `js/pilot.js` | EVE login, My pilot, outbid alerts, extra markets, ore in hangars |
+| `js/app.js` | Order helper, price alerts, backup, watchlist, routing, start-up |
+| `assets/` | Logo, banner and emblem |
+| `tools/build_single.py` | Rebuilds `dist/` (the single-file copy) |
+| `dist/` | Generated single-file copy. Don't edit by hand. |
+
+The scripts are plain browser scripts with no build step. They load in the order above and share one global scope, so each file can use what earlier files define. After changing anything, run `python3 tools/build_single.py` to refresh the offline copy.
 
 Data comes from CCP Games' ESI. EVE Online and all related marks are property of CCP hf. This is a fan-made tool and is not affiliated with CCP.

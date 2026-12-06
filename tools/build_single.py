@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Bundle the site into one self-contained HTML file for offline use.
+
+Usage:  python3 tools/build_single.py [output.html]
+Default output: dist/heathen-eve-market-tracker.html
+
+It inlines css/app.css, the js/*.js files (in the order index.html loads them)
+and the images in assets/ as data URIs. No dependencies beyond Python 3.
+"""
+import base64, mimetypes, pathlib, re, sys
+
+root = pathlib.Path(__file__).resolve().parent.parent
+out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "dist" / "heathen-eve-market-tracker.html"
+html = (root / "index.html").read_text(encoding="utf-8")
+
+def data_uri(rel):
+    p = root / rel
+    mime = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+    return f"data:{mime};base64," + base64.b64encode(p.read_bytes()).decode()
+
+# stylesheet -> <style>
+html = re.sub(r'<link rel="stylesheet" href="(css/[^"]+)">',
+              lambda m: "<style>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</style>", html)
+# scripts -> inline, same order
+html = re.sub(r'<script src="(js/[^"]+)"></script>',
+              lambda m: "<script>\n" + (root / m.group(1)).read_text(encoding="utf-8") + "</script>", html)
+# images (src= and href=) -> data URIs
+html = re.sub(r'(src|href)="(assets/[^"]+)"', lambda m: f'{m.group(1)}="{data_uri(m.group(2))}"', html)
+
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_text(html, encoding="utf-8")
+print(f"Wrote {out} ({out.stat().st_size // 1024} KB)")
