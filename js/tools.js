@@ -177,7 +177,7 @@ $('#orGo').onclick=async()=>{
         const parts=[...grp.values()].sort((a,b)=>b.gross-a.gross);
         splits.push({form:fm.f,parts,units:o.qty-left,net:parts.reduce((a,g)=>a+g.gross,0)*(1-f.st)});
       }
-      const inf=oreInfo(o.base);
+      const inf=oreInfo(o.base);let rsplit=null;
       if(inf){const r=refineOut(inf,o.qty);
         if(r.batches>0)for(const h of HUBS){
           try{let gross=0,fillMin=1,m3=0;const parts=[];
@@ -185,8 +185,16 @@ $('#orGo').onclick=async()=>{
             const trips=cargo>0?Math.ceil(m3/cargo):null,j=HJ[h.k],flown=j!=null&&trips?j*(2*trips-1):j===0?0:null;
             opts.push({w:h.n,h,form:'Refined',id:null,vol:0,units:Math.round(o.qty*fillMin),gross,net:gross*(1-f.st),avg:gross/o.qty,low:null,j,trips,flown,r,mins:parts.join(', ')});
           }catch(e){}
-        }}
-      out.push({o,forms,opts,splits,lists});done++;bar.style.width=(3+97*done/arr.length)+'%';
+        }
+        // refined, each mineral sold at its own best hubs (pool every hub's buy orders per mineral)
+        if(r.batches>0){try{let gross=0,fill=1;const byHub=new Map();
+          for(const [m,amt] of Object.entries(r.out)){if(!amt)continue;const pl=[];
+            for(const h of HUBS){try{(await minBest(h,m)).b.forEach(x=>pl.push({p:x.price,q:x.volume_remain,h:h.n}))}catch(e){}}
+            pl.sort((a,b)=>b.p-a.p);let left=amt;for(const x of pl){if(left<=0)break;const n=Math.min(left,x.q);left-=n;gross+=n*x.p;byHub.set(x.h,(byHub.get(x.h)||0)+n*x.p)}
+            fill=Math.min(fill,(amt-left)/amt)}
+          rsplit={gross,net:gross*(1-f.st),r,fill,parts:[...byHub.entries()].sort((a,b)=>b[1]-a[1])}}catch(e){}}
+      }
+      out.push({o,forms,opts,splits,lists,rsplit});done++;bar.style.width=(3+97*done/arr.length)+'%';
     }
     OR.res={out,home,cargo,flag};renderOre();
     msg.textContent=`Planned ${out.length} ore type${out.length===1?'':'s'}${home?` from ${home.name}`:''}.`;
@@ -194,8 +202,32 @@ $('#orGo').onclick=async()=>{
   if(bad.length){$('#orBad').hidden=false;$('#orBad').textContent=bad.join(' · ')}
   btn.disabled=false;setTimeout(()=>{$('#orProgRow').hidden=!$('#orMsg').textContent},0);
 };
+function renderOreCmp(out){
+  const rows=out.map(({o,opts,splits,rsplit})=>{
+    const sale=opts.filter(x=>x.form!=='Refined').sort((a,b)=>b.net-a.net)[0],sp=splits.slice().sort((a,b)=>b.net-a.net)[0];
+    let s={net:sale?sale.net:0,where:sale?`${sale.w} · ${sale.form.toLowerCase()}`:'—',full:sale?sale.units>=o.qty:false};
+    if(sp&&sp.parts.length>1&&sp.net>s.net)s={net:sp.net,where:`split: ${sp.parts.slice(0,3).map(g=>g.w).join(' + ')} · ${sp.form.toLowerCase()}`,full:sp.units>=o.qty};
+    const rh=opts.filter(x=>x.form==='Refined').sort((a,b)=>b.net-a.net)[0];
+    let r=rh?{net:rh.net,where:rh.w,y:rh.r.y,full:rh.units>=o.qty,left:rh.r.left}:null;
+    if(rsplit&&(!r||rsplit.net>r.net))r={net:rsplit.net,where:`minerals split: ${rsplit.parts.slice(0,3).map(p=>p[0]).join(' + ')}`,y:rsplit.r.y,full:rsplit.fill>=0.999,left:rsplit.r.left};
+    const inf=oreInfo(o.base),diff=r?r.net-s.net:null,pc=r&&s.net?diff/s.net:null;
+    return {o,s,r,inf,diff,pc};
+  });
+  const tSell=rows.reduce((a,x)=>a+x.s.net,0),tRef=rows.reduce((a,x)=>a+(x.r?x.r.net:x.s.net),0),tMix=rows.reduce((a,x)=>a+Math.max(x.s.net,x.r?x.r.net:0),0);
+  const refN=rows.filter(x=>x.r&&x.pc>0.005),sellN=rows.filter(x=>x.r&&x.pc<-0.005);
+  const verdict=x=>!x.r?`<span class="mute">${x.inf?'Too few to refine':'Not refinable here'}</span>`:x.pc>0.005?`<b style="color:var(--acc)">Refine</b> <span class="mute">+${(x.pc*100).toFixed(1)}%</span>`:x.pc<-0.005?`<b class="up">Sell</b> <span class="mute">refining ${(x.pc*100).toFixed(1)}%</span>`:'<span class="mute">About even</span>';
+  const warn=v=>v.full?'':' <span class="dn" title="The buy orders there can\'t absorb all of it">(partial)</span>';
+  $('#orCmp').innerHTML=`<div class="card" style="background:var(--panel2);padding:14px">
+    <h2 style="font-size:22px">Sell vs refine</h2>
+    <div class="arb" style="margin:10px 0">${rows.length>1||refN.length||sellN.length?`<b>Best mix:</b> ${refN.length?`refine ${refN.map(x=>esc(x.o.base)).join(', ')}`:''}${refN.length&&sellN.length?'; ':''}${sellN.length?`sell ${sellN.map(x=>esc(x.o.base)).join(', ')}`:''}${!refN.length&&!sellN.length?'selling and refining come out about even':''} → <b class="up">${short(tMix)} ISK</b>${[tMix-tSell>1?`<span class="up">+${short(tMix-tSell)}</span> over selling everything`:'',tMix-tRef>1?`<span class="up">+${short(tMix-tRef)}</span> over refining everything`:''].filter(Boolean).map((t,i)=>(i?' and ':', ')+t).join('')}.`:''}</div>
+    <div class="scroll" style="max-height:none"><table><thead><tr><th>Ore</th><th class="num">Units</th><th class="num">Best sale</th><th>Where</th><th class="num">Refined &amp; sold</th><th>Where</th><th class="num">Difference</th><th>Verdict</th></tr></thead><tbody>
+    ${rows.map(x=>`<tr><td><b>${esc(x.o.base)}</b></td><td class="num">${int(x.o.qty)}</td><td class="num"><b>${short(x.s.net)}</b>${warn(x.s)}</td><td class="mute" style="font-size:13px">${esc(x.s.where)}</td><td class="num">${x.r?`<b>${short(x.r.net)}</b>${warn(x.r)}`:'—'}</td><td class="mute" style="font-size:13px">${x.r?`${esc(x.r.where)} · ${(x.r.y*100).toFixed(1)}% yield${x.r.left?` · ${int(x.r.left)} left unrefined`:''}`:''}</td><td class="num ${x.diff==null?'':x.diff>=0?'up':'dn'}">${x.diff==null?'—':(x.diff>=0?'+':'')+short(x.diff)}</td><td>${verdict(x)}</td></tr>`).join('')}
+    <tr class="best"><td><b>All ore</b></td><td></td><td class="num"><b>${short(tSell)}</b></td><td class="mute" style="font-size:13px">sell everything</td><td class="num"><b>${short(tRef)}</b></td><td class="mute" style="font-size:13px">refine everything that can be</td><td class="num ${tRef-tSell>=0?'up':'dn'}">${(tRef-tSell>=0?'+':'')+short(tRef-tSell)}</td><td><b class="up">Best mix ${short(tMix)}</b></td></tr>
+    </tbody></table></div>
+    <div class="note">All values after your sales tax, working down real buy orders. Refined values use your Refining setup and assume you refine before hauling; the minerals are tiny, so hauling them is cheap. “Minerals split” sells each mineral at whichever hubs pay most for it. Leftover units under one batch aren't counted in the refined value.</div></div>`;
+}
 function renderOre(){
-  const R_=OR.res;if(!R_)return;const {out,home}=R_;
+  const R_=OR.res;if(!R_)return;const {out,home}=R_;renderOreCmp(out);
   const fmtJ=x=>x.w==='Near you'?'none':x.j===0?'none — in your system':x.j==null?'—':`${x.trips} trip${x.trips===1?'':'s'} · ${int(x.flown)} jumps`;
   let tBest=0,tSplit=0,tNear=0,vRaw=0,vComp=0;
   $('#orOut').innerHTML=out.map(({o,forms,opts,splits,lists})=>{
@@ -211,6 +243,8 @@ function renderOre(){
     if(nearB&&nearB!==b1)lines.push(`<b>No hauling:</b> sell near ${esc(home.name)}, ${nearB.form.toLowerCase()} — ${short(nearB.net)} ISK${nearB.units<o.qty?` (${int(nearB.units)} units fill)`:''}, ${short(b1.net-nearB.net)} less than the best.`);
     if(sp&&b1&&sp.parts.length>1&&sp.net>b1.net*1.005)lines.push(`<b>Best split (${sp.form.toLowerCase()}):</b> ${sp.parts.map(g=>`${esc(g.w)} ${Math.round(g.units/o.qty*100)}%`).join(' · ')} → ${short(sp.net)} ISK, <span class="up">+${short(sp.net-b1.net)}</span> over one place.`);
     const ref=byNet.find(x=>x.form==='Refined');
+    const rs=out.find(z=>z.o===o).rsplit;
+    if(ref&&rs&&rs.net>ref.net*1.002)lines.push(`<b>Refine, selling each mineral where it pays most:</b> ${short(rs.net)} ISK (${rs.parts.slice(0,4).map(p=>`${esc(p[0])} ${short(p[1])}`).join(' · ')}), <span class="up">+${short(rs.net-ref.net)}</span> over one hub.`);
     if(ref)lines.push(`<b>Refine and sell minerals:</b> ${esc(ref.w)} — ${short(ref.net)} ISK at your ${(ref.r.y*100).toFixed(1)}% net yield (${int(ref.r.batches)} ${ref.r.P===1?'units':'batches'}${ref.r.left?`, ${int(ref.r.left)} units left unrefined`:''})${ref.units<o.qty?` <span class="dn">— buy orders there only absorb about ${Math.round(ref.units/o.qty*100)}% of the minerals</span>`:''} <span class="mute" title="${esc(ref.mins)}">· ${esc(ref.mins)}</span>. ${ref===b1?'<span class="up">That\'s the best option.</span>':`<span class="dn">${short(b1.net-ref.net)} less</span> than the best ore sale.`}`);
     else if(oreInfo(o.base)&&o.qty<(oreInfo(o.base).portion||100))lines.push('<span class="mute">Under 100 units — too few to refine.</span>');
     if(perJ&&perJ!==b1)lines.push(`<b>Best per jump flown:</b> ${esc(perJ.w)}, ${perJ.form.toLowerCase()} — ${short(perJ.net/perJ.flown)} ISK per jump.`);
