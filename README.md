@@ -1,5 +1,7 @@
 # Heathen Eve Market Tracker
 
+Built for **Heathen's Inc**.
+
 A personal market tracker for EVE Online, in the spirit of Eve Tycoon. It's a single `index.html` file that runs in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server, no login and no cost.
 
 ## Features
@@ -17,6 +19,7 @@ A personal market tracker for EVE Online, in the spirit of Eve Tycoon. It's a si
 - **Appraisal.** Paste inventory, cargo, contracts or EFT fittings to get sell value, buy value, after-tax value and volume.
 - **Ore seller.** Plans bulk ore sales by working down the buy orders at every hub and those whose range reaches your home system. It compares raw and compressed ore, counts hauler trips and jumps, finds the best split across places, and compares against listing a sell order.
 - **Compression profits.** Finds ore, ice and gas where the compressed form pays more. It shows the extra per unit for compressing your own ore, and buy raw → compress → sell compressed opportunities, at one hub or across all hubs.
+- **Reprocessing.** Your refining setup (facility, rig, space, skills, implant, tax) gives your yield. The Ore seller then compares refining and selling minerals against selling raw or compressed, and Compression profits shows each ore's refined value per unit. Covers asteroid ores including II–IV-Grade.
 - **Station trading scanner.** Ranks items by net margin × daily volume.
 - **Fees and skills.** Accounting, Broker Relations, Advanced Broker Relations, standings, and a broker fee override for player structures.
 - **Backup and restore.** Everything is stored in your browser's local storage, so download a backup now and then.

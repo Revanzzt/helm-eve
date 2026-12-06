@@ -10,14 +10,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a trader's terminal — quiet, exact, numbers first.
-   IDEA: the in-game Regional Market window, cleaned up, with a trader's calculator beside it.
-   PICTURE: the price-history chart with high/low band and volume bars.
-   COLOUR+TYPE: deep space grey, cool steel ink, sell = ember, buy = jade; Rajdhani titles, Inter figures.
-   LAYOUT: search + tabs on top, the active tool in the main column, watchlist and fees on the right. */
-:root{--bg:#0a0d12;--panel:#11161e;--panel2:#161c26;--line:#232c39;--ink:#dce4ee;--mute:#8592a3;--acc:#5fb4e0;--sell:#e8795f;--buy:#5cc493;--warn:#e6b450}
+/* VOICE: Heathen's Inc trading terminal — exact, numbers first, with corp swagger.
+   IDEA: the corp banner made into an instrument panel: red nebula behind smoked-glass panels.
+   PICTURE: the price chart in gold, the emblem's colour, over the nebula.
+   COLOUR+TYPE: nebula black-red ground, emblem gold accent, metallic silver headings like the logo lettering; Rajdhani titles, Inter figures.
+   LAYOUT: search + tabs on top, the active tool in the main column, watchlist, alerts, fees and data on the right. */
+:root{--bg:#0b0708;--panel:#150d0f;--panel2:#1d1315;--line:#3a2327;--ink:#efe6de;--mute:#a8958c;--acc:#e2b04a;--sell:#e8795f;--buy:#5cc493;--warn:#e6b450}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{background:radial-gradient(1100px 620px at 12% -8%,rgba(160,22,32,.38),transparent 62%),radial-gradient(900px 560px at 100% 4%,rgba(125,14,38,.30),transparent 60%),radial-gradient(900px 700px at 50% 112%,rgba(100,10,18,.32),transparent 62%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;background:radial-gradient(1px 1px at 23px 41px,#fff,transparent),radial-gradient(1px 1px at 141px 97px,#ffd9d0,transparent),radial-gradient(1.5px 1.5px at 211px 171px,#fff,transparent),radial-gradient(1px 1px at 77px 203px,#ffb8a8,transparent),radial-gradient(1px 1px at 189px 13px,#fff,transparent);background-size:240px 240px}
+h1,h2,.brand span{background:linear-gradient(180deg,#ffffff 0%,#d6d9de 42%,#80858e 56%,#eef0f3 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{filter:drop-shadow(0 1px 0 rgba(150,26,20,.95)) drop-shadow(0 0 10px rgba(200,40,30,.22))}
+h2 .btn,h2 small{-webkit-text-fill-color:currentColor}
+::selection{background:rgba(226,176,74,.35)}
 h1,h2,h3{font-family:Rajdhani,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
@@ -30,7 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(3vw,14px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top{position:sticky;top:0;z-index:20;background:rgba(11,7,8,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);box-shadow:0 1px 0 rgba(226,176,74,.18);padding:10px max(3vw,14px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 @media(max-width:600px){.top{position:static}}
 .brand{display:flex;align-items:center;gap:10px;font-family:Rajdhani;font-weight:700;font-size:22px;white-space:nowrap;cursor:pointer;background:none;border:0;padding:0}
 .brand .emb{width:38px;height:38px;border-radius:50%;filter:drop-shadow(0 0 6px rgba(230,180,80,.35))}
@@ -39,22 +45,22 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs{display:flex;gap:4px}
 .tabs a{color:var(--mute);text-decoration:none;padding:0 12px;height:40px;display:flex;align-items:center;border-radius:8px;white-space:nowrap}
 .tabs a:hover{color:var(--ink);background:var(--panel)}
-.tabs a[aria-current=page]{color:var(--ink);background:#1e2a38}
+.tabs a[aria-current=page]{color:#ffe3a6;background:#3b2a14;box-shadow:inset 0 -2px 0 var(--acc)}
 .search{position:relative;flex:1 1 280px}
 .search input{width:100%;height:44px;padding:0 14px 0 40px;font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;outline:none}
-.search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(95,180,224,.18)}
+.search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(226,176,74,.18)}
 .search>svg{position:absolute;left:12px;top:12px;width:20px;height:20px;color:var(--mute);pointer-events:none}
 .dd{position:absolute;left:0;right:0;top:48px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 40px rgba(0,0,0,.5);max-height:60vh;overflow:auto;padding:4px}
 .dd button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;min-height:40px}
-.dd button[aria-selected=true],.dd button:hover{background:#1f2835}
-.dd img{width:28px;height:28px;border-radius:4px;background:#0c1016}
+.dd button[aria-selected=true],.dd button:hover{background:#2d1c1f}
+.dd img{width:28px;height:28px;border-radius:4px;background:#0e0809}
 .dd small{margin-left:auto;color:var(--mute)}
 .ctl{display:flex;gap:8px;flex-wrap:wrap}
 select,.inp{height:44px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}
 select{cursor:pointer}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{height:44px;border:0;background:var(--panel);color:var(--mute);padding:0 12px;cursor:pointer}
-.seg button[aria-pressed=true]{background:#1e2a38;color:var(--ink)}
+.seg button[aria-pressed=true]{background:#3b2a14;color:#ffe3a6;box-shadow:inset 0 -2px 0 var(--acc)}
 </style>
 <header class="top">
   <button class="brand" id="brand" title="Home"><img class="emb" data-emblem alt="" width="38" height="38"><img class="logo" src="data:image/jpeg;base64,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" alt="Heathen's Inc" width="113" height="26"><span>Eve Market Tracker</span></button>
@@ -76,26 +82,29 @@ select{cursor:pointer}
 <style>
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:20px max(3vw,14px) 40px;max-width:1500px;margin:0 auto}
 @media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
-.err{background:#2a1616;border:1px solid #5b2a2a;color:#f2c0b4;border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.card{background:linear-gradient(180deg,rgba(32,19,22,.9),rgba(19,11,13,.92));border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:inset 0 1px 0 rgba(255,220,160,.06),0 10px 30px rgba(0,0,0,.35)}
+.err{background:#2c1012;border:1px solid #6e2a2a;color:#f2c0b4;border-radius:10px;padding:12px 14px;margin-bottom:16px}
 .hero{display:grid;gap:18px}
 .hero h1,.tool h1{font-size:clamp(30px,4.5vw,44px)}
 .hero p,.tool p{max-width:70ch;color:var(--mute);margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 6px;cursor:pointer;min-height:40px;color:var(--ink);text-decoration:none}
 .chip:hover{border-color:var(--acc)}
-.chip img{width:28px;height:28px;border-radius:50%;background:#0c1016}
+.chip img{width:28px;height:28px;border-radius:50%;background:#0e0809}
 .chip.t{padding:5px 14px}
 .hero h3{font-size:18px;color:var(--mute);font-weight:600;margin-bottom:8px}
 .btn{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--acc)}
-.btn.on,.btn.pri{background:#1b3242;border-color:var(--acc);color:#cfeafa}
+.btn{color:var(--ink)}
+.btn.on{background:#3a2a10;border-color:var(--acc);color:#ffe3a6}
+.btn.pri{background:linear-gradient(180deg,#f2cb6c,#b9862c);border-color:#f2cb6c;color:#1d1206;font-weight:600;box-shadow:0 0 14px rgba(226,176,74,.25)}
+.btn.pri:hover{border-color:#fff0c0}
 .btn:disabled{opacity:.5;cursor:default}
 .scroll{overflow:auto;max-height:440px;margin-top:10px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--mute);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th.num{text-align:right}
-td{padding:6px 8px;border-bottom:1px solid #1a212c}
+td{padding:6px 8px;border-bottom:1px solid #26181b}
 .empty{padding:22px 8px;color:var(--mute);text-align:center}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
@@ -105,7 +114,7 @@ td{padding:6px 8px;border-bottom:1px solid #1a212c}
 .stat i{font-style:normal;font-size:13px}
 .sell b,.neg b{color:var(--sell)}.buy b,.pos b{color:var(--buy)}
 .nm{display:flex;align-items:center;gap:8px;overflow:hidden}
-.nm img{width:24px;height:24px;border-radius:4px;flex:none;background:#0c1016}
+.nm img{width:24px;height:24px;border-radius:4px;flex:none;background:#0e0809}
 .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.il{color:var(--ink);text-decoration:none}a.il:hover{color:var(--acc)}
 </style>
@@ -126,7 +135,7 @@ a.il{color:var(--ink);text-decoration:none}a.il:hover{color:var(--acc)}
 
 <style>
 .ihead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.ihead img{width:64px;height:64px;border-radius:8px;background:#0c1016;border:1px solid var(--line)}
+.ihead img{width:64px;height:64px;border-radius:8px;background:#0e0809;border:1px solid var(--line)}
 .ihead h1{font-size:clamp(30px,4vw,44px)}
 .ihead .meta{color:var(--mute);font-size:14px}
 .ihead .act{margin-left:auto;display:flex;gap:8px}
@@ -139,14 +148,14 @@ a.il{color:var(--ink);text-decoration:none}a.il:hover{color:var(--acc)}
 .fig{position:relative;height:420px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 @media(max-width:600px){.fig{height:320px}}
-.tip{position:absolute;pointer-events:none;background:#0b0f15f0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap;z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip{position:absolute;pointer-events:none;background:#120a0cf0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap;z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .tip b{font-family:Rajdhani;font-size:15px}
 .tip td{padding:0 0 0 12px;border:0}.tip td:first-child{padding:0;color:var(--mute)}
 .books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media(max-width:860px){.books{grid-template-columns:minmax(0,1fr)}}
 .bk h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .bk h2 small{font:400 13px Inter,sans-serif;color:var(--mute)}
-tr.best td{background:#18212c}
+tr.best td{background:#26181b}
 td.loc{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
 .bk.s td.p{color:var(--sell)}.bk.b td.p{color:var(--buy)}
 .hh{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -156,7 +165,7 @@ td.loc{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
 td.n{font-weight:600;white-space:nowrap}
 .arb{margin:12px 0 4px;font-size:15px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .hubs td.n{font-weight:600}
-.hubs tr.cur td{background:#152030}
+.hubs tr.cur td{background:#2e1e12}
 .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
 .tag.s{background:rgba(232,121,95,.15);color:var(--sell)}.tag.b{background:rgba(92,196,147,.15);color:var(--buy)}
 </style>
@@ -184,8 +193,8 @@ td.n{font-weight:600;white-space:nowrap}
         <div class="legend" id="legR" hidden><span><i style="background:var(--sell)"></i>Best sell</span><span><i style="background:var(--buy)"></i>Best buy</span></div>
         <div class="legend" id="legD">
           <span><i style="background:var(--acc)"></i>Daily average</span>
-          <span><i style="background:var(--warn)"></i>20-day average</span>
-          <span><i style="background:rgba(95,180,224,.25);height:10px"></i>Daily low–high</span>
+          <span><i style="background:#c7ccd4"></i>20-day average</span>
+          <span><i style="background:rgba(226,176,74,.25);height:10px"></i>Daily low–high</span>
           <span><i style="background:#3a4658;height:10px"></i>Volume</span>
         </div>
         <div class="seg" role="group" aria-label="Range" id="ranges">
@@ -266,12 +275,30 @@ th[aria-sort]::after{content:' ▾'}th[aria-sort=ascending]::after{content:' ▴
 .och .nm img{width:32px;height:32px}
 .oc .arb{line-height:1.6}
 .oc td.w{font-weight:600;white-space:nowrap}
-.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#1e2a38;color:var(--mute)}
-.pill.c{background:rgba(95,180,224,.15);color:#9fd3ef}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#3b2a14;color:var(--mute)}
+.pill.c{background:rgba(199,204,212,.14);color:#dfe3e8}
+.pill.r{background:rgba(226,176,74,.16);color:#f3d48a}
+details.refset{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.refset summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+details.refset .row{margin-top:10px}
+details.refset select,details.refset .inp{min-width:0}
 </style>
   <section id="v-ore" class="card tool" hidden>
     <h1>Ore seller</h1>
     <div class="seg" role="group" aria-label="Ore tools" id="orModes" style="justify-self:start"><button data-m="sell">Plan my sale</button><button data-m="comp">Compression profits</button></div>
+    <details class="refset" id="refset"><summary>Refining setup <span class="mute" id="rsSum" style="font-weight:400"></span></summary>
+      <div class="row">
+        <label>Facility<select id="rsFac"><option value="npc">NPC station</option><option value="cit">Citadel / Engineering Complex</option><option value="ath">Athanor</option><option value="tat">Tatara</option></select></label>
+        <label>Reprocessing rig<select id="rsRig"><option value="0">None</option><option value="1">T1</option><option value="3">T2</option></select></label>
+        <label>Space<select id="rsSec"><option value="high">High-sec</option><option value="low">Low-sec</option><option value="null">Null-sec / W-space</option></select></label>
+        <label>Reprocessing<select id="rsR"></select></label>
+        <label>Reprocessing Efficiency<select id="rsRe"></select></label>
+        <label>Ore processing skills<select id="rsOp"></select></label>
+        <label>Implant<select id="rsImp"><option value="0">None</option><option value="0.01">RX-801 (1%)</option><option value="0.02">RX-802 (2%)</option><option value="0.04">RX-804 (4%)</option></select></label>
+        <label>Reprocessing tax %<input class="inp" id="rsTax" type="number" min="0" max="100" step="0.5" style="width:130px"></label>
+      </div>
+      <div class="note">NPC stations use a 50% base; their tax is 5% at 0 standing and falls to 0% at 6.67 standing with the station owner. Upwell structures use (50 + rig) × security bonus × structure bonus; rigs and security only count with a rig fitted. Structure owners set their own tax. Yields cover asteroid ores including II–IV-Grade; moon ore and ice aren't included yet.</div>
+    </details>
     <div id="orSell" class="tool">
     <p>Plan where to sell a large amount of ore, or anything bulky. It works down every buy order at the five hubs and the buy orders whose range reaches your home system, compares raw with compressed ore, counts jumps and hauler trips, and finds the best split across places. Compression is 1:1 in units, so raw and compressed prices compare directly.</p>
     <textarea id="orIn" spellcheck="false" placeholder="Paste your ore hold, or one ore per line:&#10;Veldspar	1,250,000&#10;Scordite 480000&#10;Compressed Pyroxeres x 90000"></textarea>
@@ -298,8 +325,8 @@ th[aria-sort]::after{content:' ▾'}th[aria-sort=ascending]::after{content:' ▴
       </div>
       <div class="row" id="cpProgRow" hidden><div class="prog" id="cpProg"><i></i></div><span class="mute" id="cpMsg"></span></div>
       <div class="stats" id="cpSum" hidden></div>
-      <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="rawB">Raw buy order</th><th class="num" data-k="compB">Compressed buy order</th><th class="num" data-k="own">Your ore: extra / unit</th><th class="num" data-k="ownP">Extra %</th><th class="num" data-k="per">Buy raw → sell compressed / unit</th><th class="num" data-k="units">Units profitable</th><th class="num" data-k="tot" aria-sort="descending">Total profit now</th><th class="num" data-k="vs">Space saved</th></tr></thead><tbody id="cpT"><tr><td colspan="9" class="empty">Press Find profits.</td></tr></tbody></table></div>
-      <div class="note">“Your ore: extra / unit” is the best compressed buy order minus the best raw buy order, after sales tax: what compressing your own ore adds when you sell it instantly. “Buy raw → sell compressed” buys from raw sell orders and sells into compressed buy orders, working down both order books. “Total profit now” is the whole opportunity at today's orders, after sales tax. In “best across hubs” mode the raw and compressed sides can be at different hubs, shown under the item name.</div>
+      <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="rawB">Raw buy order</th><th class="num" data-k="compB">Compressed buy order</th><th class="num" data-k="ref">Refine / unit</th><th class="num" data-k="own">Your ore: extra / unit</th><th class="num" data-k="ownP">Extra %</th><th class="num" data-k="per">Buy raw → sell compressed / unit</th><th class="num" data-k="units">Units profitable</th><th class="num" data-k="tot" aria-sort="descending">Total profit now</th><th class="num" data-k="vs">Space saved</th></tr></thead><tbody id="cpT"><tr><td colspan="10" class="empty">Press Find profits.</td></tr></tbody></table></div>
+      <div class="note">“Refine / unit” is what one unit of ore is worth refined at your yield with the minerals sold into buy orders, after tax; gold when it beats selling raw or compressed. “Your ore: extra / unit” is the best compressed buy order minus the best raw buy order, after sales tax: what compressing your own ore adds when you sell it instantly. “Buy raw → sell compressed” buys from raw sell orders and sells into compressed buy orders, working down both order books. “Total profit now” is the whole opportunity at today's orders, after sales tax. In “best across hubs” mode the raw and compressed sides can be at different hubs, shown under the item name.</div>
     </div>
   </section>
 </main>
@@ -310,20 +337,20 @@ aside{display:grid;gap:20px;align-content:start}
 .side h2 .btn{margin-left:auto;height:36px;font:500 13px Inter,sans-serif;padding:0 12px}
 .side .sub{font-size:13px;color:var(--mute);margin:2px 0 10px}
 .wl td{padding:7px 6px;cursor:pointer}
-.wl tr:hover td{background:#18202b}
+.wl tr:hover td{background:#24171a}
 .wl td.x{width:28px;text-align:center}
 .wl td.x button{background:none;border:0;cursor:pointer;color:var(--mute);width:28px;height:28px;border-radius:6px}
-.wl td.x button:hover{background:#2a1a1a;color:var(--sell)}
-.alertbar{background:#13261d;border:1px solid #2c5a43;color:#c9f0dc;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.wl td.x button:hover{background:#3a1517;color:var(--sell)}
+.alertbar{background:#1a2414;border:1px solid #5c6b2c;color:#f1e6b8;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .alertbar .btn{margin-left:auto;height:36px}
 .alertform{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
 .alertform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .alertform .inp{width:150px}
-.al{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1a212c;font-size:14px;line-height:1.4}
+.al{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #26181b;font-size:14px;line-height:1.4}
 .al>div:first-child{flex:1}
 .al.hit{background:linear-gradient(90deg,rgba(92,196,147,.08),transparent)}
 .al .x{background:none;border:0;color:var(--mute);width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:16px}
-.al .x:hover{background:#2a1a1a;color:var(--sell)}
+.al .x:hover{background:#3a1517;color:var(--sell)}
 .alb{display:flex;gap:6px;align-items:center}
 .btn.sm{height:32px;padding:0 10px;font-size:13px}
 #itemAlerts:not(:empty){margin-top:10px}
@@ -728,7 +755,7 @@ document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(b.da
 function drawRec(W,H){
   const h=hub(),a=state.type?store.get(snapK(h.k,state.type),[]):[];
   $('#histNote').textContent=`Best sell and buy at ${h.n} station, recorded by this tracker every 5 minutes while it's open and the item is on your watchlist. Stored only in this browser · ${int(a.length)} snapshots. Gaps are times the page was closed.`;
-  if(a.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8592a3" font-size="15">${isWatched(state.type)?'Recording — check back after a few 5-minute refreshes.':'Add this item to your watchlist to start recording.'}</text>`;C=null;return}
+  if(a.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#a8958c" font-size="15">${isWatched(state.type)?'Recording — check back after a few 5-minute refreshes.':'Add this item to your watchlist to start recording.'}</text>`;C=null;return}
   const narrow=W<520,x0=6,x1=W-(narrow?50:70),pt=10,y1=H-24;
   const vals=a.flatMap(s=>[s[1],s[2]]).filter(v=>v!=null);let lo=Math.min(...vals),hi=Math.max(...vals);
   if(hi-lo<hi*1e-4){hi*=1.01;lo*=.99}const py=(hi-lo)*.08;lo=Math.max(0,lo-py);hi+=py;
@@ -736,11 +763,11 @@ function drawRec(W,H){
   const path=i=>{let s='',pen=false,pt_=null;a.forEach(p=>{const v=p[i];if(v==null||(pt_!=null&&p[0]-pt_>30))pen=false;pt_=p[0];if(v==null)return;const x=X(p[0]).toFixed(1),y=Y(v).toFixed(1);s+=pen?`H${x}V${y}`:`M${x},${y}`;pen=true});return s};
   const yt=ticks(lo,hi,narrow?4:6),span=t1-t0,nl=narrow?3:6;
   const fmtT=t=>{const d=new Date(t*6e4);return span>1440?d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false})};
-  let xl='';for(let k=0;k<=nl;k++){const t=t0+span*k/nl;xl+=`<text x="${X(t)}" y="${H-6}" text-anchor="${k===0?'start':k===nl?'end':'middle'}" fill="#8592a3" font-size="12">${fmtT(t)}</text>`}
-  svg.innerHTML=`${yt.map(v=>`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2531"/><text x="${x1+8}" y="${Y(v)+4}" fill="#8592a3" font-size="12">${short(v)}</text>`).join('')}
+  let xl='';for(let k=0;k<=nl;k++){const t=t0+span*k/nl;xl+=`<text x="${X(t)}" y="${H-6}" text-anchor="${k===0?'start':k===nl?'end':'middle'}" fill="#a8958c" font-size="12">${fmtT(t)}</text>`}
+  svg.innerHTML=`${yt.map(v=>`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a1a1d"/><text x="${x1+8}" y="${Y(v)+4}" fill="#a8958c" font-size="12">${short(v)}</text>`).join('')}
   <path d="${path(1)}" fill="none" stroke="#e8795f" stroke-width="2"/><path d="${path(2)}" fill="none" stroke="#5cc493" stroke-width="2"/>${xl}
-  <line id="cx" y1="${pt}" y2="${y1}" stroke="#8592a3" stroke-dasharray="3 3" visibility="hidden"/>
-  <circle id="cd" r="4" fill="#e8795f" stroke="#0a0d12" stroke-width="2" visibility="hidden"/><circle id="cd2" r="4" fill="#5cc493" stroke="#0a0d12" stroke-width="2" visibility="hidden"/>`;
+  <line id="cx" y1="${pt}" y2="${y1}" stroke="#a8958c" stroke-dasharray="3 3" visibility="hidden"/>
+  <circle id="cd" r="4" fill="#e8795f" stroke="#0b0708" stroke-width="2" visibility="hidden"/><circle id="cd2" r="4" fill="#5cc493" stroke="#0b0708" stroke-width="2" visibility="hidden"/>`;
   C={rec:true,a,X,Y,x0,x1,t0,t1};
 }
 function drawChart(){
@@ -749,7 +776,7 @@ function drawChart(){
   if(state.mode==='rec'){drawRec(W,H);return}
   $('#histNote').textContent=`History covers the whole ${hub().rn} region, as reported by CCP. Updated once a day after downtime.`;
   const all=state.hist;const d=state.range?all.slice(-state.range):all.slice();
-  if(!d.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8592a3" font-size="15">${state.orders?'No trades recorded in this region':'Loading history…'}</text>`;C=null;return}
+  if(!d.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#a8958c" font-size="15">${state.orders?'No trades recorded in this region':'Loading history…'}</text>`;C=null;return}
   const narrow=W<520,pl=6,pr=narrow?50:70,pt=10,pb=24,gap=12;
   const inner=H-pt-pb,ph=Math.round(inner*.74),vh=inner-ph-gap,x0=pl,x1=W-pr;
   const maF=[];let sum=0;all.forEach((p,i)=>{sum+=p.average;if(i>=20)sum-=all[i-20].average;maF.push(i>=19?sum/20:null)});
@@ -764,21 +791,21 @@ function drawChart(){
   const yt=ticks(lo,hi,narrow?4:6);
   const step=Math.max(1,Math.ceil(n/(narrow?4:7)));
   const fmtD=s=>{const [y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',n>200?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'})};
-  let xl='';for(let i=0;i<n;i+=step)xl+=`<text x="${X(i)}" y="${H-6}" text-anchor="${i===0?'start':'middle'}" fill="#8592a3" font-size="12">${fmtD(d[i].date)}</text>`;
-  svg.innerHTML=`<defs><clipPath id="cp"><rect x="${x0}" y="${pt}" width="${x1-x0}" height="${ph}"/></clipPath><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5fb4e0" stop-opacity=".22"/><stop offset="1" stop-color="#5fb4e0" stop-opacity="0"/></linearGradient></defs>
-  ${yt.map(v=>`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2531"/><text x="${x1+8}" y="${Y(v)+4}" fill="#8592a3" font-size="12">${short(v)}</text>`).join('')}
-  <line x1="${x0}" x2="${x1}" y1="${vb}" y2="${vb}" stroke="#232c39"/>
+  let xl='';for(let i=0;i<n;i+=step)xl+=`<text x="${X(i)}" y="${H-6}" text-anchor="${i===0?'start':'middle'}" fill="#a8958c" font-size="12">${fmtD(d[i].date)}</text>`;
+  svg.innerHTML=`<defs><clipPath id="cp"><rect x="${x0}" y="${pt}" width="${x1-x0}" height="${ph}"/></clipPath><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e2b04a" stop-opacity=".22"/><stop offset="1" stop-color="#e2b04a" stop-opacity="0"/></linearGradient></defs>
+  ${yt.map(v=>`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a1a1d"/><text x="${x1+8}" y="${Y(v)+4}" fill="#a8958c" font-size="12">${short(v)}</text>`).join('')}
+  <line x1="${x0}" x2="${x1}" y1="${vb}" y2="${vb}" stroke="#3a2327"/>
   <g clip-path="url(#cp)">
-   <polygon points="${band}" fill="rgba(95,180,224,.13)"/>
+   <polygon points="${band}" fill="rgba(226,176,74,.13)"/>
    <path d="${line(av)}L${X(n-1)},${pt+ph}L${X(0)},${pt+ph}Z" fill="url(#ga)"/>
-   <path d="${line(ma)}" fill="none" stroke="#e6b450" stroke-width="1.5" stroke-dasharray="5 4"/>
-   <path d="${line(av)}" fill="none" stroke="#5fb4e0" stroke-width="2" stroke-linejoin="round"/>
+   <path d="${line(ma)}" fill="none" stroke="#c7ccd4" stroke-width="1.5" stroke-dasharray="5 4"/>
+   <path d="${line(av)}" fill="none" stroke="#e2b04a" stroke-width="2" stroke-linejoin="round"/>
   </g>
-  ${d.map((p,i)=>{const h=p.volume/vmax*vh;return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(vb-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h,.5).toFixed(1)}" fill="${i&&p.average<d[i-1].average?'#4a3530':'#2f4a40'}"/>`}).join('')}
-  <text x="${x1+8}" y="${vb-vh+10}" fill="#8592a3" font-size="12">${short(vmax)}</text>
+  ${d.map((p,i)=>{const h=p.volume/vmax*vh;return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(vb-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h,.5).toFixed(1)}" fill="${i&&p.average<d[i-1].average?'#5a2a25':'#2d4a3b'}"/>`}).join('')}
+  <text x="${x1+8}" y="${vb-vh+10}" fill="#a8958c" font-size="12">${short(vmax)}</text>
   ${xl}
-  <line id="cx" y1="${pt}" y2="${vb}" stroke="#8592a3" stroke-dasharray="3 3" visibility="hidden"/>
-  <circle id="cd" r="4.5" fill="#5fb4e0" stroke="#0a0d12" stroke-width="2" visibility="hidden"/>`;
+  <line id="cx" y1="${pt}" y2="${vb}" stroke="#a8958c" stroke-dasharray="3 3" visibility="hidden"/>
+  <circle id="cd" r="4.5" fill="#e2b04a" stroke="#0b0708" stroke-width="2" visibility="hidden"/>`;
   C={d,ma,X,Y,x0,x1,n};
 }
 svg.addEventListener('pointermove',e=>{if(!C)return;const r=svg.getBoundingClientRect(),mx=e.clientX-r.left;
@@ -972,6 +999,15 @@ $('#orGo').onclick=async()=>{
         const parts=[...grp.values()].sort((a,b)=>b.gross-a.gross);
         splits.push({form:fm.f,parts,units:o.qty-left,net:parts.reduce((a,g)=>a+g.gross,0)*(1-f.st)});
       }
+      const inf=oreInfo(o.base);
+      if(inf){const r=refineOut(inf,o.qty);
+        if(r.batches>0)for(const h of HUBS){
+          try{let gross=0,fillMin=1,m3=0;const parts=[];
+            for(const [m,amt] of Object.entries(r.out)){if(!amt)continue;const b=await minBest(h,m),w=walkBuys(b.b,amt,0);gross+=w.gross;fillMin=Math.min(fillMin,w.units/amt);m3+=amt*0.01;parts.push(`${int(amt)} ${m}`)}
+            const trips=cargo>0?Math.ceil(m3/cargo):null,j=HJ[h.k],flown=j!=null&&trips?j*(2*trips-1):j===0?0:null;
+            opts.push({w:h.n,h,form:'Refined',id:null,vol:0,units:Math.round(o.qty*fillMin),gross,net:gross*(1-f.st),avg:gross/o.qty,low:null,j,trips,flown,r,mins:parts.join(', ')});
+          }catch(e){}
+        }}
       out.push({o,forms,opts,splits,lists});done++;bar.style.width=(3+97*done/arr.length)+'%';
     }
     OR.res={out,home,cargo,flag};renderOre();
@@ -996,9 +1032,12 @@ function renderOre(){
     if(b1)lines.push(`<b class="up">Most ISK in one place:</b> ${esc(b1.w)}, ${b1.form.toLowerCase()} — <b>${short(b1.net)} ISK</b> after tax${b1.units<o.qty?` <span class="dn">(only ${int(b1.units)} of ${int(o.qty)} units fill)</span>`:''}, average ${isk(b1.avg)}${b1.w!=='Near you'&&b1.j!=null?`, ${fmtJ(b1)}`:''}.`);
     if(nearB&&nearB!==b1)lines.push(`<b>No hauling:</b> sell near ${esc(home.name)}, ${nearB.form.toLowerCase()} — ${short(nearB.net)} ISK${nearB.units<o.qty?` (${int(nearB.units)} units fill)`:''}, ${short(b1.net-nearB.net)} less than the best.`);
     if(sp&&b1&&sp.parts.length>1&&sp.net>b1.net*1.005)lines.push(`<b>Best split (${sp.form.toLowerCase()}):</b> ${sp.parts.map(g=>`${esc(g.w)} ${Math.round(g.units/o.qty*100)}%`).join(' · ')} → ${short(sp.net)} ISK, <span class="up">+${short(sp.net-b1.net)}</span> over one place.`);
+    const ref=byNet.find(x=>x.form==='Refined');
+    if(ref)lines.push(`<b>Refine and sell minerals:</b> ${esc(ref.w)} — ${short(ref.net)} ISK at your ${(ref.r.y*100).toFixed(1)}% net yield (${int(ref.r.batches)} batches${ref.r.left?`, ${int(ref.r.left)} units left unrefined`:''})${ref.units<o.qty?` <span class="dn">— buy orders there only absorb about ${Math.round(ref.units/o.qty*100)}% of the minerals</span>`:''} <span class="mute" title="${esc(ref.mins)}">· ${esc(ref.mins)}</span>. ${ref===b1?'<span class="up">That\'s the best option.</span>':`<span class="dn">${short(b1.net-ref.net)} less</span> than the best ore sale.`}`);
+    else if(oreInfo(o.base)&&o.qty<100)lines.push('<span class="mute">Under 100 units — too few to refine.</span>');
     if(perJ&&perJ!==b1)lines.push(`<b>Best per jump flown:</b> ${esc(perJ.w)}, ${perJ.form.toLowerCase()} — ${short(perJ.net/perJ.flown)} ISK per jump.`);
     if(lst&&b1)lines.push(`<b>Or list a sell order</b> in ${esc(lst.w)} (${lst.form.toLowerCase()}) at ${isk(lst.price)} → ${short(lst.net)} ISK after fees, ${lst.net>b1.net?`<span class="up">+${short(lst.net-b1.net)}</span>`:`<span class="dn">${short(lst.net-b1.net)}</span>`} vs selling now${lst.days!=null?`, but at least ${lst.days<1?'under a day':Math.ceil(lst.days)+' days'} to sell even if you took all of the region's trade`:''}.`);
-    const rows=byNet.map((x,i)=>`<tr class="${i===0?'best':''}"><td class="w">${esc(x.w)}</td><td><span class="pill ${x.form==='Compressed'?'c':''}">${x.form}</span></td><td class="num">${x.units>=o.qty?'All':int(x.units)}</td><td class="num">${isk(x.avg)}</td><td class="num mute">${isk(x.low)}</td><td class="num up"><b>${short(x.net)}</b></td><td class="num mute">${fmtJ(x)}</td><td class="num">${x.flown>0?short(x.net/x.flown):x.w==='Near you'?'—':'—'}</td></tr>`).join('');
+    const rows=byNet.map((x,i)=>`<tr class="${i===0?'best':''}"><td class="w">${esc(x.w)}</td><td><span class="pill ${x.form==='Compressed'?'c':x.form==='Refined'?'r':''}">${x.form}</span></td><td class="num">${x.units>=o.qty?'All':int(x.units)}</td><td class="num">${isk(x.avg)}</td><td class="num mute">${isk(x.low)}</td><td class="num up"><b>${short(x.net)}</b></td><td class="num mute">${fmtJ(x)}</td><td class="num">${x.flown>0?short(x.net/x.flown):x.w==='Near you'?'—':'—'}</td></tr>`).join('');
     return `<div class="oc"><div class="och"><a class="il nm" href="#${forms[0].t.id}"><img src="${IMG(forms[0].t.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(o.base)}</span></a><span class="mute">× ${int(o.qty)}</span>${head}</div>
       <div class="arb">${lines.join('<br>')||'No buy orders found for this ore.'}</div>
       <div class="scroll" style="max-height:none"><table><thead><tr><th>Where</th><th>Form</th><th class="num">Units fill</th><th class="num">Avg price</th><th class="num">Lowest order hit</th><th class="num">Net after tax</th><th class="num">Hauling</th><th class="num">Per jump flown</th></tr></thead><tbody>${rows||'<tr><td colspan="8" class="empty">No buy orders</td></tr>'}</tbody></table></div></div>`;
@@ -1008,6 +1047,39 @@ function renderOre(){
     .map(([c,l,v,s])=>`<div class="stat ${c}"><span>${esc(l)}</span><b title="${isk(v)} ISK">${v==null?'—':short(v)+' ISK'}</b><i class="mute">${esc(s)}</i></div>`).join('')+
     `<div class="stat"><span>Volume to haul</span><b>${vComp?int(vComp)+' m³':int(vRaw)+' m³'}</b><i class="mute">${vComp&&vRaw?`compressed · raw would be ${int(vRaw)} m³`:vComp?'compressed':'raw'}</i></div>`;
 }
+
+// ---------- reprocessing ----------
+const MIN={Tritanium:34,Pyerite:35,Mexallon:36,Isogen:37,Nocxium:38,Zydrine:39,Megacyte:40,Morphite:11399};
+// Minerals per 100-unit portion at 100% yield (EVE University wiki, checked against EVE Ref). Grades add 5/10/15%.
+const ORE={Veldspar:{Tritanium:400},Scordite:{Tritanium:150,Pyerite:110},Pyroxeres:{Pyerite:90,Mexallon:30},Plagioclase:{Tritanium:175,Mexallon:70},Omber:{Pyerite:90,Isogen:75},Kernite:{Mexallon:60,Isogen:120},Jaspet:{Mexallon:150,Nocxium:50},Hemorphite:{Isogen:240,Nocxium:90},Hedbergite:{Pyerite:450,Nocxium:120},'Dark Ochre':{Mexallon:1360,Isogen:1200,Nocxium:320},Gneiss:{Pyerite:2000,Mexallon:1500,Isogen:800},Crokite:{Pyerite:800,Mexallon:2000,Nocxium:800},Bistot:{Pyerite:3200,Mexallon:1200,Zydrine:160},Arkonor:{Pyerite:3200,Mexallon:1200,Megacyte:120},Mercoxit:{Morphite:140},Spodumain:{Tritanium:48000,Isogen:1000,Nocxium:160,Zydrine:80,Megacyte:40},Bezdnacine:{Tritanium:40000,Isogen:4800,Megacyte:128},Rakovene:{Tritanium:40000,Isogen:3200,Zydrine:200},Talassonite:{Tritanium:40000,Nocxium:960,Megacyte:32},Eifyrium:{Zydrine:266},Ytirium:{Isogen:240},Ducinium:{Megacyte:170},Mordunium:{Pyerite:97},Kylixium:{Tritanium:300,Pyerite:200,Mexallon:550},Griemeer:{Tritanium:250,Isogen:80},Nocxite:{Tritanium:900,Pyerite:150,Nocxium:105},Hezorime:{Tritanium:2000,Isogen:120,Zydrine:60},Ueganite:{Tritanium:800,Megacyte:40}};
+// Pre-Catalyst variant names (II, III, IV grade), so older pastes still match.
+const ALIAS=new Map();
+'Veldspar:Concentrated,Dense,Stable;Scordite:Condensed,Massive,Glossy;Pyroxeres:Solid,Viscous,Opulent;Plagioclase:Azure,Rich,Sparkling;Omber:Silvery,Golden,Platinoid;Kernite:Luminous,Fiery,Resplendant;Jaspet:Pure,Pristine,Immaculate;Hemorphite:Vivid,Radiant,Scintillating;Hedbergite:Vitric,Glazed,Lustrous;Gneiss:Iridescent,Prismatic,Brilliant;Dark Ochre:Onyx,Obsidian,Jet;Spodumain:Bright,Gleaming,Dazzling;Crokite:Sharp,Crystalline,Pellucid;Bistot:Triclinic,Monoclinic,Cubic;Arkonor:Crimson,Prime,Flawless;Mercoxit:Magma,Vitreous;Mordunium:Plum,Prize,Plunder;Ytirium:Bootleg,Firewater,Moonshine;Eifyrium:Doped,Boosted,Augmented;Ducinium:Noble,Royal,Imperial;Griemeer:Clear,Inky,Opaque;Hezorime:Dull,Serrated,Sharp;Kylixium:Kaolin,Argil,Adobe;Nocxite:Fragrant,Intoxicating,Ambrosial;Ueganite:Foggy,Overcast,Stormy'
+  .split(';').forEach(r=>{const [b,v]=r.split(':');v.split(',').forEach((a,i)=>ALIAS.set((a+' '+b).toLowerCase(),{b,m:[1.05,1.10,1.15][i]}))});
+function oreInfo(name){
+  let n=String(name).replace(/^(batch\s+)?compressed\s+/i,'').trim(),mult=1;
+  const g=n.match(/^(.*?)\s+(II|III|IV)-Grade$/i);
+  if(g){n=g[1];mult={II:1.05,III:1.10,IV:1.15}[g[2].toUpperCase()]}else{const a=ALIAS.get(n.toLowerCase());if(a){n=a.b;mult=a.m}}
+  const key=Object.keys(ORE).find(k=>k.toLowerCase()===n.toLowerCase());
+  return key?{base:key,mult,mins:ORE[key]}:null;
+}
+const RS_DEF={fac:'npc',rig:'0',sec:'high',r:5,re:5,op:4,imp:'0',tax:0};
+let RS=Object.assign({},RS_DEF,store.get('refine',{}));
+const FACN={npc:'NPC station',cit:'Citadel / EC',ath:'Athanor',tat:'Tatara'};
+function refineYield(){
+  const rig=+RS.rig,base=RS.fac==='npc'?50:(50+rig)*(1+(rig>0?{high:0,low:.06,null:.12}[RS.sec]:0))*(1+({cit:0,ath:.02,tat:.055}[RS.fac]||0));
+  return base/100*(1+0.03*RS.r)*(1+0.02*RS.re)*(1+0.02*RS.op)*(1+(+RS.imp||0));
+}
+const netYield=()=>refineYield()*(1-Math.min(100,Math.max(0,+RS.tax||0))/100);
+function refineOut(info,qty){const y=netYield(),batches=Math.floor(qty/100),out={};for(const [m,q] of Object.entries(info.mins))out[m]=Math.floor(batches*Math.round(q*info.mult)*y);return {out,batches,left:qty-batches*100,y}}
+async function minBest(h,m){return best(await getOrders(h.r,MIN[m]),h,true)}
+['rsR','rsRe','rsOp'].forEach(id=>$('#'+id).innerHTML=[0,1,2,3,4,5].map(l=>`<option value="${l}">Level ${['0','I','II','III','IV','V'][l]}</option>`).join(''));
+function showRS(){$('#rsFac').value=RS.fac;$('#rsRig').value=RS.rig;$('#rsSec').value=RS.sec;$('#rsR').value=RS.r;$('#rsRe').value=RS.re;$('#rsOp').value=RS.op;$('#rsImp').value=RS.imp;$('#rsTax').value=RS.tax;
+  const up=RS.fac!=='npc';$('#rsRig').disabled=!up;$('#rsSec').disabled=!up||+RS.rig===0;
+  $('#rsSum').textContent=`${(refineYield()*100).toFixed(1)}% yield${+RS.tax?` − ${RS.tax}% tax`:''} · ${FACN[RS.fac]}${up&&+RS.rig?` · T${RS.rig===('3')?2:1} rig, ${RS.sec}-sec`:''}`}
+['rsFac','rsRig','rsSec','rsR','rsRe','rsOp','rsImp','rsTax'].forEach(id=>$('#'+id).addEventListener('input',()=>{
+  RS={fac:$('#rsFac').value,rig:$('#rsRig').value,sec:$('#rsSec').value,r:+$('#rsR').value,re:+$('#rsRe').value,op:+$('#rsOp').value,imp:$('#rsImp').value,tax:+$('#rsTax').value||0};store.set('refine',RS);showRS();
+  if(OR.res)$('#orMsg').textContent='Refining setup changed — press Plan sale to update.';if(CP.rows.length)$('#cpMsg').textContent='Refining setup changed — press Find profits to update the Refine column.'}));
 
 // ---------- compression profits ----------
 const CP={rows:[],sort:'tot',dir:-1,tok:0};
@@ -1046,7 +1118,9 @@ $('#cpGo').onclick=async()=>{
         let A=null;
         for(const a of hubs)for(const b of hubs){const x=haul(Rw[a.k],Cm[b.k],Infinity,0,st);if(x.units>0&&x.profit>0&&(!A||x.profit>A.x.profit))A={a,b,x}}
         const own=rawB!=null&&compB!=null?(compB-rawB)*(1-st):null;
-        CP.rows.push({id:p.raw.id,n:p.raw.name,rawB,compB,rawBh,compBh,own,ownP:own!=null&&rawB?own/(rawB*(1-st)):null,
+        let ref=null;const inf=oreInfo(p.raw.name);
+        if(inf){const y=netYield();for(const h of hubs){let v=0,ok=true;for(const [m,q] of Object.entries(inf.mins)){const b=await minBest(h,m);if(b.buy==null){ok=false;break}v+=Math.round(q*inf.mult)*y/100*b.buy}if(ok){v*=(1-st);if(ref==null||v>ref)ref=v}}}
+        CP.rows.push({id:p.raw.id,n:p.raw.name,rawB,compB,ref,refWin:ref!=null&&ref>Math.max(rawB||0,compB||0)*(1-st),rawBh,compBh,own,ownP:own!=null&&rawB?own/(rawB*(1-st)):null,
           per:A?A.x.profit/A.x.units:null,units:A?A.x.units:0,tot:A?A.x.profit:0,cost:A?A.x.cost:0,ra:A&&A.a,rb:A&&A.b,vs:vr>0&&vc>0?1-vc/vr:null});
       }catch(e){}
       done++;if(my===CP.tok){bar.style.width=(2+98*done/pairs.length)+'%';msg.textContent=`Checked ${done} of ${pairs.length} ${CP.where}…`;if(done%15===0)renderCP()}});
@@ -1061,14 +1135,15 @@ function renderCP(){
   const rows=CP.rows.filter(r=>min<=0||r.tot>=min);
   rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
   const sub=r=>{const bits=[];if(CP.any&&r.ra)bits.push(`buy raw ${esc(r.ra.n)} → sell ${esc(r.rb.n)}`);if(CP.any&&r.own!=null&&r.rawBh&&r.compBh&&r.rawBh!==r.compBh)bits.push(`own ore: raw best in ${esc(r.rawBh.n)}, compressed in ${esc(r.compBh.n)}`);return bits.length?`<br><span class="mute" style="font-size:12.5px">${bits.join(' · ')}</span>`:''};
-  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
-    :`<tr><td colspan="9" class="empty">Nothing above your minimum profit right now.</td></tr>`;
+  $('#cpT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a>${sub(r)}</td><td class="num" title="${isk(r.rawB)}">${short(r.rawB)}</td><td class="num" title="${isk(r.compB)}">${short(r.compB)}</td><td class="num" title="${isk(r.ref)}">${r.ref==null?'—':r.refWin?`<b style="color:var(--acc)">${short(r.ref)}</b>`:short(r.ref)}</td><td class="num ${r.own==null?'':r.own>0?'up':'dn'}" title="${isk(r.own)}">${r.own==null?'—':(r.own>0?'+':'')+short(r.own)}</td><td class="num ${r.ownP==null?'':r.ownP>0?'up':'dn'}">${pct(r.ownP)}</td><td class="num ${r.per>0?'up':''}" title="${isk(r.per)}">${r.per==null?'—':'+'+short(r.per)}</td><td class="num">${r.units?int(r.units):'—'}</td><td class="num"><b class="${r.tot>0?'up':''}">${r.tot>0?'+'+short(r.tot):'—'}</b></td><td class="num mute">${r.vs==null?'—':Math.round(r.vs*100)+'%'}</td></tr>`).join('')
+    :`<tr><td colspan="10" class="empty">Nothing above your minimum profit right now.</td></tr>`;
   const pos=CP.rows.filter(r=>r.own>0),arb=CP.rows.filter(r=>r.tot>0),bo=pos.slice().sort((a,b)=>b.ownP-a.ownP)[0],ba=arb.slice().sort((a,b)=>b.tot-a.tot)[0];
   const sm=$('#cpSum');sm.hidden=false;
   sm.innerHTML=[
     ['pos','Worth compressing your own',`${pos.length} of ${CP.rows.length}`,'items where compressed buy orders pay more'],
     ['pos','Biggest uplift for your ore',bo?pct(bo.ownP):'—',bo?esc(bo.n):'none right now'],
     ['pos','Buy-compress-sell chances',String(arb.length),'items with profit at today\'s orders'],
+    ['','Better refined',`${CP.rows.filter(r=>r.refWin).length} of ${CP.rows.filter(r=>r.ref!=null).length}`,`ores worth more as minerals at ${(netYield()*100).toFixed(1)}% yield`],
     ['pos','Best one right now',ba?'+'+short(ba.tot)+' ISK':'—',ba?`${esc(ba.n)} · ${int(ba.units)} units for ${short(ba.cost)}`:'none right now']
   ].map(([c,l,v,s2])=>`<div class="stat ${c}"><span>${l}</span><b>${v}</b><i class="mute">${s2}</i></div>`).join('');
 }
@@ -1212,7 +1287,7 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 $('#brand').onclick=()=>{location.hash='home'};
-showFees();setScope(state.scope);setMode(state.mode);orMode(store.get('orMode','sell'));initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();
+showFees();setScope(state.scope);setMode(state.mode);orMode(store.get('orMode','sell'));showRS();initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();
 }
 </script>
 </body>
