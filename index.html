@@ -527,14 +527,18 @@ async function esi(path,{ttl=300e3,method='GET',body,token}={}){
   return p;
 }
 const dropOrders=()=>[...cache.keys()].filter(k=>k.includes('/orders/')).forEach(k=>cache.delete(k));
+// PLEX trades on CCP's single Global PLEX Market (region 19000001) since July 2025, not at hubs.
+const GLOBAL_REGION=19000001,GLOBAL_TYPES=new Set([44992]);
+const isGlobal=t=>GLOBAL_TYPES.has(+t);
 async function getOrders(region,type){
+  if(isGlobal(type)&&region!==GLOBAL_REGION)return (await getOrders(GLOBAL_REGION,type)).map(o=>Object.assign({},o,{_g:true}));
   const first=await esi(`/markets/${region}/orders/?order_type=all&type_id=${type}`);
   if(first.notFound)return [];
   let all=first.data;
   for(let pg=2;pg<=(first.pages||1);pg++){const r=await esi(`/markets/${region}/orders/?order_type=all&type_id=${type}&page=${pg}`);if(r.notFound||!r.data.length)break;all=all.concat(r.data)}
   return all;
 }
-async function getHistory(region,type){const r=await esi(`/markets/${region}/history/?type_id=${type}`,{ttl:3600e3});return r.notFound?[]:r.data.slice().sort((a,b)=>a.date<b.date?-1:1)}
+async function getHistory(region,type){if(isGlobal(type)&&region!==GLOBAL_REGION)region=GLOBAL_REGION;const r=await esi(`/markets/${region}/history/?type_id=${type}`,{ttl:3600e3});return r.notFound?[]:r.data.slice().sort((a,b)=>a.date<b.date?-1:1)}
 async function typeInfo(id){const r=await esi(`/universe/types/${id}/`,{ttl:864e5});if(r.notFound)throw new Error(`No item with type ID ${id}.`);return r.data}
 async function groupName(id){try{const r=await esi(`/universe/groups/${id}/`,{ttl:864e5});return r.data?.name||''}catch(e){return ''}}
 async function resolveNames(names){ // -> Map(lowercase name -> {id,name})
@@ -639,7 +643,7 @@ const state={type:null,info:null,hub:store.get('hub','jita'),scope:store.get('sc
 let tok=0;
 const hub=()=>HUBS.find(h=>h.k===state.hub)||HUBS[0];
 const inScope=(o,h)=>state.scope==='region'||o.location_id===h.s;
-const best=(orders,h,stationOnly)=>{const f=orders.filter(o=>stationOnly?o.location_id===h.s:inScope(o,h));const s=f.filter(o=>!o.is_buy_order).sort((a,b)=>a.price-b.price),b=f.filter(o=>o.is_buy_order).sort((a,b)=>b.price-a.price);
+const best=(orders,h,stationOnly)=>{const f=orders.filter(o=>o._g||(stationOnly?o.location_id===h.s:inScope(o,h)));const s=f.filter(o=>!o.is_buy_order).sort((a,b)=>a.price-b.price),b=f.filter(o=>o.is_buy_order).sort((a,b)=>b.price-a.price);
   return {sell:s.length?s[0].price:null,buy:b.length?b[0].price:null,sv:s.reduce((a,o)=>a+o.volume_remain,0),bv:b.reduce((a,o)=>a+o.volume_remain,0),s,b}};
 function err(m){const e=$('#err');e.hidden=!m;e.textContent=m||''}
 function view(v){state.view=v;['home','item','appraise','scan','ore','pilot'].forEach(x=>$('#v-'+x).hidden=x!==v);
@@ -664,9 +668,10 @@ const q=$('#q'),dd=$('#dd');let sel=0,opts=[];
 function suggest(){
   const v=q.value.trim(),lv=v.toLowerCase();
   if(!v){dd.hidden=true;return}
-  const src=IDX.list||ITEMS,m=[];
+  const src=IDX.list?IDX.list.concat(ITEMS.filter(i=>!IDX.map.has(i.id))):ITEMS,m=[];
   for(const i of src){const l=i.l||(i.l=i.n.toLowerCase());if(l.includes(lv))m.push(i)}
-  m.sort((a,b)=>(b.l===lv)-(a.l===lv)||(b.l.startsWith(lv))-(a.l.startsWith(lv))||a.n.length-b.n.length||(a.n<b.n?-1:1));
+  const rank=i=>i.l===lv?0:i.l.startsWith(lv)?1:(' '+i.l).includes(' '+lv)||i.l.includes('-'+lv)?2:3;
+  m.sort((a,b)=>rank(a)-rank(b)||(CAT.has(b.id)-CAT.has(a.id))||a.n.length-b.n.length||(a.n<b.n?-1:1));
   opts=m.slice(0,12).map(i=>({id:i.id,n:i.n,c:CAT.get(i.id)||''}));
   if(/^\d+$/.test(v))opts.unshift({id:+v,n:`Open type ID ${v}`,c:'Type ID'});
   else if(!m.some(i=>i.l===lv))opts.push({look:v,n:`Look up “${v}” by exact name`,c:'ESI'});
@@ -731,7 +736,7 @@ function renderOrders(){
   const ch=n=>{const a=hist.length>n?hist[hist.length-1-n].average:null;return last&&a?last.average/a-1:null};
   const spread=b.sell&&b.buy?(b.sell-b.buy)/b.sell:null;
   const nm=netMargin(b.buy,b.sell);
-  const scopeL=state.scope==='station'?h.n+' station':h.rn;
+  const scopeL=isGlobal(state.type)?'Global PLEX market':state.scope==='station'?h.n+' station':h.rn;
   const cell=(cls,lab,val,sub)=>`<div class="stat ${cls}"><span>${lab}</span><b title="${val.t||''}">${val.v}</b>${sub||''}</div>`;
   const dlt=v=>v==null?'':`<i class="${v>=0?'up':'dn'}">${pct(v)}</i>`;
   $('#stats').innerHTML=[
@@ -746,7 +751,7 @@ function renderOrders(){
   const exp=o=>{const d=(Date.parse(o.issued)+o.duration*864e5-now)/864e5;return d<1?Math.max(0,Math.round(d*24))+'h':Math.floor(d)+'d'};
   const rng=r=>r==='station'?'Station':r==='solarsystem'?'System':r==='region'?'Region':(+r===1?'1 jump':r+' jumps');
   const rows=(list,isBuy)=>{if(!list.length)return `<tr><td colspan="4" class="empty">No ${isBuy?'buy':'sell'} orders in ${esc(scopeL)}</td></tr>`;
-    return list.slice(0,60).map((o,i)=>`<tr class="${i===0?'best':''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${isBuy?`${rng(o.range)} · `:''}<span data-loc="${o.location_id}"></span></td><td class="num mute">${exp(o)}</td></tr>`).join('')};
+    return list.slice(0,60).map((o,i)=>`<tr class="${i===0?'best':''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g?'Global PLEX market':`${isBuy?`${rng(o.range)} · `:''}<span data-loc="${o.location_id}"></span>`}</td><td class="num mute">${exp(o)}</td></tr>`).join('')};
   $('#sellT').innerHTML=rows(b.s,false);$('#buyT').innerHTML=rows(b.b,true);
   $('#sellSum').textContent=`${b.s.length} orders${b.s.length>60?' · top 60 shown':''}`;$('#buySum').textContent=`${b.b.length} orders${b.b.length>60?' · top 60 shown':''}`;
   resolveLocs([...b.s.slice(0,60),...b.b.slice(0,60)].map(o=>o.location_id));
@@ -779,6 +784,7 @@ function paintHubs(){
     return `<tr class="${h.k===state.hub?'cur':''}"><td class="n">${h.n}${h===lo?'<span class="tag s">cheapest</span>':''}${h===hi?'<span class="tag b">top buy</span>':''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp==null?'—':(sp*100).toFixed(1)+'%'}</td><td class="num ${nm.net==null?'':nm.net>0?'up':'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p==null?'—':pct(nm.p)}</td></tr>`}).join('');
   const arb=$('#arb');
   if(!state.type)return;
+  if(isGlobal(state.type)){arb.textContent='PLEX trades on one global market, so every hub sees the same orders and there is nothing to haul.';$('#haulWrap').hidden=true;return}
   if(done.length+HUBS.filter(h=>res[h.k]?.e).length<HUBS.length){arb.textContent='Loading hubs…';return}
   const cap=+$('#cargo').value||0,vol=volCache.get(state.type)||0,rank=$('#haulRank').value,secure=$('#routeF').value==='secure';
   const routes=[];
@@ -832,7 +838,7 @@ function drawChart(){
   const W=svg.clientWidth,H=svg.clientHeight;tip.hidden=true;
   if(!W||!H)return;
   if(state.mode==='rec'){drawRec(W,H);return}
-  $('#histNote').textContent=`History covers the whole ${hub().rn} region, as reported by CCP. Updated once a day after downtime.`;
+  $('#histNote').textContent=isGlobal(state.type)?'PLEX trades on CCP\'s single Global PLEX Market, so this history and every price on this page are the same whichever hub you pick. Updated once a day after downtime.':`History covers the whole ${hub().rn} region, as reported by CCP. Updated once a day after downtime.`;
   const all=state.hist;const d=state.range?all.slice(-state.range):all.slice();
   if(!d.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#a8958c" font-size="15">${state.orders?'No trades recorded in this region':'Loading history…'}</text>`;C=null;return}
   const narrow=W<520,pl=6,pr=narrow?50:70,pt=10,pb=24,gap=12;
