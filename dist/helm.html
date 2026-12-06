@@ -1736,7 +1736,7 @@ textarea:focus {
 
   <section id="v-scan" class="card tool" hidden>
     <h1>Station trading scanner</h1>
-    <p>Ranks items by what you'd make placing a buy order and a sell order at the same hub station, after your broker fees and sales tax, against how much actually trades each day. One scan requests two pages from ESI per item, so large sets take a minute.</p>
+    <p>Station trading: you place a buy order at the top buy price and wait for sellers to fill it, then list the items with a sell order at the lowest sell price and wait for buyers. Net / unit is the sell price minus broker fee and sales tax, less the buy price plus broker fee. Buying from sell orders and dumping into buy orders straight away always loses at one station, which is why the scanner works the other way round. One scan requests two pages from ESI per item, so large sets take a minute.</p>
     <div class="row">
       <label>Item set<select id="scSet"></select></label>
       <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
@@ -1745,7 +1745,7 @@ textarea:focus {
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
-    <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy">Buy order</th><th class="num" data-k="sell">Sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+    <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="Highest buy order — you place your buy order here">You buy at</th><th class="num" data-k="sell" title="Lowest sell order — you place your sell order here">You sell at</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
     <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
   </section>
 
@@ -2046,6 +2046,7 @@ textarea:focus {
       <label class="w">Broker fee override %<input class="inp" id="fOv" type="number" min="0" max="10" step="0.01" placeholder="Auto — set this for player structures"></label>
     </div>
     <div class="fout"><div>Sales tax<b id="fSt">—</b></div><div>Broker fee<b id="fBf">—</b></div></div>
+    <div class="sub" id="fSrc" role="status"></div>
   </section>
   <section class="card side">
     <h2>Data</h2>
@@ -2816,16 +2817,18 @@ $('#snapClear').onclick = () => {
 };
 
 // ---------- fees ----------
-const FEES_DEF = { acc: 4, br: 4, abr: 0, fs: 0, cs: 0, ov: '' };
+// man: the user has typed their own values, so a pilot sync no longer overwrites them (see feeSrc)
+const FEES_DEF = { acc: 4, br: 4, abr: 0, fs: 0, cs: 0, ov: '', man: false };
 let FS = Object.assign({}, FEES_DEF, store.get('fees', {}));
 // Fees at a hub. Broker fee depends on your standing with the station owner's faction and corporation, so for
 // a hub other than the selected one it uses that hub's owner standings when known (HSTAND, filled on sync).
 function fees(h) {
   const st = 0.075 * (1 - 0.11 * FS.acc);
-  const sd = h && h.k !== state.hub && typeof HSTAND !== 'undefined' ? HSTAND.get(h.k) : null,
+  const sd = h && h.k !== state.hub && !FS.man && typeof HSTAND !== 'undefined' ? HSTAND.get(h.k) : null,
     fs = sd ? sd.fs : +FS.fs || 0,
     cs = sd ? sd.cs : +FS.cs || 0;
-  const auto = Math.max(0, 3 - 0.3 * FS.br - 0.03 * fs - 0.02 * cs) / 100;
+  // NPC station broker fee: 3% base, never below CCP's 1% floor
+  const auto = Math.max(1, 3 - 0.3 * FS.br - 0.03 * fs - 0.02 * cs) / 100;
   const ov = FS.ov === '' || FS.ov == null || isNaN(+FS.ov) ? null : +FS.ov / 100;
   return { st, bf: ov ?? auto };
 }
@@ -2853,8 +2856,11 @@ function showFees() {
   $('#fSt').textContent = (f.st * 100).toFixed(2) + '%';
   $('#fBf').textContent = (f.bf * 100).toFixed(2) + '%';
 }
-function onFees() {
+// A change from the user (not from a sync) switches to their own values; the override % is separate.
+function onFees(e) {
+  const man = FS.man || !!(e && e.target && e.target.id !== 'fOv');
   FS = {
+    man,
     acc: +$('#fAcc').value,
     br: +$('#fBr').value,
     abr: +$('#fAbr').value,
@@ -2872,7 +2878,42 @@ function onFees() {
   renderHelper();
   renderOre();
   if (AP.rows) renderAp();
+  feeSrc();
 }
+// Where the Fees & skills values come from: the logged-in character's skills and standings, or the user.
+const LVL = ['0', 'I', 'II', 'III', 'IV', 'V'];
+function feeSrc() {
+  const el = $('#fSrc'),
+    c = typeof activeChar === 'function' ? activeChar() : null,
+    api = typeof PILOT !== 'undefined' && PILOT.feeApi && c && PILOT.feeApi.id === c.id ? PILOT.feeApi : null;
+  if (!el) return;
+  if (!c) {
+    el.textContent = 'Set by hand. Log in under My pilot to fill these from your character.';
+    return;
+  }
+  if (!hasScope(c, 'esi-skills.read_skills.v1') && !api) {
+    el.textContent = `Set by hand — ${c.name}'s login doesn't include skills access. Log in again under My pilot to allow it.`;
+    return;
+  }
+  if (!api) {
+    el.textContent = PILOT.busy
+      ? `Loading ${c.name}'s skills…`
+      : `Press Sync under My pilot to load ${c.name}'s skills.`;
+    return;
+  }
+  const has = `Accounting ${LVL[api.acc]}, Broker Relations ${LVL[api.br]}, Advanced Broker Relations ${LVL[api.abr]}`;
+  el.innerHTML = FS.man
+    ? `Your own values. ${esc(c.name)} has ${has}. <button type="button" class="btn sm" id="fUseApi">Use ${esc(c.name)}'s skills</button>`
+    : `From ${esc(c.name)}'s skills${PILOT.standApi ? ' and standings' : ''}: ${has}. Changing a value switches to your own.`;
+}
+$('#fSrc').addEventListener('click', e => {
+  if (e.target.id !== 'fUseApi') return;
+  FS.man = false;
+  Object.assign(FS, { acc: PILOT.feeApi.acc, br: PILOT.feeApi.br, abr: PILOT.feeApi.abr }, PILOT.standApi || {});
+  store.set('fees', FS);
+  showFees();
+  onFees();
+});
 ['fAcc', 'fBr', 'fAbr', 'fFs', 'fCs', 'fOv'].forEach(id => $('#' + id).addEventListener('input', onFees));
 
 // ---------- state ----------
@@ -4595,7 +4636,7 @@ function renderScan() {
     minP = (+$('#scPct').value || 0) / 100;
   const rows = SC.rows
     .map(r => {
-      const m = netMargin(r.buy, r.sell);
+      const m = netMargin(r.buy, r.sell, SC.hub);
       return Object.assign({}, r, {
         net: m.net,
         pct: m.p,
@@ -5994,9 +6035,11 @@ async function applyStandings() {
     const x = sd.find(s => s.from_id === id);
     return x ? Math.round(x.standing * 100) / 100 : 0;
   };
-  FS.fs = o.faction ? val(o.faction) : 0;
-  FS.cs = val(o.corp);
-  store.set('fees', FS);
+  PILOT.standApi = { fs: o.faction ? val(o.faction) : 0, cs: val(o.corp) };
+  if (!FS.man) {
+    Object.assign(FS, PILOT.standApi);
+    store.set('fees', FS);
+  }
   await pool(
     HUBS.filter(h => !h.struct && h.s),
     3,
@@ -6019,6 +6062,7 @@ async function syncPilot() {
   const c = activeChar();
   if (!c || PILOT.busy) return;
   PILOT.busy = true;
+  if (PILOT.feeApi && PILOT.feeApi.id !== c.id) PILOT.feeApi = PILOT.standApi = null;
   PILOT.msg = 'Syncing…';
   renderPilotCard();
   err('');
@@ -6047,9 +6091,15 @@ async function syncPilot() {
         out.forEach(x => nm.set(x.id, x.name));
         const lv = {};
         sk.forEach(x => (lv[nm.get(x.skill_id)] = x.active_skill_level ?? x.trained_skill_level));
+        PILOT.feeApi = {
+          id: c.id,
+          acc: lv.Accounting || 0,
+          br: lv['Broker Relations'] || 0,
+          abr: lv['Advanced Broker Relations'] || 0,
+        };
         Object.entries(SK).forEach(([n, k]) => {
           const v = lv[n] || 0;
-          if (k in FS) FS[k] = v;
+          if (k in FS && !FS.man) FS[k] = v;
           if (k in RS) RS[k] = v;
         });
         const op = Object.entries(lv)
@@ -6115,6 +6165,7 @@ async function syncPilot() {
   if (state.view === 'pilot') renderPilotView();
 }
 function renderPilotCard() {
+  feeSrc();
   const box = $('#pilotCard'),
     all = Object.values(chars()),
     c = activeChar(),
