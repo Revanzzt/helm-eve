@@ -9,7 +9,8 @@ const qtyOf = s => {
 };
 function parseList(txt) {
   const items = new Map(),
-    order = [];
+    order = [],
+    charges = new Map(); // ammo loaded in fitted modules: EFT doesn't say how many, so it's listed, not priced
   let inFit = false;
   const put = (name, qty) => {
     name = name.trim().replace(/\s+/g, ' ');
@@ -39,12 +40,18 @@ function parseList(txt) {
     let r;
     if ((r = l.match(/^(.+?)\s+x\s?([\d,.' ]+)$/i))) put(r[1], qtyOf(r[2]));
     else if ((r = l.match(/^([\d,.' ]+?)\s?x\s+(.+)$/i))) put(r[2], qtyOf(r[1]));
-    else if (inFit && l.includes(',')) put(l.split(',')[0], 1);
+    else if (inFit && l.includes(',')) {
+      const [mod, ch] = l.split(',');
+      put(mod, 1);
+      if (ch && ch.trim()) charges.set(ch.trim(), (charges.get(ch.trim()) || 0) + 1);
+    }
     else if ((r = l.match(/^(.+?)\s+([\d][\d,]*)$/))) put(r[1], qtyOf(r[2]));
     else if ((r = l.match(/^(\d[\d,]*)\s+(.+)$/))) put(r[2], qtyOf(r[1]));
     else put(l, 1);
   }
-  return order.map(k => items.get(k));
+  const out = order.map(k => items.get(k));
+  out.charges = [...charges.entries()].map(([name, mods]) => ({ name, mods }));
+  return out;
 }
 function apHubNote() {
   if (state.view === 'appraise' && AP.rows)
@@ -95,6 +102,9 @@ $('#apGo').onclick = async () => {
         r.sell = b.sell;
         r.buy = b.buy;
         r.vol = v;
+        // totals walk down the order book: a big stack doesn't all sell at the top price
+        r.bw = walkBook(b.b, r.qty);
+        r.sw = walkBook(b.s, r.qty);
       } catch (e) {
         r.e = 1;
       }
@@ -104,6 +114,7 @@ $('#apGo').onclick = async () => {
     });
     AP.rows = rows;
     AP.bad = bad;
+    AP.charges = list.charges || [];
     AP.hubName = h.n + ' station';
     AP.hub = h;
     renderAp();
@@ -120,7 +131,7 @@ function renderAp() {
   const rows = AP.rows || [],
     f = fees();
   const T = rows.reduce(
-    (a, r) => ({ s: a.s + (r.sell || 0) * r.qty, b: a.b + (r.buy || 0) * r.qty, v: a.v + (r.vol || 0) * r.qty }),
+    (a, r) => ({ s: a.s + (r.sw ? r.sw.gross : 0), b: a.b + (r.bw ? r.bw.gross : 0), v: a.v + (r.vol || 0) * r.qty }),
     { s: 0, b: 0, v: 0 }
   );
   AP.T = T;
@@ -128,8 +139,8 @@ function renderAp() {
   $('#apTblWrap').hidden = !rows.length;
   $('#apStats').innerHTML =
     [
-      ['sell', 'Sell value', T.s, 'at lowest sell orders'],
-      ['buy', 'Buy value', T.b, 'at highest buy orders'],
+      ['sell', 'Sell value', T.s, 'walking up the sell orders'],
+      ['buy', 'Buy value', T.b, 'walking down the buy orders'],
       ['', 'Instant sell after tax', T.b * (1 - f.st), `${(f.st * 100).toFixed(2)}% sales tax`],
       ['', 'Listed for sale, net', T.s * (1 - f.st - f.bf), 'after broker fee and tax'],
     ]
@@ -147,14 +158,28 @@ function renderAp() {
     .sort((a, b) => (b.sell || 0) * b.qty - (a.sell || 0) * a.qty)
     .map(
       r =>
-        `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e ? 'error' : isk(r.sell)}</td><td class="num dn">${isk(r.sell == null ? null : r.sell * r.qty)}</td><td class="num">${r.e ? 'error' : isk(r.buy)}</td><td class="num up">${isk(r.buy == null ? null : r.buy * r.qty)}</td><td class="num" title="${r.repInfo ? esc(r.repInfo) : ''}">${r.rep == null ? (AP.repBusy ? '…' : '—') : r.rep > (r.buy || 0) * r.qty * (1 - f.st) + 0.5 ? `<b style="color:var(--acc)" title="Reprocessing pays more than selling">▲ ${isk(r.rep)}</b>` : isk(r.rep)}</td><td class="num mute">${int((r.vol || 0) * r.qty)} m³</td></tr>`
+        `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e ? 'error' : isk(r.sell)}</td><td class="num dn"${r.sw && r.sw.short ? ` title="Only ${int(r.sw.units)} of ${int(r.qty)} are for sale here"` : ''}>${isk(r.sw && r.sw.units ? r.sw.gross : null)}${r.sw && r.sw.short ? ' ⚠' : ''}</td><td class="num">${r.e ? 'error' : isk(r.buy)}</td><td class="num up"${r.bw && r.bw.short ? ` title="Buy orders here only take ${int(r.bw.units)} of ${int(r.qty)}"` : ''}>${isk(r.bw && r.bw.units ? r.bw.gross : null)}${r.bw && r.bw.short ? ' ⚠' : ''}</td><td class="num" title="${r.repInfo ? esc(r.repInfo) : ''}">${r.rep == null ? (AP.repBusy ? '…' : '—') : r.rep > (r.bw ? r.bw.gross : 0) * (1 - f.st) + 0.5 ? `<b style="color:var(--acc)" title="Reprocessing pays more than selling">▲ ${isk(r.rep)}</b>` : isk(r.rep)}</td><td class="num mute">${int((r.vol || 0) * r.qty)} m³</td></tr>`
     )
     .join('');
-  const bad = $('#apBad');
-  bad.hidden = !AP.bad.length;
-  bad.textContent = AP.bad.length
-    ? `Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`
-    : '';
+  const bad = $('#apBad'),
+    failed = rows.filter(r => r.e),
+    thin = rows.filter(r => r.bw && r.bw.short && r.bw.units < r.qty),
+    notes = [];
+  if (failed.length)
+    notes.push(
+      `Couldn't get prices for ${failed.length} item type${failed.length === 1 ? '' : 's'} (${failed.map(r => r.name).join(', ')}), so the totals leave ${failed.length === 1 ? 'it' : 'them'} out. Press Appraise to try again.`
+    );
+  if (thin.length)
+    notes.push(
+      `Buy orders here can't take all of ${thin.length} item type${thin.length === 1 ? '' : 's'} (marked ⚠): ${thin.map(r => `${r.name} ${int(r.bw.units)} of ${int(r.qty)}`).join(', ')}. Buy value counts only what fills.`
+    );
+  if (AP.bad.length) notes.push(`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`);
+  if ((AP.charges || []).length)
+    notes.push(
+      `Loaded charges not counted (a fitting doesn't say how many are loaded): ${AP.charges.map(c => `${c.name} in ${c.mods} module${c.mods === 1 ? '' : 's'}`).join(', ')}. Add them as cargo lines with a quantity to price them.`
+    );
+  bad.hidden = !notes.length;
+  bad.innerHTML = notes.map(esc).join('<br>');
   $('#apCopy').disabled = !rows.length;
 }
 $('#apCopy').onclick = async () => {
@@ -248,7 +273,7 @@ async function apReprocess() {
   let bestTotal = 0,
     n = 0;
   rows.forEach(r => {
-    const s = (r.buy || 0) * r.qty * (1 - st);
+    const s = (r.bw ? r.bw.gross : 0) * (1 - st);
     if (r.rep != null && r.rep > s) {
       bestTotal += r.rep;
       n++;
@@ -501,6 +526,7 @@ function walkBuys(orders, Q, st) {
   for (const o of orders) {
     if (left <= 0) break;
     const n = Math.min(left, o.volume_remain);
+    if ((o.min_volume || 1) > n) continue; // EVE won't fill a buy order below its minimum quantity
     gross += n * o.price;
     left -= n;
     low = o.price;
@@ -667,7 +693,7 @@ $('#orGo').onclick = async () => {
               w: h.n,
               form: fm.f,
               price: lp,
-              net: lp * o.qty * (1 - f.bf - f.st),
+              net: lp * o.qty * (1 - fees(h).bf - f.st),
               days: dv > 0 ? o.qty / dv : null,
               j,
             });
@@ -685,6 +711,7 @@ $('#orGo').onclick = async () => {
         for (const x of all) {
           if (left <= 0) break;
           const n = Math.min(left, x.o.volume_remain);
+          if ((x.o.min_volume || 1) > n) continue;
           left -= n;
           const g = grp.get(x.w) || { w: x.w, h: x.h, units: 0, gross: 0 };
           g.units += n;
@@ -756,7 +783,7 @@ $('#orGo').onclick = async () => {
               const pl = [];
               for (const h of HUBS) {
                 try {
-                  (await minBest(h, m)).b.forEach(x => pl.push({ p: x.price, q: x.volume_remain, h: h.n }));
+                  (await minBest(h, m)).b.forEach(x => pl.push({ p: x.price, q: x.volume_remain, mv: x.min_volume || 1, h: h.n }));
                 } catch (e) {}
               }
               pl.sort((a, b) => b.p - a.p);
@@ -764,6 +791,7 @@ $('#orGo').onclick = async () => {
               for (const x of pl) {
                 if (left <= 0) break;
                 const n = Math.min(left, x.q);
+                if (x.mv > n) continue;
                 left -= n;
                 gross += n * x.p;
                 byHub.set(x.h, (byHub.get(x.h) || 0) + n * x.p);

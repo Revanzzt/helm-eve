@@ -77,7 +77,7 @@ class MockEsi:
             t = int(url.split("type_id=")[1].split("&")[0])
             p = PRICE.get(t, 100) * (self.mode["amarr_markup"] if rg == 10000043 else 1)
             body = [dict(order_id=t * 100 + i + rg % 97, is_buy_order=i % 2 == 0, price=round(p * (0.95 if i % 2 == 0 else 1.05), 2),
-                         volume_remain=100000, location_id=HUB_STATION.get(rg, 0), system_id=30000142, type_id=t,
+                         volume_remain=100000, min_volume=1, location_id=HUB_STATION.get(rg, 0), system_id=30000142, type_id=t,
                          issued="2026-12-01T00:00:00Z", duration=90, range="region") for i in range(4)] if rg in HUB_STATION else []
         elif "/history/" in url:
             body = [{"date": f"2026-11-{d:02d}", "average": 100, "highest": 105, "lowest": 95, "volume": 1000, "order_count": 50} for d in range(1, 29)]

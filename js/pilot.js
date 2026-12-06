@@ -294,6 +294,8 @@ async function stationOwner(h) {
   }
 }
 const PILOT = { msg: '', data: null, busy: false, syncedAt: 0 };
+// your faction and corp standings toward each hub's station owner, for broker fees at other hubs (fees(h))
+const HSTAND = new Map();
 async function applyStandings() {
   const c = activeChar(),
     sd = PILOT.data && PILOT.data.standings;
@@ -307,6 +309,14 @@ async function applyStandings() {
   FS.fs = o.faction ? val(o.faction) : 0;
   FS.cs = val(o.corp);
   store.set('fees', FS);
+  await pool(
+    HUBS.filter(h => !h.struct && h.s),
+    3,
+    async h => {
+      const ow = await stationOwner(h);
+      if (ow) HSTAND.set(h.k, { fs: ow.faction ? val(ow.faction) : 0, cs: val(ow.corp) });
+    }
+  );
   showFees();
   onFees();
 }
@@ -381,12 +391,14 @@ async function syncPilot() {
         d.standings = r.data;
       }),
       tryDo('Wallet', 'esi-wallet.read_character_wallet.v1', async () => {
-        const [w, t] = await Promise.all([
+        const [w, t, jr] = await Promise.all([
           authEsi(c, `/characters/${c.id}/wallet/`, 120e3),
           authEsi(c, `/characters/${c.id}/wallet/transactions/`, 600e3),
+          authPages(c, `/characters/${c.id}/wallet/journal/`, 600e3, 5).catch(() => null),
         ]);
         d.wallet = w.data;
         d.tx = t.data;
+        d.journal = jr;
       }),
       tryDo('Orders', 'esi-markets.read_character_orders.v1', async () => {
         const r = await authEsi(c, `/characters/${c.id}/orders/`, 300e3);
@@ -714,7 +726,8 @@ async function renderPilotViewNow() {
     .sort((a, b) => (b.pr ?? -Infinity) - (a.pr ?? -Infinity));
   const totP = txr.reduce((a, x) => a + (x.pr || 0), 0),
     dates = (d.tx || []).map(t => t.date).sort();
-  POT.series = profitSeries(d.tx || [], st);
+  POT.series = profitSeries(d.tx || [], st, d.journal);
+  const feesPaid = POT.series.fees;
   drawPot();
   $('#plTx').innerHTML = txr.length
     ? txr
@@ -788,8 +801,15 @@ async function renderPilotViewNow() {
     [
       totP >= 0 ? 'pos' : 'neg',
       'Trading profit',
-      d.tx ? (totP > 0 ? '+' : '') + short(totP) + ' ISK' : '—',
-      'recent transactions, after sales tax',
+      d.tx
+        ? (() => {
+            const v = d.journal && POT.series.length ? POT.series[POT.series.length - 1].run : totP;
+            return (v > 0 ? '+' : '') + short(v) + ' ISK';
+          })()
+        : '—',
+      d.journal
+        ? `recent transactions, after ${short(-feesPaid)} ISK broker fees and sales tax`
+        : 'recent transactions, after estimated sales tax',
     ],
     ['pos', 'Mined, 30 days', d.mining ? short(mval) + ' ISK' : '—', `raw value at ${esc(h.n)}`],
   ]

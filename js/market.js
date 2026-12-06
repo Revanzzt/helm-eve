@@ -213,15 +213,20 @@ $('#snapClear').onclick = () => {
 // ---------- fees ----------
 const FEES_DEF = { acc: 4, br: 4, abr: 0, fs: 0, cs: 0, ov: '' };
 let FS = Object.assign({}, FEES_DEF, store.get('fees', {}));
-function fees() {
+// Fees at a hub. Broker fee depends on your standing with the station owner's faction and corporation, so for
+// a hub other than the selected one it uses that hub's owner standings when known (HSTAND, filled on sync).
+function fees(h) {
   const st = 0.075 * (1 - 0.11 * FS.acc);
-  const auto = Math.max(0, 3 - 0.3 * FS.br - 0.03 * (+FS.fs || 0) - 0.02 * (+FS.cs || 0)) / 100;
+  const sd = h && h.k !== state.hub && typeof HSTAND !== 'undefined' ? HSTAND.get(h.k) : null,
+    fs = sd ? sd.fs : +FS.fs || 0,
+    cs = sd ? sd.cs : +FS.cs || 0;
+  const auto = Math.max(0, 3 - 0.3 * FS.br - 0.03 * fs - 0.02 * cs) / 100;
   const ov = FS.ov === '' || FS.ov == null || isNaN(+FS.ov) ? null : +FS.ov / 100;
   return { st, bf: ov ?? auto };
 }
-const netMargin = (buy, sell) => {
+const netMargin = (buy, sell, h) => {
   if (!buy || !sell) return { net: null, p: null };
-  const f = fees(),
+  const f = fees(h),
     cost = buy * (1 + f.bf),
     net = sell * (1 - f.bf - f.st) - cost;
   return { net, p: net / cost };
@@ -280,6 +285,23 @@ const state = {
 let tok = 0;
 const hub = () => HUBS.find(h => h.k === state.hub) || HUBS[0];
 const inScope = (o, h) => state.scope === 'region' || o.location_id === h.s;
+// Walk an order book for qty units: sell orders cheapest first, or buy orders highest first. A buy order whose
+// minimum quantity is more than you can still sell into it is skipped, since EVE won't fill it.
+function walkBook(list, qty) {
+  let left = qty,
+    gross = 0,
+    last = null;
+  for (const o of list || []) {
+    if (left <= 0) break;
+    const n = Math.min(left, o.volume_remain);
+    if (o.is_buy_order && (o.min_volume || 1) > n) continue;
+    gross += n * o.price;
+    left -= n;
+    last = o.price;
+  }
+  const units = qty - left;
+  return { units, gross, avg: units ? gross / units : null, last, short: left > 0 };
+}
 const best = (orders, h, stationOnly) => {
   const f = orders.filter(o => o._g || (stationOnly ? o.location_id === h.s : inScope(o, h)));
   const s = f.filter(o => !o.is_buy_order).sort((a, b) => a.price - b.price),
@@ -693,10 +715,25 @@ function haul(A, B, cap, vol, st) {
     units = 0,
     cost = 0,
     rev = 0;
+  // units you could still deliver into buy order j: cargo left, its remaining volume, and supply cheaper than it pays
+  const canDeliver = pb => {
+    let t = qa;
+    for (let k = i + 1; k < s.length && s[k].price < pb; k++) t += s[k].volume_remain;
+    return Math.min(t, qb, maxU - units);
+  };
+  let okJ = -1;
   while (i < s.length && j < b.length && units < maxU) {
     const ps = s[i].price,
       pb = b[j].price * (1 - st);
     if (pb <= ps) break;
+    if (okJ !== j) {
+      if ((b[j].min_volume || 1) > canDeliver(pb)) {
+        j++;
+        qb = b[j]?.volume_remain || 0;
+        continue;
+      }
+      okJ = j;
+    }
     const n = Math.min(qa, qb, maxU - units);
     units += n;
     cost += n * ps;
@@ -725,7 +762,7 @@ function paintHubs() {
     if (!r) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Loading…</td></tr>`;
     if (r.e) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
     const sp = r.sell && r.buy ? (r.sell - r.buy) / r.sell : null,
-      nm = netMargin(r.buy, r.sell);
+      nm = netMargin(r.buy, r.sell, h);
     return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${nm.net == null ? '' : nm.net > 0 ? 'up' : 'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
   }).join('');
   const arb = $('#arb');
@@ -1084,7 +1121,10 @@ const POT = { series: [] },
   psvg = $('#pot'),
   ptip = $('#ptip');
 let PC = null;
-function profitSeries(tx, st) {
+// Daily trading profit: each sale against the running average cost of what was bought. With the wallet journal,
+// the real broker fees and sales tax paid each day are subtracted; without it, sales tax is estimated.
+function profitSeries(tx, st, journal) {
+  if (journal) st = 0;
   const inv = new Map(),
     days = new Map();
   tx.slice()
@@ -1105,8 +1145,21 @@ function profitSeries(tx, st) {
       }
       inv.set(t.type_id, x);
     });
+  let feesTotal = 0;
+  if (journal && tx.length) {
+    const from = tx.map(t => String(t.date).slice(0, 10)).sort()[0];
+    for (const j of journal) {
+      if (j.ref_type !== 'brokers_fee' && j.ref_type !== 'transaction_tax') continue;
+      const d = String(j.date).slice(0, 10);
+      if (d < from) continue;
+      days.set(d, (days.get(d) || 0) + (+j.amount || 0));
+      feesTotal += +j.amount || 0;
+    }
+  }
   let run = 0;
-  return [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, p]) => ({ d, p, run: (run += p) }));
+  const out = [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, p]) => ({ d, p, run: (run += p) }));
+  out.fees = feesTotal;
+  return out;
 }
 function drawPot() {
   const W = psvg.clientWidth,

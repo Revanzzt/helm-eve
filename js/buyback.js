@@ -71,13 +71,19 @@ const bbNorm = c => {
 };
 const cfgHash = c => fnv(JSON.stringify([c.hub, c.basis, c.oreMode, c.oreYield, c.rates, c.exclude]));
 
+// The corp's settings. Not published yet (404) means the defaults apply; any other failure is an error (cfgErr),
+// so quotes and checks stop rather than quietly using the wrong rates.
 async function bbLoadCfg() {
   if (!BB.corp) {
+    BB.cfgErr = null;
     try {
       const r = await fetch('buyback.json', { cache: 'no-cache' });
-      BB.corp = r.ok ? bbNorm(await r.json()) : null;
+      if (r.ok) BB.corp = bbNorm(await r.json());
+      else if (r.status === 404) BB.corp = null;
+      else throw new Error(`the server answered ${r.status}`);
     } catch (e) {
       BB.corp = null;
+      BB.cfgErr = e.message;
     }
   }
   const loc = store.get('bbLocal', null);
@@ -102,14 +108,22 @@ function bbCat(id) {
   if (gn === 'Salvaged Materials') return 'Salvage';
   return { Ship: 'Ships', Module: 'Modules', Charge: 'Ammo & charges', Drone: 'Drones' }[cn] || 'Other';
 }
-const bbPick = (b, basis) =>
-  basis === 'sell'
+// Price per unit for amt units. The buy side walks down the buy orders (a big stack doesn't all sell at the top
+// price; anything beyond what fills is valued at the lowest price reached). The sell side is the lowest sell order.
+const bbPick = (b, basis, amt) => {
+  let buy = b.buy;
+  if (buy != null && amt > 0 && b.b) {
+    const w = walkBook(b.b, amt);
+    buy = w.units ? (w.gross + (amt - w.units) * w.last) / amt : null;
+  }
+  return basis === 'sell'
     ? b.sell
     : basis === 'split'
-      ? b.buy != null && b.sell != null
-        ? (b.buy + b.sell) / 2
-        : (b.buy ?? null)
-      : b.buy;
+      ? buy != null && b.sell != null
+        ? (buy + b.sell) / 2
+        : (buy ?? null)
+      : buy;
+};
 
 // price a list of [id, qty] under a config; used for quotes and for re-checking them
 async function bbPrice(items, cfg, prog) {
@@ -149,7 +163,7 @@ async function bbPrice(items, cfg, prog) {
       let v = 0,
         miss = 0;
       for (const [m, q] of SD.m[id]) {
-        const p = bbPick(await pr(m), cfg.basis);
+        const p = bbPick(await pr(m), cfg.basis, (qty * q * y) / port);
         if (p == null) miss++;
         else v += q * y * p;
       }
@@ -159,7 +173,7 @@ async function bbPrice(items, cfg, prog) {
         r.how = `refined at ${(y * 100).toFixed(1)}%`;
       }
     } else {
-      const p = bbPick(await pr(id), cfg.basis);
+      const p = bbPick(await pr(id), cfg.basis, qty);
       if (p == null) r.why = `No ${cfg.basis === 'sell' ? 'sell' : 'buy'} orders at ${h.n}`;
       else r.each = p;
     }
@@ -194,7 +208,7 @@ function bbPolicy() {
   $('#bbDraft').innerHTML =
     `<b>Draft — not official.</b> This buyback is a work in progress and not an official ${esc(c.corp || 'corp')} program. Rates and quotes are for testing only; the corp isn't committed to paying them.`;
   $('#bbPolicy').innerHTML =
-    `Pays a share of the ${esc(h.n)} ${BASIS_TXT[c.basis] || 'buy price'}${c.oreMode === 'refined' ? `; ore, moon ore and ice are valued at their refined minerals at ${(+c.oreYield).toFixed(1)}% yield` : ''}. ${c.note ? esc(c.note) + ' ' : ''}${BB.local ? '<span style="color:var(--warn)">Using settings edited in this browser, not the corp\'s published ones.</span>' : BB.corp ? '' : '<span class="mute">Using default rates — the corp hasn\'t published buyback.json yet.</span>'}`;
+    `Pays a share of the ${esc(h.n)} ${BASIS_TXT[c.basis] || 'buy price'}${c.oreMode === 'refined' ? `; ore, moon ore and ice are valued at their refined minerals at ${(+c.oreYield).toFixed(1)}% yield` : ''}. ${c.note ? esc(c.note) + ' ' : ''}${BB.local ? '<span style="color:var(--warn)">Using settings edited in this browser, not the corp\'s published ones.</span>' : BB.cfgErr ? `<span style="color:var(--sell)">Couldn't load the corp's rates (${esc(BB.cfgErr)}); quotes are paused.</span>` : BB.corp ? '' : '<span class="mute">Using default rates — the corp hasn\'t published buyback.json yet.</span>'}`;
   $('#bbRates').innerHTML = BB_CATS.map(
     k =>
       `<span class="chip t" style="min-height:32px;padding:3px 12px;font-size:13px">${esc(k)} <b style="margin-left:6px;color:${+c.rates[k] ? 'var(--acc)' : 'var(--mute)'}">${+c.rates[k] ? c.rates[k] + '%' : 'no'}</b></span>`
@@ -214,6 +228,12 @@ $('#bbGo').onclick = async () => {
   err('');
   try {
     await bbLoadCfg();
+    if (BB.cfgErr && !BB.local) {
+      bbPolicy();
+      throw new Error(
+        `Couldn't load the corp's buyback rates (${BB.cfgErr}), so quotes are paused rather than priced at the wrong rates. Try again in a minute.`
+      );
+    }
     const ids = await resolveNames(list.map(x => x.name)),
       items = new Map(),
       unknown = [];
@@ -322,6 +342,10 @@ async function bbVerify(s) {
   // Everything in the link (items, payout, settings) comes from the seller and could be edited, so the check
   // always prices the items with the corp's published settings, never with settings carried in the link.
   await bbLoadCfg();
+  if (BB.cfgErr) {
+    out.innerHTML = `<p style="color:var(--sell)">Couldn't load the corp's buyback rates (${esc(BB.cfgErr)}), so this quote can't be checked right now. Try again in a minute.</p>`;
+    return;
+  }
   const cfg = BB.corp || bbNorm(BB_DEF),
     age = (Date.now() - q.t) / 3600e3,
     code = 'BB-' + fnv(s);

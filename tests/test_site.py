@@ -248,3 +248,73 @@ def test_pi_colony_button_targets_the_system(page, base_url, esi):
     page.wait_for_timeout(3000)
     assert page.get_attribute("#pcT .wpb", "data-wp") == "30000142"
     assert "Jita as your destination" in page.get_attribute("#pcT .wpb", "title")
+
+
+# ---- order-book depth, buy-order minimums, fees (review findings) ----
+BOOK = "[{price:150,volume_remain:10000,is_buy_order:true},{price:120,volume_remain:30000,is_buy_order:true},{price:100,volume_remain:60000,is_buy_order:true}]"
+
+
+def test_walkbook_matches_the_review_example(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(300)
+    w = page.evaluate(f"walkBook({BOOK}, 100000)")
+    assert w["gross"] == 11_100_000 and w["units"] == 100000 and not w["short"]  # not 15m at the top price
+
+
+def test_buy_orders_below_their_minimum_are_skipped(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(300)
+    # hauling: a 200 ISK buy order wanting at least 5,000 units can't take our 1,000; the 150 ISK one can
+    r = page.evaluate("""haul({s:[{price:100,volume_remain:1000}]},
+        {b:[{price:200,volume_remain:9000,min_volume:5000,is_buy_order:true},{price:150,volume_remain:9000,min_volume:1,is_buy_order:true}]},
+        1e9, 1, 0)""")
+    assert r["units"] == 1000 and r["rev"] == 150000
+    # ore seller walk and the shared walk follow the same rule
+    w = page.evaluate("walkBuys([{price:200,volume_remain:9000,min_volume:5000},{price:150,volume_remain:9000,min_volume:1}], 1000, 0)")
+    assert w["gross"] == 150000
+    w = page.evaluate("walkBook([{price:200,volume_remain:9000,min_volume:5000,is_buy_order:true},{price:150,volume_remain:9000,is_buy_order:true}], 1000)")
+    assert w["gross"] == 150000
+
+
+def test_appraisal_walks_the_book_and_reports_gaps(page, base_url, esi):
+    page.route("**/markets/10000002/orders/?*type_id=36*", lambda r: r.fulfill(status=400, body='{"error":"bad"}',
+        headers={"content-type": "application/json", "access-control-allow-origin": "*"}))
+    page.goto(base_url + "#appraise")
+    page.fill("#apIn", "Tritanium 300000\nMexallon 10\n[Rifter, test]\n200mm AutoCannon II, Republic Fleet EMP S\n200mm AutoCannon II, Republic Fleet EMP S")
+    page.click("#apGo")
+    page.wait_for_timeout(4000)
+    notes = page.inner_text("#apBad")
+    assert "Tritanium 200,000 of 300,000" in notes  # two 100,000-unit buy orders
+    assert "Couldn't get prices for 1 item type (Mexallon)" in notes
+    assert "Republic Fleet EMP S in 2 modules" in notes
+    assert "950,000" in page.inner_text("#apT")  # 200,000 × 4.75 that actually fills
+
+
+def test_buyback_pauses_when_settings_fail_to_load(page, base_url):
+    page.route("**/buyback.json", lambda r: r.fulfill(status=500, body="oops"))
+    page.goto(base_url + "#buyback")
+    page.wait_for_timeout(500)
+    page.fill("#bbIn", "Rifter 1")
+    page.click("#bbGo")
+    page.wait_for_timeout(1500)
+    assert "quotes are paused" in page.inner_text("#err")
+    assert page.is_hidden("#bbOut")
+
+
+def test_broker_fee_uses_each_hubs_owner_standings(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    bf = page.evaluate("""()=>{FS.fs=0;FS.cs=0;FS.br=5;FS.ov='';const a=HUBS.find(h=>h.k!==state.hub);HSTAND.set(a.k,{fs:5,cs:5});
+        return [fees().bf, fees(a).bf]}""")
+    assert round(bf[0] * 100, 2) == 1.5 and round(bf[1] * 100, 2) == 1.25  # 3% − 1.5% skills − 0.15% − 0.10%
+
+
+def test_trading_profit_subtracts_journal_fees(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(300)
+    s = page.evaluate("""()=>{const tx=[{type_id:34,is_buy:true,quantity:10,unit_price:100,date:'2026-12-01T10:00:00Z'},
+        {type_id:34,is_buy:false,quantity:10,unit_price:200,date:'2026-12-02T10:00:00Z'}];
+      const j=[{ref_type:'brokers_fee',amount:-50,date:'2026-12-01T09:00:00Z'},{ref_type:'transaction_tax',amount:-30,date:'2026-12-02T10:00:00Z'},
+        {ref_type:'player_donation',amount:-999,date:'2026-12-02T10:00:00Z'}];
+      const a=profitSeries(tx,0.05,j);return [a[a.length-1].run,a.fees]}""")
+    assert s == [920, -80]  # 1,000 profit − 50 broker fee − 30 sales tax; donations ignored

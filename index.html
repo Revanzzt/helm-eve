@@ -136,7 +136,7 @@
       <div class="arb" id="arb">Loading hubs…</div>
       <div class="scroll nomax" id="haulWrap" hidden><table><thead><tr><th>Route</th><th class="num">Jumps</th><th class="num">Units</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Per jump</th><th class="num">Per m³</th></tr></thead><tbody id="haulT"></tbody></table></div>
       <div class="scroll nomax"><table><thead><tr><th>Hub</th><th class="num">Best sell</th><th class="num">Sell stock</th><th class="num">Best buy</th><th class="num">Buy demand</th><th class="num">Spread</th><th class="num">Net trade margin</th></tr></thead><tbody id="hubT"></tbody></table></div>
-      <div class="note">Main station of each hub, plus any extra stations or structures you've added (from the hub menu). Hauling buys from sell orders and sells into buy orders, walking down the order books, after sales tax. Net trade margin = sell order minus buy order after broker fees on both and sales tax. Jumps are one way, from CCP's route planner. Buy-order minimum quantities are not counted.</div>
+      <div class="note">Main station of each hub, plus any extra stations or structures you've added (from the hub menu). Hauling buys from sell orders and sells into buy orders, walking down the order books, after sales tax. Net trade margin = sell order minus buy order after broker fees on both and sales tax. Jumps are one way, counted on CCP's star map (data/systems.json). Buy orders with a minimum quantity bigger than you can deliver are skipped.</div>
     </div>
   </section>
 
@@ -206,7 +206,7 @@
     <div class="sub" id="orWpMsg" role="status"></div>
     <div id="orCmp"></div>
     <div id="orOut"></div>
-    <div class="note">Instant sales go into buy orders, highest first, after your sales tax. “Near you” means buy orders whose range covers your home system, so you sell where you are with no hauling. Jumps flown count every round trip a hauler of your cargo size needs. Buy-order minimum quantities are not checked. Selling compressed ore assumes you can compress it first.</div>
+    <div class="note">Instant sales go into buy orders, highest first, after your sales tax. “Near you” means buy orders whose range covers your home system, so you sell where you are with no hauling. Jumps flown count every round trip a hauler of your cargo size needs. Buy orders with a minimum quantity bigger than you can sell into them are skipped. Selling compressed ore assumes you can compress it first.</div>
     </div>
     <div id="orCP" class="tool" hidden>
       <p>Finds ore, ice and gas where the compressed form sells for more than the raw form. There are two ways to profit: compress <b>your own</b> ore before selling it, or <b>buy raw</b> from sell orders, compress it and sell the compressed form into buy orders. Compression is 1:1 in units and needs a compression facility: a structure with compression, or an Orca, Rorqual or Porpoise.</p>
@@ -421,12 +421,12 @@
     <div class="card" id="plPotC" hidden>
       <h2>Profit over time <span class="pl-sub" id="plPotSum"></span></h2>
       <div class="fig sm"><svg id="pot" role="img" aria-label="Trading profit over time"></svg><div class="tip" id="ptip" hidden></div></div>
-      <div class="note">Daily realised profit (bars) and running total (gold line). Each sale is matched against the running average cost of what you bought earlier in the same transaction history, after sales tax. Broker fees aren't included.</div>
+      <div class="note">Daily realised profit (bars) and running total (gold line). Each sale is matched against the running average cost of what you bought earlier in the same transaction history. The broker fees and sales tax you actually paid each day come from your wallet journal and are subtracted on the day they were charged, including fees for orders that haven't sold yet.</div>
     </div>
     <div class="card" id="plTxC" hidden>
       <h2>Trading profit <span class="pl-sub" id="plTxSum"></span></h2>
       <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Item</th><th class="num">Bought</th><th class="num">Avg buy</th><th class="num">Sold</th><th class="num">Avg sell</th><th class="num">Realised profit</th><th class="num">Margin</th></tr></thead><tbody id="plTx"></tbody></table></div>
-      <div class="note">From your wallet's recent transactions (CCP keeps about the last 2,500). Profit = sales after your sales tax, minus the average buy price of what you sold. Broker fees aren't included. Items you only sold in this period show no profit, because their buy cost is older.</div>
+      <div class="note">From your wallet's recent transactions (CCP keeps about the last 2,500). Profit per item = sales after your sales tax, minus the average buy price of what you sold. Broker fees can't be tied to single items, so they appear only in the chart and the Trading profit total above. Items you only sold in this period show no profit, because their buy cost is older.</div>
     </div>
     <div class="card" id="plMineC" hidden>
       <h2>Mining ledger <span class="pl-sub" id="plMineSum"></span></h2>

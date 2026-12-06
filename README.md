@@ -14,7 +14,7 @@ Another market tracker for EVE Online. It runs entirely in your browser and read
   - spread, plus net trade margin after your fees
   - price history chart with a 20-day average, daily low–high range and volume
   - live sell and buy order books
-- **Hub comparison and hauling.** Covers Jita, Amarr, Dodixie, Rens and Hek. Hauling works through the real order books and respects your cargo size. Jumps come from CCP's route planner (shortest or high-sec), and routes can be ranked by profit or profit per jump.
+- **Hub comparison and hauling.** Covers Jita, Amarr, Dodixie, Rens and Hek. Hauling works through the real order books and respects your cargo size. Jumps are counted on CCP's star map (shortest or high-sec), buy orders with a minimum quantity you can't meet are skipped, and routes can be ranked by profit or profit per jump.
 - **Your order.** Shows whether your order has been outbid and the price to beat, following EVE's four-significant-digit rule. It also shows the update fee (with Advanced Broker Relations) and profit if filled.
 - **Price alerts.** Checked every 5 minutes while the page is open. A triggered alert plays a sound, flashes the tab title and can show a desktop notification.
 - **Recorded prices.** Watchlist items get their best sell and buy saved every 5 minutes. You see 24h trend lines in the watchlist and a Recorded chart on item pages.

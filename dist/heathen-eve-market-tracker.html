@@ -1625,7 +1625,7 @@ textarea:focus {
       <div class="arb" id="arb">Loading hubs…</div>
       <div class="scroll nomax" id="haulWrap" hidden><table><thead><tr><th>Route</th><th class="num">Jumps</th><th class="num">Units</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Per jump</th><th class="num">Per m³</th></tr></thead><tbody id="haulT"></tbody></table></div>
       <div class="scroll nomax"><table><thead><tr><th>Hub</th><th class="num">Best sell</th><th class="num">Sell stock</th><th class="num">Best buy</th><th class="num">Buy demand</th><th class="num">Spread</th><th class="num">Net trade margin</th></tr></thead><tbody id="hubT"></tbody></table></div>
-      <div class="note">Main station of each hub, plus any extra stations or structures you've added (from the hub menu). Hauling buys from sell orders and sells into buy orders, walking down the order books, after sales tax. Net trade margin = sell order minus buy order after broker fees on both and sales tax. Jumps are one way, from CCP's route planner. Buy-order minimum quantities are not counted.</div>
+      <div class="note">Main station of each hub, plus any extra stations or structures you've added (from the hub menu). Hauling buys from sell orders and sells into buy orders, walking down the order books, after sales tax. Net trade margin = sell order minus buy order after broker fees on both and sales tax. Jumps are one way, counted on CCP's star map (data/systems.json). Buy orders with a minimum quantity bigger than you can deliver are skipped.</div>
     </div>
   </section>
 
@@ -1695,7 +1695,7 @@ textarea:focus {
     <div class="sub" id="orWpMsg" role="status"></div>
     <div id="orCmp"></div>
     <div id="orOut"></div>
-    <div class="note">Instant sales go into buy orders, highest first, after your sales tax. “Near you” means buy orders whose range covers your home system, so you sell where you are with no hauling. Jumps flown count every round trip a hauler of your cargo size needs. Buy-order minimum quantities are not checked. Selling compressed ore assumes you can compress it first.</div>
+    <div class="note">Instant sales go into buy orders, highest first, after your sales tax. “Near you” means buy orders whose range covers your home system, so you sell where you are with no hauling. Jumps flown count every round trip a hauler of your cargo size needs. Buy orders with a minimum quantity bigger than you can sell into them are skipped. Selling compressed ore assumes you can compress it first.</div>
     </div>
     <div id="orCP" class="tool" hidden>
       <p>Finds ore, ice and gas where the compressed form sells for more than the raw form. There are two ways to profit: compress <b>your own</b> ore before selling it, or <b>buy raw</b> from sell orders, compress it and sell the compressed form into buy orders. Compression is 1:1 in units and needs a compression facility: a structure with compression, or an Orca, Rorqual or Porpoise.</p>
@@ -1910,12 +1910,12 @@ textarea:focus {
     <div class="card" id="plPotC" hidden>
       <h2>Profit over time <span class="pl-sub" id="plPotSum"></span></h2>
       <div class="fig sm"><svg id="pot" role="img" aria-label="Trading profit over time"></svg><div class="tip" id="ptip" hidden></div></div>
-      <div class="note">Daily realised profit (bars) and running total (gold line). Each sale is matched against the running average cost of what you bought earlier in the same transaction history, after sales tax. Broker fees aren't included.</div>
+      <div class="note">Daily realised profit (bars) and running total (gold line). Each sale is matched against the running average cost of what you bought earlier in the same transaction history. The broker fees and sales tax you actually paid each day come from your wallet journal and are subtracted on the day they were charged, including fees for orders that haven't sold yet.</div>
     </div>
     <div class="card" id="plTxC" hidden>
       <h2>Trading profit <span class="pl-sub" id="plTxSum"></span></h2>
       <div class="scroll" style="max-height:60vh"><table><thead><tr><th>Item</th><th class="num">Bought</th><th class="num">Avg buy</th><th class="num">Sold</th><th class="num">Avg sell</th><th class="num">Realised profit</th><th class="num">Margin</th></tr></thead><tbody id="plTx"></tbody></table></div>
-      <div class="note">From your wallet's recent transactions (CCP keeps about the last 2,500). Profit = sales after your sales tax, minus the average buy price of what you sold. Broker fees aren't included. Items you only sold in this period show no profit, because their buy cost is older.</div>
+      <div class="note">From your wallet's recent transactions (CCP keeps about the last 2,500). Profit per item = sales after your sales tax, minus the average buy price of what you sold. Broker fees can't be tied to single items, so they appear only in the chart and the Trading profit total above. Items you only sold in this period show no profit, because their buy cost is older.</div>
     </div>
     <div class="card" id="plMineC" hidden>
       <h2>Mining ledger <span class="pl-sub" id="plMineSum"></span></h2>
@@ -2715,15 +2715,20 @@ $('#snapClear').onclick = () => {
 // ---------- fees ----------
 const FEES_DEF = { acc: 4, br: 4, abr: 0, fs: 0, cs: 0, ov: '' };
 let FS = Object.assign({}, FEES_DEF, store.get('fees', {}));
-function fees() {
+// Fees at a hub. Broker fee depends on your standing with the station owner's faction and corporation, so for
+// a hub other than the selected one it uses that hub's owner standings when known (HSTAND, filled on sync).
+function fees(h) {
   const st = 0.075 * (1 - 0.11 * FS.acc);
-  const auto = Math.max(0, 3 - 0.3 * FS.br - 0.03 * (+FS.fs || 0) - 0.02 * (+FS.cs || 0)) / 100;
+  const sd = h && h.k !== state.hub && typeof HSTAND !== 'undefined' ? HSTAND.get(h.k) : null,
+    fs = sd ? sd.fs : +FS.fs || 0,
+    cs = sd ? sd.cs : +FS.cs || 0;
+  const auto = Math.max(0, 3 - 0.3 * FS.br - 0.03 * fs - 0.02 * cs) / 100;
   const ov = FS.ov === '' || FS.ov == null || isNaN(+FS.ov) ? null : +FS.ov / 100;
   return { st, bf: ov ?? auto };
 }
-const netMargin = (buy, sell) => {
+const netMargin = (buy, sell, h) => {
   if (!buy || !sell) return { net: null, p: null };
-  const f = fees(),
+  const f = fees(h),
     cost = buy * (1 + f.bf),
     net = sell * (1 - f.bf - f.st) - cost;
   return { net, p: net / cost };
@@ -2782,6 +2787,23 @@ const state = {
 let tok = 0;
 const hub = () => HUBS.find(h => h.k === state.hub) || HUBS[0];
 const inScope = (o, h) => state.scope === 'region' || o.location_id === h.s;
+// Walk an order book for qty units: sell orders cheapest first, or buy orders highest first. A buy order whose
+// minimum quantity is more than you can still sell into it is skipped, since EVE won't fill it.
+function walkBook(list, qty) {
+  let left = qty,
+    gross = 0,
+    last = null;
+  for (const o of list || []) {
+    if (left <= 0) break;
+    const n = Math.min(left, o.volume_remain);
+    if (o.is_buy_order && (o.min_volume || 1) > n) continue;
+    gross += n * o.price;
+    left -= n;
+    last = o.price;
+  }
+  const units = qty - left;
+  return { units, gross, avg: units ? gross / units : null, last, short: left > 0 };
+}
 const best = (orders, h, stationOnly) => {
   const f = orders.filter(o => o._g || (stationOnly ? o.location_id === h.s : inScope(o, h)));
   const s = f.filter(o => !o.is_buy_order).sort((a, b) => a.price - b.price),
@@ -3195,10 +3217,25 @@ function haul(A, B, cap, vol, st) {
     units = 0,
     cost = 0,
     rev = 0;
+  // units you could still deliver into buy order j: cargo left, its remaining volume, and supply cheaper than it pays
+  const canDeliver = pb => {
+    let t = qa;
+    for (let k = i + 1; k < s.length && s[k].price < pb; k++) t += s[k].volume_remain;
+    return Math.min(t, qb, maxU - units);
+  };
+  let okJ = -1;
   while (i < s.length && j < b.length && units < maxU) {
     const ps = s[i].price,
       pb = b[j].price * (1 - st);
     if (pb <= ps) break;
+    if (okJ !== j) {
+      if ((b[j].min_volume || 1) > canDeliver(pb)) {
+        j++;
+        qb = b[j]?.volume_remain || 0;
+        continue;
+      }
+      okJ = j;
+    }
     const n = Math.min(qa, qb, maxU - units);
     units += n;
     cost += n * ps;
@@ -3227,7 +3264,7 @@ function paintHubs() {
     if (!r) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Loading…</td></tr>`;
     if (r.e) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
     const sp = r.sell && r.buy ? (r.sell - r.buy) / r.sell : null,
-      nm = netMargin(r.buy, r.sell);
+      nm = netMargin(r.buy, r.sell, h);
     return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${nm.net == null ? '' : nm.net > 0 ? 'up' : 'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
   }).join('');
   const arb = $('#arb');
@@ -3586,7 +3623,10 @@ const POT = { series: [] },
   psvg = $('#pot'),
   ptip = $('#ptip');
 let PC = null;
-function profitSeries(tx, st) {
+// Daily trading profit: each sale against the running average cost of what was bought. With the wallet journal,
+// the real broker fees and sales tax paid each day are subtracted; without it, sales tax is estimated.
+function profitSeries(tx, st, journal) {
+  if (journal) st = 0;
   const inv = new Map(),
     days = new Map();
   tx.slice()
@@ -3607,8 +3647,21 @@ function profitSeries(tx, st) {
       }
       inv.set(t.type_id, x);
     });
+  let feesTotal = 0;
+  if (journal && tx.length) {
+    const from = tx.map(t => String(t.date).slice(0, 10)).sort()[0];
+    for (const j of journal) {
+      if (j.ref_type !== 'brokers_fee' && j.ref_type !== 'transaction_tax') continue;
+      const d = String(j.date).slice(0, 10);
+      if (d < from) continue;
+      days.set(d, (days.get(d) || 0) + (+j.amount || 0));
+      feesTotal += +j.amount || 0;
+    }
+  }
   let run = 0;
-  return [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, p]) => ({ d, p, run: (run += p) }));
+  const out = [...days.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([d, p]) => ({ d, p, run: (run += p) }));
+  out.fees = feesTotal;
+  return out;
 }
 function drawPot() {
   const W = psvg.clientWidth,
@@ -3983,7 +4036,8 @@ const qtyOf = s => {
 };
 function parseList(txt) {
   const items = new Map(),
-    order = [];
+    order = [],
+    charges = new Map(); // ammo loaded in fitted modules: EFT doesn't say how many, so it's listed, not priced
   let inFit = false;
   const put = (name, qty) => {
     name = name.trim().replace(/\s+/g, ' ');
@@ -4013,12 +4067,18 @@ function parseList(txt) {
     let r;
     if ((r = l.match(/^(.+?)\s+x\s?([\d,.' ]+)$/i))) put(r[1], qtyOf(r[2]));
     else if ((r = l.match(/^([\d,.' ]+?)\s?x\s+(.+)$/i))) put(r[2], qtyOf(r[1]));
-    else if (inFit && l.includes(',')) put(l.split(',')[0], 1);
+    else if (inFit && l.includes(',')) {
+      const [mod, ch] = l.split(',');
+      put(mod, 1);
+      if (ch && ch.trim()) charges.set(ch.trim(), (charges.get(ch.trim()) || 0) + 1);
+    }
     else if ((r = l.match(/^(.+?)\s+([\d][\d,]*)$/))) put(r[1], qtyOf(r[2]));
     else if ((r = l.match(/^(\d[\d,]*)\s+(.+)$/))) put(r[2], qtyOf(r[1]));
     else put(l, 1);
   }
-  return order.map(k => items.get(k));
+  const out = order.map(k => items.get(k));
+  out.charges = [...charges.entries()].map(([name, mods]) => ({ name, mods }));
+  return out;
 }
 function apHubNote() {
   if (state.view === 'appraise' && AP.rows)
@@ -4069,6 +4129,9 @@ $('#apGo').onclick = async () => {
         r.sell = b.sell;
         r.buy = b.buy;
         r.vol = v;
+        // totals walk down the order book: a big stack doesn't all sell at the top price
+        r.bw = walkBook(b.b, r.qty);
+        r.sw = walkBook(b.s, r.qty);
       } catch (e) {
         r.e = 1;
       }
@@ -4078,6 +4141,7 @@ $('#apGo').onclick = async () => {
     });
     AP.rows = rows;
     AP.bad = bad;
+    AP.charges = list.charges || [];
     AP.hubName = h.n + ' station';
     AP.hub = h;
     renderAp();
@@ -4094,7 +4158,7 @@ function renderAp() {
   const rows = AP.rows || [],
     f = fees();
   const T = rows.reduce(
-    (a, r) => ({ s: a.s + (r.sell || 0) * r.qty, b: a.b + (r.buy || 0) * r.qty, v: a.v + (r.vol || 0) * r.qty }),
+    (a, r) => ({ s: a.s + (r.sw ? r.sw.gross : 0), b: a.b + (r.bw ? r.bw.gross : 0), v: a.v + (r.vol || 0) * r.qty }),
     { s: 0, b: 0, v: 0 }
   );
   AP.T = T;
@@ -4102,8 +4166,8 @@ function renderAp() {
   $('#apTblWrap').hidden = !rows.length;
   $('#apStats').innerHTML =
     [
-      ['sell', 'Sell value', T.s, 'at lowest sell orders'],
-      ['buy', 'Buy value', T.b, 'at highest buy orders'],
+      ['sell', 'Sell value', T.s, 'walking up the sell orders'],
+      ['buy', 'Buy value', T.b, 'walking down the buy orders'],
       ['', 'Instant sell after tax', T.b * (1 - f.st), `${(f.st * 100).toFixed(2)}% sales tax`],
       ['', 'Listed for sale, net', T.s * (1 - f.st - f.bf), 'after broker fee and tax'],
     ]
@@ -4121,14 +4185,28 @@ function renderAp() {
     .sort((a, b) => (b.sell || 0) * b.qty - (a.sell || 0) * a.qty)
     .map(
       r =>
-        `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e ? 'error' : isk(r.sell)}</td><td class="num dn">${isk(r.sell == null ? null : r.sell * r.qty)}</td><td class="num">${r.e ? 'error' : isk(r.buy)}</td><td class="num up">${isk(r.buy == null ? null : r.buy * r.qty)}</td><td class="num" title="${r.repInfo ? esc(r.repInfo) : ''}">${r.rep == null ? (AP.repBusy ? '…' : '—') : r.rep > (r.buy || 0) * r.qty * (1 - f.st) + 0.5 ? `<b style="color:var(--acc)" title="Reprocessing pays more than selling">▲ ${isk(r.rep)}</b>` : isk(r.rep)}</td><td class="num mute">${int((r.vol || 0) * r.qty)} m³</td></tr>`
+        `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e ? 'error' : isk(r.sell)}</td><td class="num dn"${r.sw && r.sw.short ? ` title="Only ${int(r.sw.units)} of ${int(r.qty)} are for sale here"` : ''}>${isk(r.sw && r.sw.units ? r.sw.gross : null)}${r.sw && r.sw.short ? ' ⚠' : ''}</td><td class="num">${r.e ? 'error' : isk(r.buy)}</td><td class="num up"${r.bw && r.bw.short ? ` title="Buy orders here only take ${int(r.bw.units)} of ${int(r.qty)}"` : ''}>${isk(r.bw && r.bw.units ? r.bw.gross : null)}${r.bw && r.bw.short ? ' ⚠' : ''}</td><td class="num" title="${r.repInfo ? esc(r.repInfo) : ''}">${r.rep == null ? (AP.repBusy ? '…' : '—') : r.rep > (r.bw ? r.bw.gross : 0) * (1 - f.st) + 0.5 ? `<b style="color:var(--acc)" title="Reprocessing pays more than selling">▲ ${isk(r.rep)}</b>` : isk(r.rep)}</td><td class="num mute">${int((r.vol || 0) * r.qty)} m³</td></tr>`
     )
     .join('');
-  const bad = $('#apBad');
-  bad.hidden = !AP.bad.length;
-  bad.textContent = AP.bad.length
-    ? `Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`
-    : '';
+  const bad = $('#apBad'),
+    failed = rows.filter(r => r.e),
+    thin = rows.filter(r => r.bw && r.bw.short && r.bw.units < r.qty),
+    notes = [];
+  if (failed.length)
+    notes.push(
+      `Couldn't get prices for ${failed.length} item type${failed.length === 1 ? '' : 's'} (${failed.map(r => r.name).join(', ')}), so the totals leave ${failed.length === 1 ? 'it' : 'them'} out. Press Appraise to try again.`
+    );
+  if (thin.length)
+    notes.push(
+      `Buy orders here can't take all of ${thin.length} item type${thin.length === 1 ? '' : 's'} (marked ⚠): ${thin.map(r => `${r.name} ${int(r.bw.units)} of ${int(r.qty)}`).join(', ')}. Buy value counts only what fills.`
+    );
+  if (AP.bad.length) notes.push(`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`);
+  if ((AP.charges || []).length)
+    notes.push(
+      `Loaded charges not counted (a fitting doesn't say how many are loaded): ${AP.charges.map(c => `${c.name} in ${c.mods} module${c.mods === 1 ? '' : 's'}`).join(', ')}. Add them as cargo lines with a quantity to price them.`
+    );
+  bad.hidden = !notes.length;
+  bad.innerHTML = notes.map(esc).join('<br>');
   $('#apCopy').disabled = !rows.length;
 }
 $('#apCopy').onclick = async () => {
@@ -4222,7 +4300,7 @@ async function apReprocess() {
   let bestTotal = 0,
     n = 0;
   rows.forEach(r => {
-    const s = (r.buy || 0) * r.qty * (1 - st);
+    const s = (r.bw ? r.bw.gross : 0) * (1 - st);
     if (r.rep != null && r.rep > s) {
       bestTotal += r.rep;
       n++;
@@ -4475,6 +4553,7 @@ function walkBuys(orders, Q, st) {
   for (const o of orders) {
     if (left <= 0) break;
     const n = Math.min(left, o.volume_remain);
+    if ((o.min_volume || 1) > n) continue; // EVE won't fill a buy order below its minimum quantity
     gross += n * o.price;
     left -= n;
     low = o.price;
@@ -4641,7 +4720,7 @@ $('#orGo').onclick = async () => {
               w: h.n,
               form: fm.f,
               price: lp,
-              net: lp * o.qty * (1 - f.bf - f.st),
+              net: lp * o.qty * (1 - fees(h).bf - f.st),
               days: dv > 0 ? o.qty / dv : null,
               j,
             });
@@ -4659,6 +4738,7 @@ $('#orGo').onclick = async () => {
         for (const x of all) {
           if (left <= 0) break;
           const n = Math.min(left, x.o.volume_remain);
+          if ((x.o.min_volume || 1) > n) continue;
           left -= n;
           const g = grp.get(x.w) || { w: x.w, h: x.h, units: 0, gross: 0 };
           g.units += n;
@@ -4730,7 +4810,7 @@ $('#orGo').onclick = async () => {
               const pl = [];
               for (const h of HUBS) {
                 try {
-                  (await minBest(h, m)).b.forEach(x => pl.push({ p: x.price, q: x.volume_remain, h: h.n }));
+                  (await minBest(h, m)).b.forEach(x => pl.push({ p: x.price, q: x.volume_remain, mv: x.min_volume || 1, h: h.n }));
                 } catch (e) {}
               }
               pl.sort((a, b) => b.p - a.p);
@@ -4738,6 +4818,7 @@ $('#orGo').onclick = async () => {
               for (const x of pl) {
                 if (left <= 0) break;
                 const n = Math.min(left, x.q);
+                if (x.mv > n) continue;
                 left -= n;
                 gross += n * x.p;
                 byHub.set(x.h, (byHub.get(x.h) || 0) + n * x.p);
@@ -5796,6 +5877,8 @@ async function stationOwner(h) {
   }
 }
 const PILOT = { msg: '', data: null, busy: false, syncedAt: 0 };
+// your faction and corp standings toward each hub's station owner, for broker fees at other hubs (fees(h))
+const HSTAND = new Map();
 async function applyStandings() {
   const c = activeChar(),
     sd = PILOT.data && PILOT.data.standings;
@@ -5809,6 +5892,14 @@ async function applyStandings() {
   FS.fs = o.faction ? val(o.faction) : 0;
   FS.cs = val(o.corp);
   store.set('fees', FS);
+  await pool(
+    HUBS.filter(h => !h.struct && h.s),
+    3,
+    async h => {
+      const ow = await stationOwner(h);
+      if (ow) HSTAND.set(h.k, { fs: ow.faction ? val(ow.faction) : 0, cs: val(ow.corp) });
+    }
+  );
   showFees();
   onFees();
 }
@@ -5883,12 +5974,14 @@ async function syncPilot() {
         d.standings = r.data;
       }),
       tryDo('Wallet', 'esi-wallet.read_character_wallet.v1', async () => {
-        const [w, t] = await Promise.all([
+        const [w, t, jr] = await Promise.all([
           authEsi(c, `/characters/${c.id}/wallet/`, 120e3),
           authEsi(c, `/characters/${c.id}/wallet/transactions/`, 600e3),
+          authPages(c, `/characters/${c.id}/wallet/journal/`, 600e3, 5).catch(() => null),
         ]);
         d.wallet = w.data;
         d.tx = t.data;
+        d.journal = jr;
       }),
       tryDo('Orders', 'esi-markets.read_character_orders.v1', async () => {
         const r = await authEsi(c, `/characters/${c.id}/orders/`, 300e3);
@@ -6216,7 +6309,8 @@ async function renderPilotViewNow() {
     .sort((a, b) => (b.pr ?? -Infinity) - (a.pr ?? -Infinity));
   const totP = txr.reduce((a, x) => a + (x.pr || 0), 0),
     dates = (d.tx || []).map(t => t.date).sort();
-  POT.series = profitSeries(d.tx || [], st);
+  POT.series = profitSeries(d.tx || [], st, d.journal);
+  const feesPaid = POT.series.fees;
   drawPot();
   $('#plTx').innerHTML = txr.length
     ? txr
@@ -6290,8 +6384,15 @@ async function renderPilotViewNow() {
     [
       totP >= 0 ? 'pos' : 'neg',
       'Trading profit',
-      d.tx ? (totP > 0 ? '+' : '') + short(totP) + ' ISK' : '—',
-      'recent transactions, after sales tax',
+      d.tx
+        ? (() => {
+            const v = d.journal && POT.series.length ? POT.series[POT.series.length - 1].run : totP;
+            return (v > 0 ? '+' : '') + short(v) + ' ISK';
+          })()
+        : '—',
+      d.journal
+        ? `recent transactions, after ${short(-feesPaid)} ISK broker fees and sales tax`
+        : 'recent transactions, after estimated sales tax',
     ],
     ['pos', 'Mined, 30 days', d.mining ? short(mval) + ' ISK' : '—', `raw value at ${esc(h.n)}`],
   ]
@@ -7785,9 +7886,12 @@ async function mfRun() {
     if (sh.k !== bh.k || id === MF.prod) P.set('s' + id, await priceAt(sh, id));
   });
   if (my !== MFX.tok) return;
-  const matPrice = id => {
+  // buying materials from sell orders walks up the book for the amount needed; buy orders are your own price
+  const matPrice = (id, qty) => {
     const b = P.get('b' + id) || {};
-    return MF.matMode === 'sell' ? b.sell : b.buy;
+    if (MF.matMode !== 'sell') return b.buy;
+    const w = walkBook(b.s, qty);
+    return w.units ? (w.gross + (qty - w.units) * w.last) / qty : (b.sell ?? null);
   };
   // components: one level of build-vs-buy
   if (MF.comp) {
@@ -7817,21 +7921,23 @@ async function mfRun() {
   let matCost = 0,
     missing = 0;
   J.mats.forEach(m => {
-    m.buy = matPrice(m.id);
+    m.buy = matPrice(m.id, m.qty);
     const useB = MF.comp && m.build != null && !m.buildMiss && (m.buy == null || m.build < m.buy);
     m.use = useB ? 'build' : 'buy';
     m.each = useB ? m.build : m.buy;
     if (m.each == null) missing++;
     else matCost += m.each * m.qty;
   });
-  const sp = P.get('s' + MF.prod) || P.get('b' + MF.prod) || {};
+  const sp = P.get('s' + MF.prod) || P.get('b' + MF.prod) || {},
+    fs = fees(sh),
+    sw = MF.prodMode === 'buy' && sp.b ? walkBook(sp.b, J.out) : null;
   const unit =
     MF.prodMode === 'sell'
       ? sp.sell != null
-        ? sp.sell * (1 - f.bf - f.st)
+        ? sp.sell * (1 - fs.bf - fs.st)
         : null
-      : sp.buy != null
-        ? sp.buy * (1 - f.st)
+      : sw && sw.units
+        ? ((sw.gross + (J.out - sw.units) * sw.last) / J.out) * (1 - fs.st)
         : null;
   const value = unit == null ? null : unit * J.out,
     total = matCost + J.job,
@@ -8779,13 +8885,19 @@ const bbNorm = c => {
 };
 const cfgHash = c => fnv(JSON.stringify([c.hub, c.basis, c.oreMode, c.oreYield, c.rates, c.exclude]));
 
+// The corp's settings. Not published yet (404) means the defaults apply; any other failure is an error (cfgErr),
+// so quotes and checks stop rather than quietly using the wrong rates.
 async function bbLoadCfg() {
   if (!BB.corp) {
+    BB.cfgErr = null;
     try {
       const r = await fetch('buyback.json', { cache: 'no-cache' });
-      BB.corp = r.ok ? bbNorm(await r.json()) : null;
+      if (r.ok) BB.corp = bbNorm(await r.json());
+      else if (r.status === 404) BB.corp = null;
+      else throw new Error(`the server answered ${r.status}`);
     } catch (e) {
       BB.corp = null;
+      BB.cfgErr = e.message;
     }
   }
   const loc = store.get('bbLocal', null);
@@ -8810,14 +8922,22 @@ function bbCat(id) {
   if (gn === 'Salvaged Materials') return 'Salvage';
   return { Ship: 'Ships', Module: 'Modules', Charge: 'Ammo & charges', Drone: 'Drones' }[cn] || 'Other';
 }
-const bbPick = (b, basis) =>
-  basis === 'sell'
+// Price per unit for amt units. The buy side walks down the buy orders (a big stack doesn't all sell at the top
+// price; anything beyond what fills is valued at the lowest price reached). The sell side is the lowest sell order.
+const bbPick = (b, basis, amt) => {
+  let buy = b.buy;
+  if (buy != null && amt > 0 && b.b) {
+    const w = walkBook(b.b, amt);
+    buy = w.units ? (w.gross + (amt - w.units) * w.last) / amt : null;
+  }
+  return basis === 'sell'
     ? b.sell
     : basis === 'split'
-      ? b.buy != null && b.sell != null
-        ? (b.buy + b.sell) / 2
-        : (b.buy ?? null)
-      : b.buy;
+      ? buy != null && b.sell != null
+        ? (buy + b.sell) / 2
+        : (buy ?? null)
+      : buy;
+};
 
 // price a list of [id, qty] under a config; used for quotes and for re-checking them
 async function bbPrice(items, cfg, prog) {
@@ -8857,7 +8977,7 @@ async function bbPrice(items, cfg, prog) {
       let v = 0,
         miss = 0;
       for (const [m, q] of SD.m[id]) {
-        const p = bbPick(await pr(m), cfg.basis);
+        const p = bbPick(await pr(m), cfg.basis, (qty * q * y) / port);
         if (p == null) miss++;
         else v += q * y * p;
       }
@@ -8867,7 +8987,7 @@ async function bbPrice(items, cfg, prog) {
         r.how = `refined at ${(y * 100).toFixed(1)}%`;
       }
     } else {
-      const p = bbPick(await pr(id), cfg.basis);
+      const p = bbPick(await pr(id), cfg.basis, qty);
       if (p == null) r.why = `No ${cfg.basis === 'sell' ? 'sell' : 'buy'} orders at ${h.n}`;
       else r.each = p;
     }
@@ -8902,7 +9022,7 @@ function bbPolicy() {
   $('#bbDraft').innerHTML =
     `<b>Draft — not official.</b> This buyback is a work in progress and not an official ${esc(c.corp || 'corp')} program. Rates and quotes are for testing only; the corp isn't committed to paying them.`;
   $('#bbPolicy').innerHTML =
-    `Pays a share of the ${esc(h.n)} ${BASIS_TXT[c.basis] || 'buy price'}${c.oreMode === 'refined' ? `; ore, moon ore and ice are valued at their refined minerals at ${(+c.oreYield).toFixed(1)}% yield` : ''}. ${c.note ? esc(c.note) + ' ' : ''}${BB.local ? '<span style="color:var(--warn)">Using settings edited in this browser, not the corp\'s published ones.</span>' : BB.corp ? '' : '<span class="mute">Using default rates — the corp hasn\'t published buyback.json yet.</span>'}`;
+    `Pays a share of the ${esc(h.n)} ${BASIS_TXT[c.basis] || 'buy price'}${c.oreMode === 'refined' ? `; ore, moon ore and ice are valued at their refined minerals at ${(+c.oreYield).toFixed(1)}% yield` : ''}. ${c.note ? esc(c.note) + ' ' : ''}${BB.local ? '<span style="color:var(--warn)">Using settings edited in this browser, not the corp\'s published ones.</span>' : BB.cfgErr ? `<span style="color:var(--sell)">Couldn't load the corp's rates (${esc(BB.cfgErr)}); quotes are paused.</span>` : BB.corp ? '' : '<span class="mute">Using default rates — the corp hasn\'t published buyback.json yet.</span>'}`;
   $('#bbRates').innerHTML = BB_CATS.map(
     k =>
       `<span class="chip t" style="min-height:32px;padding:3px 12px;font-size:13px">${esc(k)} <b style="margin-left:6px;color:${+c.rates[k] ? 'var(--acc)' : 'var(--mute)'}">${+c.rates[k] ? c.rates[k] + '%' : 'no'}</b></span>`
@@ -8922,6 +9042,12 @@ $('#bbGo').onclick = async () => {
   err('');
   try {
     await bbLoadCfg();
+    if (BB.cfgErr && !BB.local) {
+      bbPolicy();
+      throw new Error(
+        `Couldn't load the corp's buyback rates (${BB.cfgErr}), so quotes are paused rather than priced at the wrong rates. Try again in a minute.`
+      );
+    }
     const ids = await resolveNames(list.map(x => x.name)),
       items = new Map(),
       unknown = [];
@@ -9030,6 +9156,10 @@ async function bbVerify(s) {
   // Everything in the link (items, payout, settings) comes from the seller and could be edited, so the check
   // always prices the items with the corp's published settings, never with settings carried in the link.
   await bbLoadCfg();
+  if (BB.cfgErr) {
+    out.innerHTML = `<p style="color:var(--sell)">Couldn't load the corp's buyback rates (${esc(BB.cfgErr)}), so this quote can't be checked right now. Try again in a minute.</p>`;
+    return;
+  }
   const cfg = BB.corp || bbNorm(BB_DEF),
     age = (Date.now() - q.t) / 3600e3,
     code = 'BB-' + fnv(s);

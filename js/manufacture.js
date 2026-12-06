@@ -151,9 +151,12 @@ async function mfRun() {
     if (sh.k !== bh.k || id === MF.prod) P.set('s' + id, await priceAt(sh, id));
   });
   if (my !== MFX.tok) return;
-  const matPrice = id => {
+  // buying materials from sell orders walks up the book for the amount needed; buy orders are your own price
+  const matPrice = (id, qty) => {
     const b = P.get('b' + id) || {};
-    return MF.matMode === 'sell' ? b.sell : b.buy;
+    if (MF.matMode !== 'sell') return b.buy;
+    const w = walkBook(b.s, qty);
+    return w.units ? (w.gross + (qty - w.units) * w.last) / qty : (b.sell ?? null);
   };
   // components: one level of build-vs-buy
   if (MF.comp) {
@@ -183,21 +186,23 @@ async function mfRun() {
   let matCost = 0,
     missing = 0;
   J.mats.forEach(m => {
-    m.buy = matPrice(m.id);
+    m.buy = matPrice(m.id, m.qty);
     const useB = MF.comp && m.build != null && !m.buildMiss && (m.buy == null || m.build < m.buy);
     m.use = useB ? 'build' : 'buy';
     m.each = useB ? m.build : m.buy;
     if (m.each == null) missing++;
     else matCost += m.each * m.qty;
   });
-  const sp = P.get('s' + MF.prod) || P.get('b' + MF.prod) || {};
+  const sp = P.get('s' + MF.prod) || P.get('b' + MF.prod) || {},
+    fs = fees(sh),
+    sw = MF.prodMode === 'buy' && sp.b ? walkBook(sp.b, J.out) : null;
   const unit =
     MF.prodMode === 'sell'
       ? sp.sell != null
-        ? sp.sell * (1 - f.bf - f.st)
+        ? sp.sell * (1 - fs.bf - fs.st)
         : null
-      : sp.buy != null
-        ? sp.buy * (1 - f.st)
+      : sw && sw.units
+        ? ((sw.gross + (J.out - sw.units) * sw.last) / J.out) * (1 - fs.st)
         : null;
   const value = unit == null ? null : unit * J.out,
     total = matCost + J.job,
