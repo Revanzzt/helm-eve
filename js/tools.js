@@ -44,8 +44,7 @@ function parseList(txt) {
       const [mod, ch] = l.split(',');
       put(mod, 1);
       if (ch && ch.trim()) charges.set(ch.trim(), (charges.get(ch.trim()) || 0) + 1);
-    }
-    else if ((r = l.match(/^(.+?)\s+([\d][\d,]*)$/))) put(r[1], qtyOf(r[2]));
+    } else if ((r = l.match(/^(.+?)\s+([\d][\d,]*)$/))) put(r[1], qtyOf(r[2]));
     else if ((r = l.match(/^(\d[\d,]*)\s+(.+)$/))) put(r[2], qtyOf(r[1]));
     else put(l, 1);
   }
@@ -173,7 +172,8 @@ function renderAp() {
     notes.push(
       `Buy orders here can't take all of ${thin.length} item type${thin.length === 1 ? '' : 's'} (marked ⚠): ${thin.map(r => `${r.name} ${int(r.bw.units)} of ${int(r.qty)}`).join(', ')}. Buy value counts only what fills.`
     );
-  if (AP.bad.length) notes.push(`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`);
+  if (AP.bad.length)
+    notes.push(`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`);
   if ((AP.charges || []).length)
     notes.push(
       `Loaded charges not counted (a fitting doesn't say how many are loaded): ${AP.charges.map(c => `${c.name} in ${c.mods} module${c.mods === 1 ? '' : 's'}`).join(', ')}. Add them as cargo lines with a quantity to price them.`
@@ -783,7 +783,9 @@ $('#orGo').onclick = async () => {
               const pl = [];
               for (const h of HUBS) {
                 try {
-                  (await minBest(h, m)).b.forEach(x => pl.push({ p: x.price, q: x.volume_remain, mv: x.min_volume || 1, h: h.n }));
+                  (await minBest(h, m)).b.forEach(x =>
+                    pl.push({ p: x.price, q: x.volume_remain, mv: x.min_volume || 1, h: h.n })
+                  );
                 } catch (e) {}
               }
               pl.sort((a, b) => b.p - a.p);
