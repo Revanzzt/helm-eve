@@ -1196,7 +1196,7 @@ function renderCP(){
 
 // ---------- EVE login (SSO with PKCE; no server) ----------
 const SSO_AUTH='https://login.eveonline.com/v2/oauth/authorize/',SSO_TOKEN='https://login.eveonline.com/v2/oauth/token';
-const CLIENT_ID_BUILTIN='';
+const CLIENT_ID_BUILTIN='53ba382284204b99af18fd363125c154';
 const SCOPES=['esi-skills.read_skills.v1','esi-characters.read_standings.v1','esi-markets.read_character_orders.v1','esi-wallet.read_character_wallet.v1','esi-industry.read_character_mining.v1','esi-location.read_location.v1','esi-universe.read_structures.v1'];
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
 const clientId=()=>CLIENT_ID_BUILTIN||store.get('clientId','');
