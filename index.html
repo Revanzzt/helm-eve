@@ -269,6 +269,14 @@ th[aria-sort]::after{content:' ▾'}th[aria-sort=ascending]::after{content:' ▴
   </section>
 
 <style>
+.hlocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:10px}
+.hlocs:empty{display:none}
+.hloc{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--ink);min-height:44px}
+.hloc:hover,.hloc:focus-visible{border-color:var(--acc)}
+.hloc[aria-pressed=true]{border-color:var(--acc);background:#2e1e12;box-shadow:inset 0 -2px 0 var(--acc)}
+.hloc b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hloc span{font-size:13px;color:var(--mute)}
+.hloc.all{border-style:dashed}
 .oc{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
 .och{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .och .nm{font:700 22px Rajdhani,Inter,sans-serif}
@@ -301,6 +309,10 @@ details.refset select,details.refset .inp{min-width:0}
     </details>
     <div id="orSell" class="tool">
     <p>Plan where to sell a large amount of ore, or anything bulky. It works down every buy order at the five hubs and the buy orders whose range reaches your home system, compares raw with compressed ore, counts jumps and hauler trips, and finds the best split across places. Compression is 1:1 in units, so raw and compressed prices compare directly.</p>
+    <div id="orHangBox" hidden>
+      <div class="row"><button class="btn pri" id="orHang">Load ore from my hangars</button><span class="mute" id="orHangMsg" style="font-size:13px"></span></div>
+      <div class="hlocs" id="orHangList"></div>
+    </div>
     <textarea id="orIn" spellcheck="false" placeholder="Paste your ore hold, or one ore per line:&#10;Veldspar	1,250,000&#10;Scordite 480000&#10;Compressed Pyroxeres x 90000"></textarea>
     <div class="row">
       <label>Home system<input class="inp" id="orSys" placeholder="e.g. Hek" style="width:180px" autocomplete="off"></label>
@@ -1205,14 +1217,16 @@ const chars=()=>store.get('chars',{}),saveChars=c=>store.set('chars',c);
 const activeChar=()=>{const c=chars(),id=store.get('activeChar',0);return c[id]||Object.values(c)[0]||null};
 const hasScope=(c,sc)=>!!c&&(c.scopes||[]).includes(sc);
 function jwtPayload(t){let p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');p+='='.repeat((4-p.length%4)%4);return JSON.parse(decodeURIComponent(escape(atob(p))))}
-async function login(){
+const ASSET_SCOPE='esi-assets.read_assets.v1';
+async function login(extra=[]){
   if(location.protocol==='file:'){err('EVE login only works on the hosted site — open https://revanzzt.github.io/HeathensEvePrices/ to log in.');return}
   if(!clientId()){PILOT.setup=true;renderPilotCard();return}
   const verifier=b64url(crypto.getRandomValues(new Uint8Array(32)));
   const challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
   const st=b64url(crypto.getRandomValues(new Uint8Array(16)));
-  store.set('pkce',{verifier,state:st,hash:location.hash});
-  location.href=SSO_AUTH+'?'+new URLSearchParams({response_type:'code',redirect_uri:REDIRECT,client_id:clientId(),scope:SCOPES.join(' '),code_challenge:challenge,code_challenge_method:'S256',state:st});
+  const sc=[...new Set([...SCOPES,...(store.get('wantAssets',false)?[ASSET_SCOPE]:[]),...extra])];
+  store.set('pkce',{verifier,state:st,hash:location.hash,extra});
+  location.href=SSO_AUTH+'?'+new URLSearchParams({response_type:'code',redirect_uri:REDIRECT,client_id:clientId(),scope:sc.join(' '),code_challenge:challenge,code_challenge_method:'S256',state:st});
 }
 async function tokenReq(body){
   let r;try{r=await fetch(SSO_TOKEN,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)})}catch(e){throw new Error("Couldn't reach EVE's login service.")}
@@ -1227,9 +1241,12 @@ function saveToken(tok){
 async function handleCallback(){
   const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
   const saved=store.get('pkce',null);history.replaceState(null,'',REDIRECT+((saved&&saved.hash)||'#pilot'));store.set('pkce',null);
-  if(q.has('error')){err('EVE login was cancelled or failed: '+(q.get('error_description')||q.get('error')));return}
+  if(q.has('error')){
+    if(saved&&saved.extra&&saved.extra.length){store.set('wantAssets',false);err(`EVE refused the hangar permission (${q.get('error_description')||q.get('error')}). Add the scope ${ASSET_SCOPE} to the app on developers.eveonline.com, then try "Allow hangar access" again. Normal login still works.`)}
+    else err('EVE login was cancelled or failed: '+(q.get('error_description')||q.get('error')));return}
   if(!saved||saved.state!==q.get('state')){err("EVE login failed a security check (the login didn't start from this page). Please try again.");return}
-  try{const c=saveToken(await tokenReq({grant_type:'authorization_code',code:q.get('code'),client_id:clientId(),code_verifier:saved.verifier}));PILOT.msg=`Logged in as ${c.name}.`}
+  try{const c=saveToken(await tokenReq({grant_type:'authorization_code',code:q.get('code'),client_id:clientId(),code_verifier:saved.verifier}));PILOT.msg=`Logged in as ${c.name}.`;
+    if(hasScope(c,ASSET_SCOPE)){store.set('wantAssets',true);if(saved.extra&&saved.extra.length)PILOT.msg+=' Hangar access allowed.'}}
   catch(e){err(e.message)}
 }
 async function tokenFor(c){
@@ -1282,6 +1299,7 @@ async function syncPilot(){
 function renderPilotCard(){
   const box=$('#pilotCard'),all=Object.values(chars()),c=activeChar(),d=PILOT.data;
   $('#orLocL').hidden=!hasScope(c,'esi-location.read_location.v1');
+  $('#orHangBox').hidden=!c;if(c&&!$('#orHang').disabled)$('#orHang').textContent=hasScope(c,ASSET_SCOPE)?'Load ore from my hangars':'Allow hangar access';
   if(!c){
     const setup=PILOT.setup||(!clientId()&&location.protocol!=='file:');
     box.innerHTML=`<h2>Pilot</h2><div class="sub">Log in with EVE Online for your own orders, trading profit and mining ledger. Skills and standings fill in automatically. Read-only; your login stays in this browser.</div>
@@ -1300,6 +1318,8 @@ function renderPilotCard(){
 document.addEventListener('click',e=>{
   const id=e.target.id;
   if(id==='plLogin'||id==='plAdd'||id==='plLogin2')login();
+  else if(id==='orHang')loadHangars();
+  else if(e.target.closest&&e.target.closest('.hloc'))useHangar(e.target.closest('.hloc').dataset.loc);
   else if(id==='plCidSave'){const v=$('#plCid').value.trim();store.set('clientId',v);PILOT.msg=v?'Client ID saved.':'';renderPilotCard()}
   else if(id==='plSync')syncPilot();
   else if(id==='plOut'){const c=activeChar();if(!c)return;const all=chars();delete all[c.id];saveChars(all);store.set('activeChar',+Object.keys(all)[0]||0);PILOT.data=null;PILOT.msg=`Logged out ${c.name}.`;renderPilotCard();if(state.view==='pilot')renderPilotView();if(activeChar())syncPilot()}
@@ -1360,6 +1380,48 @@ async function renderPilotView(){
     ['pos','Mined, 30 days',d.mining?short(mval)+' ISK':'—',`raw value at ${h.n}`]
   ].map(([cl,l,v,s2])=>`<div class="stat ${cl}"><span>${l}</span><b>${v}</b><i class="mute">${s2}</i></div>`).join('');
 }
+// ---------- ore in hangars ----------
+const HANG={locs:null};
+async function loadHangars(){
+  const c=activeChar(),btn=$('#orHang'),msg=$('#orHangMsg');if(!c)return;
+  if(!hasScope(c,ASSET_SCOPE)){if(location.protocol==='file:'){err('Open the hosted site to allow hangar access.');return}login([ASSET_SCOPE]);return}
+  btn.disabled=true;msg.textContent='Reading your assets…';err('');$('#orHangList').innerHTML='';
+  try{
+    const assets=await authPages(c,`/characters/${c.id}/assets/`,600e3);
+    msg.textContent=`Checking ${int(assets.length)} items for ore…`;
+    const tn=await typeNames(assets.map(a=>a.type_id));
+    const byId=new Map(assets.map(a=>[a.item_id,a]));
+    const top=a=>{let x=a,guard=0;while(x.location_type==='item'&&byId.has(x.location_id)&&guard++<10)x=byId.get(x.location_id);return {loc:x.location_id,kind:x.location_type}};
+    const locs=new Map(),nid=new Map();
+    for(const a of assets){const n=tn(a.type_id);if(!oreInfo(n))continue;nid.set(n,a.type_id);const t=top(a);
+      const key=t.kind==='solar_system'?'space:'+t.loc:String(t.loc);
+      const L=locs.get(key)||{key,loc:t.loc,kind:t.kind,items:new Map(),units:0};L.items.set(n,(L.items.get(n)||0)+a.quantity);L.units+=a.quantity;locs.set(key,L)}
+    if(!locs.size){msg.textContent='No asteroid ore found in your hangars, containers or ships.';btn.disabled=false;return}
+    const arr=[...locs.values()];
+    await pool(arr,4,async L=>{
+      try{if(L.kind==='solar_system'){const sy=await esi(`/universe/systems/${L.loc}/`,{ttl:864e5});L.name='In space · '+sy.data.name;L.sys=sy.data.name}
+        else if(L.loc>=1e9){const r=await authEsi(c,`/universe/structures/${L.loc}/`,864e5);L.name=(r&&r.data&&r.data.name)||'Player structure';if(r&&r.data&&r.data.solar_system_id){const sy=await esi(`/universe/systems/${r.data.solar_system_id}/`,{ttl:864e5});L.sys=sy.data.name}}
+        else{const st=await esi(`/universe/stations/${L.loc}/`,{ttl:864e5});L.name=st.data.name;const sy=await esi(`/universe/systems/${st.data.system_id}/`,{ttl:864e5});L.sys=sy.data.name}}
+      catch(e){L.name=L.name||(L.loc>=1e9?'Player structure':'Location '+L.loc)}
+      let m3=0;for(const [n,q] of L.items){try{m3+=q*(await volOf(nid.get(n)))}catch(e){}}L.m3=m3;
+    });
+    arr.sort((a,b)=>b.units-a.units);HANG.locs=arr;
+    const tot=arr.reduce((a,L)=>a+L.units,0),types=new Set(arr.flatMap(L=>[...L.items.keys()]));
+    $('#orHangList').innerHTML=arr.map(L=>`<button class="hloc" data-loc="${esc(L.key)}"><b title="${esc(L.name)}">${esc(L.name)}</b><span>${int(L.units)} units · ${L.items.size} ore type${L.items.size===1?'':'s'}${L.m3?` · ${int(L.m3)} m³`:''}</span></button>`).join('')+
+      (arr.length>1?`<button class="hloc all" data-loc="*"><b>All locations together</b><span>${int(tot)} units · ${types.size} ore types</span></button>`:'');
+    msg.textContent=`Found ore in ${arr.length} location${arr.length===1?'':'s'}. Pick one to price it.`;
+  }catch(e){err(e.message);msg.textContent=''}
+  btn.disabled=false;
+}
+function useHangar(key){
+  const arr=HANG.locs;if(!arr)return;const sel=key==='*'?arr:arr.filter(L=>L.key===key);if(!sel.length)return;
+  const tot=new Map();sel.forEach(L=>L.items.forEach((q,n)=>tot.set(n,(tot.get(n)||0)+q)));
+  $('#orIn').value=[...tot.entries()].sort((a,b)=>b[1]-a[1]).map(([n,q])=>`${n}\t${q}`).join('\n');store.set('orIn',$('#orIn').value);
+  const sys=key==='*'?sel[0].sys:sel[0].sys;if(sys){$('#orSys').value=sys;store.set('orSys',sys)}
+  document.querySelectorAll('.hloc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.loc===key));
+  $('#orGo').click();
+}
+
 function pilotToOre(){const m=PILOT.mine;if(!m||!m.rows.length)return;
   $('#orIn').value=m.rows.map(x=>`${m.tn(x.id)}\t${x.q}`).join('\n');store.set('orIn',$('#orIn').value);
   const tally=new Map();m.rows.forEach(x=>x.sys.forEach((q,sid)=>tally.set(sid,(tally.get(sid)||0)+q)));const top=[...tally.entries()].sort((a,b)=>b[1]-a[1])[0];
