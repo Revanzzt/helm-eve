@@ -2,6 +2,8 @@
 
 Built for **Heathen's Inc**.
 
+**Live site: https://revanzzt.github.io/HeathensEvePrices/**
+
 Another market tracker for EVE Online. It's a single `index.html` file that runs in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server, no login and no cost.
 
 ## Features
@@ -26,6 +28,6 @@ Another market tracker for EVE Online. It's a single `index.html` file that runs
 
 ## Use
 
-Open the GitHub Pages link for this repository, or download `index.html` and open it in Chrome, Edge or Firefox.
+Open **https://revanzzt.github.io/HeathensEvePrices/**, or download `index.html` and open it in Chrome, Edge or Firefox.
 
 Data comes from CCP Games' ESI. EVE Online and all related marks are property of CCP hf. This is a fan-made tool and is not affiliated with CCP.
