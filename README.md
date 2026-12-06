@@ -25,6 +25,7 @@ Another market tracker for EVE Online. It's a single `index.html` file that runs
 - **EVE login (My pilot).** Log in with your EVE account (read-only, PKCE; your login stays in your browser and is never included in backups). It fills in skills and standings, shows your market orders with outbid checks and the price to beat, profit from recent wallet transactions, and your 30-day mining ledger, which can go straight into the Ore seller. Supports several characters.
 - **Ore from your hangars.** When logged in (with the optional `esi-assets.read_assets.v1` permission), the Ore seller finds asteroid ore in your hangars, containers and ships, grouped by station or structure, and prices any location in one click.
 - **Outbid alerts.** While the page is open, every logged-in character's market orders are checked every 5 minutes. When one is undercut you get a banner, sound, flashing tab and optional desktop notification with the price to beat.
+- **Structure markets.** With the optional `esi-markets.structure_markets.v1` permission, add player-owned markets you can dock at (picked from your orders and assets, or by ID) as extra hubs used across every tool. Your orders in structures get outbid checks too.
 - **Station trading scanner.** Ranks items by net margin × daily volume.
 - **Fees and skills.** Accounting, Broker Relations, Advanced Broker Relations, standings, and a broker fee override for player structures.
 - **Backup and restore.** Everything is stored in your browser's local storage, so download a backup now and then.
