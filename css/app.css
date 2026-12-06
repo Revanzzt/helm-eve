@@ -38,8 +38,8 @@ body {
 }
 body {
   background:
-    radial-gradient(1100px 620px at 12% -8%, rgba(38, 86, 150, 0.30), transparent 62%),
-    radial-gradient(900px 560px at 100% 4%, rgba(22, 58, 110, 0.30), transparent 60%),
+    radial-gradient(1100px 620px at 12% -8%, rgba(38, 86, 150, 0.3), transparent 62%),
+    radial-gradient(900px 560px at 100% 4%, rgba(22, 58, 110, 0.3), transparent 60%),
     radial-gradient(900px 700px at 50% 112%, rgba(16, 40, 80, 0.34), transparent 62%), var(--bg);
   background-attachment: fixed;
 }
@@ -1225,7 +1225,10 @@ aside {
 }
 .foot-name,
 .foot-pillars {
-  font: 600 15px Rajdhani, Inter, sans-serif;
+  font:
+    600 15px Rajdhani,
+    Inter,
+    sans-serif;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #a9c6e0;
@@ -1497,7 +1500,10 @@ textarea:focus {
 
 /* HELM: pillars line under the banner, HUD corner brackets on cards */
 .pillars {
-  font: 600 14px Rajdhani, Inter, sans-serif;
+  font:
+    600 14px Rajdhani,
+    Inter,
+    sans-serif;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #a9c6e0;
