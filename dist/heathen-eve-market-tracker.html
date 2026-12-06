@@ -1481,6 +1481,8 @@ textarea:focus {
   color: var(--acc);
   border-color: var(--acc);
 }
+.wpb.txt{font-size:13px;padding:4px 9px}
+.hlocw{position:relative}.hlocw .hloc{width:100%;padding-right:40px}.hlocw .wpb{position:absolute;top:10px;right:10px;margin:0}
 </style>
 </head>
 <body>
@@ -1674,6 +1676,8 @@ textarea:focus {
     <div class="row" id="orProgRow" hidden><div class="prog" id="orProg"><i></i></div><span class="mute" id="orMsg" role="status"></span></div>
     <div class="bad" id="orBad" hidden></div>
     <div class="stats" id="orSum" hidden></div>
+    <div class="row" id="orWpRow" hidden><button type="button" class="btn" id="orWp">Send sale route to autopilot</button><span class="mute fs13" id="orWpTxt"></span></div>
+    <div class="sub" id="orWpMsg" role="status"></div>
     <div id="orCmp"></div>
     <div id="orOut"></div>
     <div class="note">Instant sales go into buy orders, highest first, after your sales tax. “Near you” means buy orders whose range covers your home system, so you sell where you are with no hauling. Jumps flown count every round trip a hauler of your cargo size needs. Buy-order minimum quantities are not checked. Selling compressed ore assumes you can compress it first.</div>
@@ -3135,7 +3139,7 @@ function renderOrders() {
       .slice(0, 60)
       .map(
         (o, i) =>
-          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>`}</td><td class="num mute">${exp(o)}</td></tr>`
+          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], 'this order\'s station as your destination')}`}</td><td class="num mute">${exp(o)}</td></tr>`
       )
       .join('');
   };
@@ -3243,12 +3247,12 @@ function paintHubs() {
     .slice(0, 8)
     .map(
       (x, i) =>
-        `<tr class="${i === 0 ? 'best' : ''}"><td class="n">${esc(x.a.n)} → ${esc(x.b.n)}</td><td class="num">${x.j === undefined ? '…' : x.j == null ? '—' : x.j}</td><td class="num">${int(x.r.units)}</td><td class="num">${short(x.r.cost)}</td><td class="num up">+${short(x.r.profit)}</td><td class="num">${pct(x.r.profit / x.r.cost)}</td><td class="num">${pj(x) == null ? '—' : short(pj(x))}</td><td class="num mute">${vol ? short(x.r.profit / Math.max(x.r.m3, 1e-9)) : '—'}</td></tr>`
+        `<tr class="${i === 0 ? 'best' : ''}"><td class="n">${esc(x.a.n)} → ${esc(x.b.n)}${wpBtn([x.a.s, x.b.s], `a route: buy in ${x.a.n}, then sell in ${x.b.n}`)}</td><td class="num">${x.j === undefined ? '…' : x.j == null ? '—' : x.j}</td><td class="num">${int(x.r.units)}</td><td class="num">${short(x.r.cost)}</td><td class="num up">+${short(x.r.profit)}</td><td class="num">${pct(x.r.profit / x.r.cost)}</td><td class="num">${pj(x) == null ? '—' : short(pj(x))}</td><td class="num mute">${vol ? short(x.r.profit / Math.max(x.r.m3, 1e-9)) : '—'}</td></tr>`
     )
     .join('');
   if (routes.length) {
     const { a, b, r, j } = routes[0];
-    arb.innerHTML = `<b class="up">Best haul${rank === 'jump' ? ' per jump' : ''}: ${esc(a.n)} → ${esc(b.n)}${j > 0 ? `, ${j} jumps${secure ? ' (high-sec)' : ''}` : ''}.</b> Buy ${int(r.units)} units for ${short(r.cost)} ISK, sell into buy orders for ${short(r.rev)} ISK after tax — <b class="up">+${short(r.profit)} ISK (${pct(r.profit / r.cost)})${j > 0 ? ` · ${short(r.profit / j)} per jump` : ''}</b>.<br><span class="mute">${vol ? `${int(r.m3)} m³ of your ${int(cap)} m³${r.full ? ' — cargo is the limit' : ' — the order books run out first'}. ${short(r.profit / Math.max(r.m3, 1e-9))} ISK per m³.` : 'Item volume unknown, so cargo is not counted.'}</span>`;
+    arb.innerHTML = `${a.s && b.s ? `<button type="button" class="btn sm" style="float:right;margin-left:10px" data-wp="${a.s},${b.s}" title="Set ${esc(a.n)} then ${esc(b.n)} as autopilot waypoints">Route this haul</button>` : ''}<b class="up">Best haul${rank === 'jump' ? ' per jump' : ''}: ${esc(a.n)} → ${esc(b.n)}${j > 0 ? `, ${j} jumps${secure ? ' (high-sec)' : ''}` : ''}.</b> Buy ${int(r.units)} units for ${short(r.cost)} ISK, sell into buy orders for ${short(r.rev)} ISK after tax — <b class="up">+${short(r.profit)} ISK (${pct(r.profit / r.cost)})${j > 0 ? ` · ${short(r.profit / j)} per jump` : ''}</b>.<br><span class="mute">${vol ? `${int(r.m3)} m³ of your ${int(cap)} m³${r.full ? ' — cargo is the limit' : ' — the order books run out first'}. ${short(r.profit / Math.max(r.m3, 1e-9))} ISK per m³.` : 'Item volume unknown, so cargo is not counted.'}</span>`;
   } else if (lo)
     arb.innerHTML = `Cheapest in <b>${esc(lo.n)}</b> at ${short(res[lo.k].sell)} ISK. No hub's buy orders pay more than another hub's sell orders after ${(f.st * 100).toFixed(2)}% sales tax, so there is no instant haul right now.`;
   else arb.textContent = 'No hub has sell orders for this item at its main station.';
@@ -4825,6 +4829,21 @@ function renderOreCmp(out) {
     </tbody></table></div>
     <div class="note">All values after your sales tax, working down real buy orders. Refined values use your Refining setup and assume you refine before hauling; the minerals are tiny, so hauling them is cheap. “Minerals split” sells each mineral at whichever hubs pay most for it. Leftover units under one batch aren't counted in the refined value.</div></div>`;
 }
+async function renderOreRoute(home) {
+  const row = $('#orWpRow'),
+    d = OR.dests || [];
+  row.hidden = !d.length;
+  if (!d.length) return;
+  OR.route = await orderStops(home.id, d, $('#orRoute').value === 'secure');
+  $('#orWp').textContent = OR.route.length > 1 ? `Send sale route to autopilot (${OR.route.length} stops)` : 'Set destination for this sale';
+  $('#orWpTxt').textContent =
+    (OR.route.length > 1 ? 'Stops, nearest first from ' + home.name + ': ' : 'Sell at ') +
+    OR.route.map(s => `${s.name} (${s.ores.join(', ')})`).join(' → ') +
+    '. Each ore goes to its best single place; EVE must be running and logged in.';
+}
+$('#orWp').onclick = () => {
+  if (OR.route) sendWaypoints(OR.route.map(s => s.loc), $('#orWp'), 'the sale route', $('#orWpMsg'));
+};
 function renderOre() {
   const R_ = OR.res;
   if (!R_) return;
@@ -4864,7 +4883,7 @@ function renderOre() {
       const lines = [];
       if (b1)
         lines.push(
-          `<b class="up">Most ISK in one place:</b> ${esc(b1.w)}, ${b1.form.toLowerCase()} — <b>${short(b1.net)} ISK</b> after tax${b1.units < o.qty ? ` <span class="dn">(only ${int(b1.units)} of ${int(o.qty)} units fill)</span>` : ''}, average ${isk(b1.avg)}${b1.w !== 'Near you' && b1.j != null ? `, ${fmtJ(b1)}` : ''}.`
+          `<b class="up">Most ISK in one place:</b> ${esc(b1.w)}${wpBtn([b1.h ? b1.h.s : home.id], `${b1.h ? b1.h.n : home.name} as your destination`)}, ${b1.form.toLowerCase()} — <b>${short(b1.net)} ISK</b> after tax${b1.units < o.qty ? ` <span class="dn">(only ${int(b1.units)} of ${int(o.qty)} units fill)</span>` : ''}, average ${isk(b1.avg)}${b1.w !== 'Near you' && b1.j != null ? `, ${fmtJ(b1)}` : ''}.`
         );
       if (nearB && nearB !== b1)
         lines.push(
@@ -4908,6 +4927,17 @@ function renderOre() {
       <div class="scroll" style="max-height:none"><table><thead><tr><th>Where</th><th>Form</th><th class="num">Units fill</th><th class="num">Avg price</th><th class="num">Lowest order hit</th><th class="num">Net after tax</th><th class="num">Hauling</th><th class="num">Per jump flown</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="empty">No buy orders</td></tr>'}</tbody></table></div></div>`;
     })
     .join('');
+  const dests = new Map();
+  out.forEach(({ o, opts }) => {
+    const b1 = opts.slice().sort((a, b) => b.net - a.net)[0];
+    if (!b1) return;
+    const loc = b1.h ? b1.h.s : home.id,
+      d = dests.get(loc) || { loc, sys: b1.h ? b1.h.sys : home.id, name: b1.h ? b1.h.n : home.name, ores: [] };
+    d.ores.push(o.base);
+    dests.set(loc, d);
+  });
+  OR.dests = [...dests.values()];
+  renderOreRoute(home);
   const st = $('#orSum');
   st.hidden = !out.length;
   st.innerHTML =
@@ -6134,7 +6164,7 @@ async function renderPilotViewNow() {
     ? rows
         .map(
           ({ o, comp, status, beat }) =>
-            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${beat == null ? '—' : isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span></td><td class="num mute">${exp(o)}</td></tr>`
+            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${beat == null ? '—' : isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], 'this order\'s station as your destination')}</td><td class="num mute">${exp(o)}</td></tr>`
         )
         .join('')
     : `<tr><td colspan="9" class="empty">${d.orders ? 'No active market orders.' : 'Orders not available.'}</td></tr>`;
@@ -6520,7 +6550,7 @@ async function loadHangars() {
       arr
         .map(
           L =>
-            `<button class="hloc" data-loc="${esc(L.key)}"><b title="${esc(L.name)}">${esc(L.name)}</b><span>${int(L.units)} units · ${L.items.size} ore type${L.items.size === 1 ? '' : 's'}${L.m3 ? ` · ${int(L.m3)} m³` : ''}</span></button>`
+            `<div class="hlocw"><button class="hloc" data-loc="${esc(L.key)}"><b title="${esc(L.name)}">${esc(L.name)}</b><span>${int(L.units)} units · ${L.items.size} ore type${L.items.size === 1 ? '' : 's'}${L.m3 ? ` · ${int(L.m3)} m³` : ''}</span></button>${wpBtn([L.loc], `${L.name} as your destination`)}</div>`
         )
         .join('') +
       (arr.length > 1
@@ -6633,13 +6663,45 @@ async function sendWaypoints(ids, btn, what, msgEl) {
     wpBusy = false;
   }
 }
+// A small ➜ button that sets one destination, or several in order (data-wp="id,id,…").
+const wpBtn = (ids, what) =>
+  ids.filter(Boolean).length
+    ? `<button type="button" class="wpb" data-wp="${ids.filter(Boolean).join(',')}" title="${esc(`Set ${what} in EVE's autopilot`)}" aria-label="${esc(`Set ${what} in EVE's autopilot`)}">➜</button>`
+    : '';
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-wp]');
   if (!b) return;
   e.preventDefault();
   e.stopPropagation();
-  sendWaypoints([+b.dataset.wp], b, 'a destination', b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null);
+  const ids = b.dataset.wp.split(',').map(Number).filter(Boolean);
+  sendWaypoints(ids, b, ids.length > 1 ? 'a route' : 'a destination', b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null);
 });
+// Order stops (each {loc, sys}) nearest-first from a start system, using the star map; unknown systems go last.
+async function orderStops(startSys, stops, secure) {
+  try {
+    await brMap();
+  } catch (e) {
+    return stops;
+  }
+  const left = stops.slice(),
+    out = [];
+  let cur = startSys;
+  while (left.length) {
+    let bi = 0,
+      bd = Infinity;
+    left.forEach((s, i) => {
+      const d = s.sys ? brJumps(cur, s.sys, secure && brHigh(cur)) : Infinity;
+      if (d < bd) {
+        bd = d;
+        bi = i;
+      }
+    });
+    const s = left.splice(bi, 1)[0];
+    out.push(s);
+    if (s.sys) cur = s.sys;
+  }
+  return out;
+}
 </script>
 <script>
 // ---------- Industry: blueprint library + missing Tech 1 BPOs ----------
@@ -6917,7 +6979,7 @@ function renderLib() {
     .map(([k, L]) => [k, L, L.reduce((a, r) => a + r.qty, 0)])
     .sort((a, b) => b[2] - a[2])) {
     if (n >= LIM) break;
-    html += `<tr class="grp"><td colspan="8"><b>${esc(ln)}</b> <span class="mute">· ${int(cnt)} blueprint${cnt === 1 ? '' : 's'}</span></td></tr>`;
+    html += `<tr class="grp"><td colspan="8"><b>${esc(ln)}</b> <span class="mute">· ${int(cnt)} blueprint${cnt === 1 ? '' : 's'}</span>${L[0].known ? wpBtn([L[0].loc], `${ln} as your destination`) : ''}</td></tr>`;
     for (const r of L.sort((a, b) => a.n.localeCompare(b.n) || a.copy - b.copy || b.me - a.me)) {
       if (n++ >= LIM) break;
       html += `<tr><td><a class="il nm" href="#${r.prod || r.id}" title="${r.prod ? 'Open the market page for what it makes' : ''}"><img src="${BPIMG(r.id, r.copy)}" alt=""><span>${esc(r.n)}</span></a></td>
@@ -7785,7 +7847,7 @@ async function mfHubs(my, S, J, bpId) {
   $('#mfHubT').innerHTML = rows
     .map(
       r =>
-        `<tr><td>${esc(r.h.n)}</td><td class="num">${r.miss ? `<span class="mute" title="${r.miss} material(s) not for sale">incomplete</span>` : r.mc === cheap ? '<b style="color:var(--acc)">' + short(r.mc) + '</b>' : short(r.mc)}</td><td class="num">${r.inst == null ? '—' : short(r.inst)}</td><td class="num">${r.list == null ? '—' : r.list === bestList ? '<b style="color:var(--acc)">' + short(r.list) + '</b>' : short(r.list)}</td><td class="num">${r.miss ? '—' : pr((r.inst ?? NaN) - r.mc - J.job)}</td><td class="num">${r.miss ? '—' : pr((r.list ?? NaN) - r.mc - J.job)}</td></tr>`
+        `<tr><td>${esc(r.h.n)}${wpBtn([r.h.s], `${r.h.full || r.h.n} as your destination`)}</td><td class="num">${r.miss ? `<span class="mute" title="${r.miss} material(s) not for sale">incomplete</span>` : r.mc === cheap ? '<b style="color:var(--acc)">' + short(r.mc) + '</b>' : short(r.mc)}</td><td class="num">${r.inst == null ? '—' : short(r.inst)}</td><td class="num">${r.list == null ? '—' : r.list === bestList ? '<b style="color:var(--acc)">' + short(r.list) + '</b>' : short(r.list)}</td><td class="num">${r.miss ? '—' : pr((r.inst ?? NaN) - r.mc - J.job)}</td><td class="num">${r.miss ? '—' : pr((r.list ?? NaN) - r.mc - J.job)}</td></tr>`
     )
     .join('');
   const bm = rows.filter(r => !r.miss).sort((a, b) => a.mc - b.mc)[0],
@@ -8170,7 +8232,7 @@ function renderJobs() {
       const left = (j.end - now) / 1000,
         tot = (j.end - Date.parse(j.start_date)) / 1000,
         pc = tot > 0 ? Math.min(100, 100 * (1 - left / tot)) : 100;
-      return `<tr><td><a class="il nm" href="#${j.product_type_id || j.blueprint_type_id}"><img src="${IMG(j.product_type_id || j.blueprint_type_id)}" alt=""><span>${esc(j.n)}</span></a></td><td>${ACT[j.activity_id] || 'Activity ' + j.activity_id}</td><td class="num">${int(j.runs)}</td><td>${esc(j.ch)}</td><td title="${esc(j.ln)}">${esc(j.ln)}</td><td class="num">${new Date(j.end).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td class="num">${j.status === 'paused' ? '<span class="mute">paused</span>' : left <= 0 ? '<b style="color:var(--buy)">Ready</b>' : `${dur(left)}<div class="prog" style="margin-top:4px"><i style="width:${pc}%"></i></div>`}</td></tr>`;
+      return `<tr><td><a class="il nm" href="#${j.product_type_id || j.blueprint_type_id}"><img src="${IMG(j.product_type_id || j.blueprint_type_id)}" alt=""><span>${esc(j.n)}</span></a></td><td>${ACT[j.activity_id] || 'Activity ' + j.activity_id}</td><td class="num">${int(j.runs)}</td><td>${esc(j.ch)}</td><td title="${esc(j.ln)}">${esc(j.ln)}${wpBtn([j.facility_id || j.station_id], `${j.ln} as your destination`)}</td><td class="num">${new Date(j.end).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td class="num">${j.status === 'paused' ? '<span class="mute">paused</span>' : left <= 0 ? '<b style="color:var(--buy)">Ready</b>' : `${dur(left)}<div class="prog" style="margin-top:4px"><i style="width:${pc}%"></i></div>`}</td></tr>`;
     }).join('') || '<tr><td colspan="7" class="empty">No industry jobs running.</td></tr>';
 }
 document.addEventListener('click', e => {
@@ -8570,7 +8632,7 @@ function renderColonies() {
         .slice(0, 4)
         .map(([i, a]) => `${int(a)} ${esc(PCOL.tn(i))}`)
         .join(', ');
-      return `<tr><td><b>${esc(p.name)}</b><div class="mute" style="font-size:13px">${esc(p.planet_type[0].toUpperCase() + p.planet_type.slice(1))} · level ${p.upgrade_level} · ${p.num_pins} structures</div></td><td>${esc(p.ch)}</td><td style="font-size:14px">${ex}</td><td style="font-size:14px">${fa}</td><td class="num" title="${esc(it)}">${p.store ? short(p.store) : '—'}</td><td class="num mute">${ago(Date.parse(p.last_update))}</td></tr>`;
+      return `<tr><td><b>${esc(p.name)}</b>${wpBtn([p.solar_system_id], `${(BR.map && BR.map.sys[p.solar_system_id] ? BR.map.sys[p.solar_system_id][0] : 'this planet\'s system')} as your destination (EVE can't target a planet itself)`)}<div class="mute" style="font-size:13px">${esc(p.planet_type[0].toUpperCase() + p.planet_type.slice(1))} · level ${p.upgrade_level} · ${p.num_pins} structures</div></td><td>${esc(p.ch)}</td><td style="font-size:14px">${ex}</td><td style="font-size:14px">${fa}</td><td class="num" title="${esc(it)}">${p.store ? short(p.store) : '—'}</td><td class="num mute">${ago(Date.parse(p.last_update))}</td></tr>`;
     }).join('') || '<tr><td colspan="6" class="empty">No colonies found.</td></tr>';
 }
 document.addEventListener('click', e => {

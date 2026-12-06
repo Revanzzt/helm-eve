@@ -870,6 +870,21 @@ function renderOreCmp(out) {
     </tbody></table></div>
     <div class="note">All values after your sales tax, working down real buy orders. Refined values use your Refining setup and assume you refine before hauling; the minerals are tiny, so hauling them is cheap. “Minerals split” sells each mineral at whichever hubs pay most for it. Leftover units under one batch aren't counted in the refined value.</div></div>`;
 }
+async function renderOreRoute(home) {
+  const row = $('#orWpRow'),
+    d = OR.dests || [];
+  row.hidden = !d.length;
+  if (!d.length) return;
+  OR.route = await orderStops(home.id, d, $('#orRoute').value === 'secure');
+  $('#orWp').textContent = OR.route.length > 1 ? `Send sale route to autopilot (${OR.route.length} stops)` : 'Set destination for this sale';
+  $('#orWpTxt').textContent =
+    (OR.route.length > 1 ? 'Stops, nearest first from ' + home.name + ': ' : 'Sell at ') +
+    OR.route.map(s => `${s.name} (${s.ores.join(', ')})`).join(' → ') +
+    '. Each ore goes to its best single place; EVE must be running and logged in.';
+}
+$('#orWp').onclick = () => {
+  if (OR.route) sendWaypoints(OR.route.map(s => s.loc), $('#orWp'), 'the sale route', $('#orWpMsg'));
+};
 function renderOre() {
   const R_ = OR.res;
   if (!R_) return;
@@ -909,7 +924,7 @@ function renderOre() {
       const lines = [];
       if (b1)
         lines.push(
-          `<b class="up">Most ISK in one place:</b> ${esc(b1.w)}, ${b1.form.toLowerCase()} — <b>${short(b1.net)} ISK</b> after tax${b1.units < o.qty ? ` <span class="dn">(only ${int(b1.units)} of ${int(o.qty)} units fill)</span>` : ''}, average ${isk(b1.avg)}${b1.w !== 'Near you' && b1.j != null ? `, ${fmtJ(b1)}` : ''}.`
+          `<b class="up">Most ISK in one place:</b> ${esc(b1.w)}${wpBtn([b1.h ? b1.h.s : home.id], `${b1.h ? b1.h.n : home.name} as your destination`)}, ${b1.form.toLowerCase()} — <b>${short(b1.net)} ISK</b> after tax${b1.units < o.qty ? ` <span class="dn">(only ${int(b1.units)} of ${int(o.qty)} units fill)</span>` : ''}, average ${isk(b1.avg)}${b1.w !== 'Near you' && b1.j != null ? `, ${fmtJ(b1)}` : ''}.`
         );
       if (nearB && nearB !== b1)
         lines.push(
@@ -953,6 +968,17 @@ function renderOre() {
       <div class="scroll" style="max-height:none"><table><thead><tr><th>Where</th><th>Form</th><th class="num">Units fill</th><th class="num">Avg price</th><th class="num">Lowest order hit</th><th class="num">Net after tax</th><th class="num">Hauling</th><th class="num">Per jump flown</th></tr></thead><tbody>${rows || '<tr><td colspan="8" class="empty">No buy orders</td></tr>'}</tbody></table></div></div>`;
     })
     .join('');
+  const dests = new Map();
+  out.forEach(({ o, opts }) => {
+    const b1 = opts.slice().sort((a, b) => b.net - a.net)[0];
+    if (!b1) return;
+    const loc = b1.h ? b1.h.s : home.id,
+      d = dests.get(loc) || { loc, sys: b1.h ? b1.h.sys : home.id, name: b1.h ? b1.h.n : home.name, ores: [] };
+    d.ores.push(o.base);
+    dests.set(loc, d);
+  });
+  OR.dests = [...dests.values()];
+  renderOreRoute(home);
   const st = $('#orSum');
   st.hidden = !out.length;
   st.innerHTML =

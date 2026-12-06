@@ -240,7 +240,7 @@ async function mfHubs(my, S, J, bpId) {
   $('#mfHubT').innerHTML = rows
     .map(
       r =>
-        `<tr><td>${esc(r.h.n)}</td><td class="num">${r.miss ? `<span class="mute" title="${r.miss} material(s) not for sale">incomplete</span>` : r.mc === cheap ? '<b style="color:var(--acc)">' + short(r.mc) + '</b>' : short(r.mc)}</td><td class="num">${r.inst == null ? '—' : short(r.inst)}</td><td class="num">${r.list == null ? '—' : r.list === bestList ? '<b style="color:var(--acc)">' + short(r.list) + '</b>' : short(r.list)}</td><td class="num">${r.miss ? '—' : pr((r.inst ?? NaN) - r.mc - J.job)}</td><td class="num">${r.miss ? '—' : pr((r.list ?? NaN) - r.mc - J.job)}</td></tr>`
+        `<tr><td>${esc(r.h.n)}${wpBtn([r.h.s], `${r.h.full || r.h.n} as your destination`)}</td><td class="num">${r.miss ? `<span class="mute" title="${r.miss} material(s) not for sale">incomplete</span>` : r.mc === cheap ? '<b style="color:var(--acc)">' + short(r.mc) + '</b>' : short(r.mc)}</td><td class="num">${r.inst == null ? '—' : short(r.inst)}</td><td class="num">${r.list == null ? '—' : r.list === bestList ? '<b style="color:var(--acc)">' + short(r.list) + '</b>' : short(r.list)}</td><td class="num">${r.miss ? '—' : pr((r.inst ?? NaN) - r.mc - J.job)}</td><td class="num">${r.miss ? '—' : pr((r.list ?? NaN) - r.mc - J.job)}</td></tr>`
     )
     .join('');
   const bm = rows.filter(r => !r.miss).sort((a, b) => a.mc - b.mc)[0],
@@ -625,7 +625,7 @@ function renderJobs() {
       const left = (j.end - now) / 1000,
         tot = (j.end - Date.parse(j.start_date)) / 1000,
         pc = tot > 0 ? Math.min(100, 100 * (1 - left / tot)) : 100;
-      return `<tr><td><a class="il nm" href="#${j.product_type_id || j.blueprint_type_id}"><img src="${IMG(j.product_type_id || j.blueprint_type_id)}" alt=""><span>${esc(j.n)}</span></a></td><td>${ACT[j.activity_id] || 'Activity ' + j.activity_id}</td><td class="num">${int(j.runs)}</td><td>${esc(j.ch)}</td><td title="${esc(j.ln)}">${esc(j.ln)}</td><td class="num">${new Date(j.end).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td class="num">${j.status === 'paused' ? '<span class="mute">paused</span>' : left <= 0 ? '<b style="color:var(--buy)">Ready</b>' : `${dur(left)}<div class="prog" style="margin-top:4px"><i style="width:${pc}%"></i></div>`}</td></tr>`;
+      return `<tr><td><a class="il nm" href="#${j.product_type_id || j.blueprint_type_id}"><img src="${IMG(j.product_type_id || j.blueprint_type_id)}" alt=""><span>${esc(j.n)}</span></a></td><td>${ACT[j.activity_id] || 'Activity ' + j.activity_id}</td><td class="num">${int(j.runs)}</td><td>${esc(j.ch)}</td><td title="${esc(j.ln)}">${esc(j.ln)}${wpBtn([j.facility_id || j.station_id], `${j.ln} as your destination`)}</td><td class="num">${new Date(j.end).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td class="num">${j.status === 'paused' ? '<span class="mute">paused</span>' : left <= 0 ? '<b style="color:var(--buy)">Ready</b>' : `${dur(left)}<div class="prog" style="margin-top:4px"><i style="width:${pc}%"></i></div>`}</td></tr>`;
     }).join('') || '<tr><td colspan="7" class="empty">No industry jobs running.</td></tr>';
 }
 document.addEventListener('click', e => {

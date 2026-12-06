@@ -200,3 +200,51 @@ def test_colonies_show_planet_names(page, base_url, esi):
     page.wait_for_timeout(3000)
     rows = page.inner_text("#pcT")
     assert "Jita I" in rows and "Planet 40009077" not in rows
+
+
+def test_autopilot_from_order_book_and_haul(page, base_url, esi):
+    esi.mode["amarr_markup"] = 1.3
+    login(page, base_url, ["esi-ui.write_waypoint.v1"])
+    page.goto(base_url + "#587")
+    page.reload()
+    page.wait_for_timeout(3000)
+    page.click("#sellT tr:first-child .wpb")
+    page.wait_for_timeout(500)
+    assert esi.waypoints == [(60003760, "true", "false")]
+    esi.waypoints.clear()
+    page.click("#arb [data-wp]")  # "Route this haul": buy in Jita, then sell in Amarr
+    page.wait_for_timeout(800)
+    assert esi.waypoints == [(60003760, "true", "false"), (60008494, "false", "false")]
+
+
+def test_ore_sale_route(page, base_url, esi):
+    login(page, base_url, ["esi-ui.write_waypoint.v1"])
+    page.goto(base_url + "#ore")
+    page.reload()
+    page.click("#orModes button[data-m=sell]")
+    page.fill("#orIn", "Veldspar 100000\nScordite 50000")
+    page.fill("#orSys", "Jita")
+    page.click("#orGo")
+    page.wait_for_timeout(9000)
+    assert page.is_visible("#orWpRow")
+    assert "Jita" in page.inner_text("#orWpTxt")
+    page.click("#orWp")
+    page.wait_for_timeout(1500)
+    assert esi.waypoints and esi.waypoints[0][1] == "true"
+    assert all(w[1] == "false" for w in esi.waypoints[1:])
+    assert len({w[0] for w in esi.waypoints}) == len(esi.waypoints)  # each stop once
+
+
+def test_pi_colony_button_targets_the_system(page, base_url, esi):
+    now = time.time()
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+    esi.extra["/characters/90001/planets/40009077/"] = {"pins": []}
+    esi.extra["/characters/90001/planets/"] = [{"planet_id": 40009077, "solar_system_id": 30000142, "planet_type": "barren",
+        "upgrade_level": 4, "num_pins": 9, "last_update": iso(now - 3600), "owner_id": 90001}]
+    login(page, base_url, ["esi-planets.manage_planets.v1"])
+    page.goto(base_url + "#pi")
+    page.reload()
+    page.click("#piModes button[data-m=col]")
+    page.wait_for_timeout(3000)
+    assert page.get_attribute("#pcT .wpb", "data-wp") == "30000142"
+    assert "Jita as your destination" in page.get_attribute("#pcT .wpb", "title")

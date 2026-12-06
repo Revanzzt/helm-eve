@@ -652,7 +652,7 @@ function renderOrders() {
       .slice(0, 60)
       .map(
         (o, i) =>
-          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>`}</td><td class="num mute">${exp(o)}</td></tr>`
+          `<tr class="${i === 0 ? 'best' : ''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${o._g ? 'Global PLEX market' : `${isBuy ? `${rng(o.range)} · ` : ''}<span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], 'this order\'s station as your destination')}`}</td><td class="num mute">${exp(o)}</td></tr>`
       )
       .join('');
   };
@@ -760,12 +760,12 @@ function paintHubs() {
     .slice(0, 8)
     .map(
       (x, i) =>
-        `<tr class="${i === 0 ? 'best' : ''}"><td class="n">${esc(x.a.n)} → ${esc(x.b.n)}</td><td class="num">${x.j === undefined ? '…' : x.j == null ? '—' : x.j}</td><td class="num">${int(x.r.units)}</td><td class="num">${short(x.r.cost)}</td><td class="num up">+${short(x.r.profit)}</td><td class="num">${pct(x.r.profit / x.r.cost)}</td><td class="num">${pj(x) == null ? '—' : short(pj(x))}</td><td class="num mute">${vol ? short(x.r.profit / Math.max(x.r.m3, 1e-9)) : '—'}</td></tr>`
+        `<tr class="${i === 0 ? 'best' : ''}"><td class="n">${esc(x.a.n)} → ${esc(x.b.n)}${wpBtn([x.a.s, x.b.s], `a route: buy in ${x.a.n}, then sell in ${x.b.n}`)}</td><td class="num">${x.j === undefined ? '…' : x.j == null ? '—' : x.j}</td><td class="num">${int(x.r.units)}</td><td class="num">${short(x.r.cost)}</td><td class="num up">+${short(x.r.profit)}</td><td class="num">${pct(x.r.profit / x.r.cost)}</td><td class="num">${pj(x) == null ? '—' : short(pj(x))}</td><td class="num mute">${vol ? short(x.r.profit / Math.max(x.r.m3, 1e-9)) : '—'}</td></tr>`
     )
     .join('');
   if (routes.length) {
     const { a, b, r, j } = routes[0];
-    arb.innerHTML = `<b class="up">Best haul${rank === 'jump' ? ' per jump' : ''}: ${esc(a.n)} → ${esc(b.n)}${j > 0 ? `, ${j} jumps${secure ? ' (high-sec)' : ''}` : ''}.</b> Buy ${int(r.units)} units for ${short(r.cost)} ISK, sell into buy orders for ${short(r.rev)} ISK after tax — <b class="up">+${short(r.profit)} ISK (${pct(r.profit / r.cost)})${j > 0 ? ` · ${short(r.profit / j)} per jump` : ''}</b>.<br><span class="mute">${vol ? `${int(r.m3)} m³ of your ${int(cap)} m³${r.full ? ' — cargo is the limit' : ' — the order books run out first'}. ${short(r.profit / Math.max(r.m3, 1e-9))} ISK per m³.` : 'Item volume unknown, so cargo is not counted.'}</span>`;
+    arb.innerHTML = `${a.s && b.s ? `<button type="button" class="btn sm" style="float:right;margin-left:10px" data-wp="${a.s},${b.s}" title="Set ${esc(a.n)} then ${esc(b.n)} as autopilot waypoints">Route this haul</button>` : ''}<b class="up">Best haul${rank === 'jump' ? ' per jump' : ''}: ${esc(a.n)} → ${esc(b.n)}${j > 0 ? `, ${j} jumps${secure ? ' (high-sec)' : ''}` : ''}.</b> Buy ${int(r.units)} units for ${short(r.cost)} ISK, sell into buy orders for ${short(r.rev)} ISK after tax — <b class="up">+${short(r.profit)} ISK (${pct(r.profit / r.cost)})${j > 0 ? ` · ${short(r.profit / j)} per jump` : ''}</b>.<br><span class="mute">${vol ? `${int(r.m3)} m³ of your ${int(cap)} m³${r.full ? ' — cargo is the limit' : ' — the order books run out first'}. ${short(r.profit / Math.max(r.m3, 1e-9))} ISK per m³.` : 'Item volume unknown, so cargo is not counted.'}</span>`;
   } else if (lo)
     arb.innerHTML = `Cheapest in <b>${esc(lo.n)}</b> at ${short(res[lo.k].sell)} ISK. No hub's buy orders pay more than another hub's sell orders after ${(f.st * 100).toFixed(2)}% sales tax, so there is no instant haul right now.`;
   else arb.textContent = 'No hub has sell orders for this item at its main station.';

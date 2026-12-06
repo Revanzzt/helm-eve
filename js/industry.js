@@ -273,7 +273,7 @@ function renderLib() {
     .map(([k, L]) => [k, L, L.reduce((a, r) => a + r.qty, 0)])
     .sort((a, b) => b[2] - a[2])) {
     if (n >= LIM) break;
-    html += `<tr class="grp"><td colspan="8"><b>${esc(ln)}</b> <span class="mute">· ${int(cnt)} blueprint${cnt === 1 ? '' : 's'}</span></td></tr>`;
+    html += `<tr class="grp"><td colspan="8"><b>${esc(ln)}</b> <span class="mute">· ${int(cnt)} blueprint${cnt === 1 ? '' : 's'}</span>${L[0].known ? wpBtn([L[0].loc], `${ln} as your destination`) : ''}</td></tr>`;
     for (const r of L.sort((a, b) => a.n.localeCompare(b.n) || a.copy - b.copy || b.me - a.me)) {
       if (n++ >= LIM) break;
       html += `<tr><td><a class="il nm" href="#${r.prod || r.id}" title="${r.prod ? 'Open the market page for what it makes' : ''}"><img src="${BPIMG(r.id, r.copy)}" alt=""><span>${esc(r.n)}</span></a></td>

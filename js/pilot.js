@@ -684,7 +684,7 @@ async function renderPilotViewNow() {
     ? rows
         .map(
           ({ o, comp, status, beat }) =>
-            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${beat == null ? '—' : isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span></td><td class="num mute">${exp(o)}</td></tr>`
+            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${beat == null ? '—' : isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], 'this order\'s station as your destination')}</td><td class="num mute">${exp(o)}</td></tr>`
         )
         .join('')
     : `<tr><td colspan="9" class="empty">${d.orders ? 'No active market orders.' : 'Orders not available.'}</td></tr>`;
@@ -1070,7 +1070,7 @@ async function loadHangars() {
       arr
         .map(
           L =>
-            `<button class="hloc" data-loc="${esc(L.key)}"><b title="${esc(L.name)}">${esc(L.name)}</b><span>${int(L.units)} units · ${L.items.size} ore type${L.items.size === 1 ? '' : 's'}${L.m3 ? ` · ${int(L.m3)} m³` : ''}</span></button>`
+            `<div class="hlocw"><button class="hloc" data-loc="${esc(L.key)}"><b title="${esc(L.name)}">${esc(L.name)}</b><span>${int(L.units)} units · ${L.items.size} ore type${L.items.size === 1 ? '' : 's'}${L.m3 ? ` · ${int(L.m3)} m³` : ''}</span></button>${wpBtn([L.loc], `${L.name} as your destination`)}</div>`
         )
         .join('') +
       (arr.length > 1
@@ -1183,10 +1183,42 @@ async function sendWaypoints(ids, btn, what, msgEl) {
     wpBusy = false;
   }
 }
+// A small ➜ button that sets one destination, or several in order (data-wp="id,id,…").
+const wpBtn = (ids, what) =>
+  ids.filter(Boolean).length
+    ? `<button type="button" class="wpb" data-wp="${ids.filter(Boolean).join(',')}" title="${esc(`Set ${what} in EVE's autopilot`)}" aria-label="${esc(`Set ${what} in EVE's autopilot`)}">➜</button>`
+    : '';
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-wp]');
   if (!b) return;
   e.preventDefault();
   e.stopPropagation();
-  sendWaypoints([+b.dataset.wp], b, 'a destination', b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null);
+  const ids = b.dataset.wp.split(',').map(Number).filter(Boolean);
+  sendWaypoints(ids, b, ids.length > 1 ? 'a route' : 'a destination', b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null);
 });
+// Order stops (each {loc, sys}) nearest-first from a start system, using the star map; unknown systems go last.
+async function orderStops(startSys, stops, secure) {
+  try {
+    await brMap();
+  } catch (e) {
+    return stops;
+  }
+  const left = stops.slice(),
+    out = [];
+  let cur = startSys;
+  while (left.length) {
+    let bi = 0,
+      bd = Infinity;
+    left.forEach((s, i) => {
+      const d = s.sys ? brJumps(cur, s.sys, secure && brHigh(cur)) : Infinity;
+      if (d < bd) {
+        bd = d;
+        bi = i;
+      }
+    });
+    const s = left.splice(bi, 1)[0];
+    out.push(s);
+    if (s.sys) cur = s.sys;
+  }
+  return out;
+}
