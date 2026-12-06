@@ -113,6 +113,14 @@ def key(rec, *alts):
     raise KeyError(f"no key in record: {list(rec)[:6]}")
 
 
+def tid_of(x):
+    """Item reference inside a nested list: the SDE has used _key, typeID and typeId."""
+    for k in ("_key", "typeID", "typeId", "materialTypeID"):
+        if k in x:
+            return x[k]
+    raise KeyError(f"no type id in {x}")
+
+
 def build(data):
     # blueprints
     bps, used = {}, set()
@@ -150,8 +158,8 @@ def build(data):
     sch = {}
     for r in data["planetSchematics"]:
         sid = key(r, "schematicID")
-        ins = [[x["_key"], x["quantity"]] for x in r.get("types", []) if x.get("isInput")]
-        outs = [[x["_key"], x["quantity"]] for x in r.get("types", []) if not x.get("isInput")]
+        ins = [[tid_of(x), x["quantity"]] for x in r.get("types", []) if x.get("isInput")]
+        outs = [[tid_of(x), x["quantity"]] for x in r.get("types", []) if not x.get("isInput")]
         if outs:
             sch[sid] = {"n": en(r.get("name")), "c": r.get("cycleTime"), "in": ins, "out": outs[0]}
             used.update([t for t, _ in ins] + [outs[0][0]])
@@ -196,7 +204,14 @@ def main():
     a = ap.parse_args()
     data, release = load_tables(a.source)
     print("Records:", {k: len(v) for k, v in data.items()})
-    changed = write(build(data), release)
+    try:
+        files = build(data)
+    except Exception:
+        for t, rows in data.items():  # show one record per table to make schema changes easy to diagnose
+            if rows:
+                print(f"Sample {t}: {json.dumps(rows[0])[:600]}", file=sys.stderr)
+        raise
+    changed = write(files, release)
     print("Data changed." if changed else "No changes.")
 
 
