@@ -286,6 +286,12 @@ aside{display:grid;gap:20px;align-content:start}
       </div>
       <div id="itemAlerts"></div>
     </div>
+    <div class="card chartcard" id="repCard" hidden>
+      <div class="chd"><h2>Reprocessing value</h2><span class="pl-sub" id="repSub"></span></div>
+      <div class="stats" id="repStats" style="margin-top:6px"></div>
+      <div class="scroll" style="max-height:none"><table><thead><tr><th>Material</th><th class="num">You get</th><th class="num">Best buy</th><th class="num">Value after tax</th></tr></thead><tbody id="repT"></tbody></table></div>
+      <div class="note" id="repNote"></div>
+    </div>
     <div class="card chartcard">
       <div class="chd">
         <h2>Price history</h2>
@@ -348,7 +354,7 @@ aside{display:grid;gap:20px;align-content:start}
     <div class="row"><button class="btn pri" id="apGo">Appraise</button><button class="btn" id="apClear">Clear</button><button class="btn" id="apCopy" disabled>Copy summary</button><div class="prog" id="apProg" hidden><i></i></div><span class="mute" id="apMsg"></span></div>
     <div class="stats" id="apStats" hidden></div>
     <div class="bad" id="apBad" hidden></div>
-    <div class="scroll" style="max-height:none" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
+    <div class="scroll" style="max-height:none" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num" title="Value if reprocessed, materials sold into buy orders after tax; gold when it beats selling">Reprocess</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
   </section>
 
   <section id="v-scan" class="card tool" hidden>
@@ -379,6 +385,7 @@ aside{display:grid;gap:20px;align-content:start}
         <label>Ore processing skills<select id="rsOp"></select></label>
         <label>Moon ore processing<select id="rsMop"></select></label>
         <label>Ice processing<select id="rsIop"></select></label>
+        <label>Scrapmetal Processing<select id="rsSm"></select></label>
         <label>Implant<select id="rsImp"><option value="0">None</option><option value="0.01">RX-801 (1%)</option><option value="0.02">RX-802 (2%)</option><option value="0.04">RX-804 (4%)</option></select></label>
         <label>Reprocessing tax %<input class="inp" id="rsTax" type="number" min="0" max="100" step="0.5" style="width:130px"></label>
       </div>
@@ -656,7 +663,7 @@ const IDX={list:null,map:null,busy:false};
 const ago=t=>{if(!t)return 'never';const d=(Date.now()-t)/864e5;return d<1/24?'just now':d<1?Math.round(d*24)+'h ago':Math.round(d)+'d ago'};
 function setIdx(raw){IDX.list=raw.split('\n').map(l=>{const t=l.indexOf('\t');return {id:+l.slice(0,t),n:l.slice(t+1)}}).filter(x=>x.id&&x.n);IDX.list.forEach(x=>x.l=x.n.toLowerCase());IDX.map=new Map(IDX.list.map(x=>[x.id,x.n]))}
 function idxNote(){const m=store.get('idxMeta',null);
-  const t=IDX.busy?'Building the full item index from ESI — one-time, about 30 seconds. Search uses the built-in list until it finishes.':IDX.list?`Item index: ${int(IDX.list.length)} items traded in The Forge, updated ${ago(m&&m.t)}. Search covers all of them.`:'Item index not built yet — search uses the built-in list.';
+  const t=IDX.busy?'Building the full item index from ESI — one-time, about 30 seconds. Search uses the built-in list until it finishes.':IDX.list?(IDX.src==='sde'?`Item index: ${int(IDX.list.length)} market items from CCP's static data. Search covers all of them.`:`Item index: ${int(IDX.list.length)} items traded in The Forge, updated ${ago(m&&m.t)}. Search covers all of them.`):'Item index not built yet — search uses the built-in list.';
   $('#idxNote').textContent=t;const hh=$('#idxHero');hh.hidden=!IDX.busy;hh.textContent=t}
 async function namesFor(ids,out){
   if(!ids.length)return;
@@ -687,8 +694,11 @@ async function buildIndex(){
   }catch(e){err('Building the item index failed: '+e.message+' Search still works with the built-in list.')}
   IDX.busy=false;pr.hidden=true;idxNote();
 }
-function initIndex(){let raw=null;try{raw=localStorage.getItem('emt.index')}catch(e){}if(raw)setIdx(raw);const m=store.get('idxMeta',null);if(!raw||!m||Date.now()-m.t>7*864e5)buildIndex();else idxNote()}
-$('#idxRebuild').onclick=()=>{cache.forEach((v,k)=>{if(k.includes('/types/?page'))cache.delete(k)});buildIndex()};
+async function initIndex(){
+  try{const m=await sde('market');if(Array.isArray(m)&&m.length){setIdx(m.map(([id,n])=>id+'\t'+n).join('\n'));IDX.src='sde';idxNote();return}}catch(e){}
+  initIndexEsi()}
+function initIndexEsi(){IDX.src='esi';let raw=null;try{raw=localStorage.getItem('emt.index')}catch(e){}if(raw)setIdx(raw);const m=store.get('idxMeta',null);if(!raw||!m||Date.now()-m.t>7*864e5)buildIndex();else idxNote()}
+$('#idxRebuild').onclick=()=>{if(IDX.src==='sde'){delete SDE.p.market;initIndex();return}cache.forEach((v,k)=>{if(k.includes('/types/?page'))cache.delete(k)});buildIndex()};
 
 // ---------- recorded price history (this browser only) ----------
 const SNAP_MAX=2000,snapK=(hk,id)=>'snap.'+hk+'.'+id;
@@ -824,7 +834,7 @@ async function loadMarket(){
   loadHubs(my);
 }
 function renderOrders(){
-  const h=hub(),b=best(state.orders||[],h),hist=state.hist;setTimeout(drawDepth,0);
+  const h=hub(),b=best(state.orders||[],h),hist=state.hist;setTimeout(drawDepth,0);setTimeout(renderRepCard,0);
   const last=hist[hist.length-1],l30=hist.slice(-30),l7=hist.slice(-7);
   const avg=a=>a.length?a.reduce((s,p)=>s+p.average,0)/a.length:null;
   const avgV=a=>a.length?a.reduce((s,p)=>s+p.volume,0)/a.length:null;
@@ -1132,7 +1142,7 @@ $('#apGo').onclick=async()=>{
     for(const x of list){const t=ids.get(x.name.toLowerCase());if(t){const ex=rows.find(r=>r.id===t.id);if(ex)ex.qty+=x.qty;else rows.push({id:t.id,name:t.name,qty:x.qty})}else bad.push(x.name)}
     let done=0;
     await pool(rows,6,async r=>{try{const [o,v]=await Promise.all([getOrders(h.r,r.id),volOf(r.id)]);const b=best(o,h,true);r.sell=b.sell;r.buy=b.buy;r.vol=v}catch(e){r.e=1}done++;pr.firstElementChild.style.width=(5+95*done/rows.length)+'%';$('#apMsg').textContent=`Pricing ${done} of ${rows.length}…`});
-    AP.rows=rows;AP.bad=bad;AP.hubName=h.n+' station';renderAp();
+    AP.rows=rows;AP.bad=bad;AP.hubName=h.n+' station';AP.hub=h;renderAp();apReprocess();
     $('#apMsg').textContent=`${rows.length} item types priced at ${AP.hubName}.`;
   }catch(e){err(e.message);$('#apMsg').textContent=''}
   btn.disabled=false;pr.hidden=true;
@@ -1146,14 +1156,61 @@ function renderAp(){
     ['sell','Sell value',T.s,'at lowest sell orders'],['buy','Buy value',T.b,'at highest buy orders'],
     ['','Instant sell after tax',T.b*(1-f.st),`${(f.st*100).toFixed(2)}% sales tax`],
     ['','Listed for sale, net',T.s*(1-f.st-f.bf),'after broker fee and tax']].map(([c,l,v,s])=>`<div class="stat ${c}"><span>${l}</span><b title="${isk(v)} ISK">${short(v)} ISK</b><i class="mute">${s}</i></div>`).join('')+
+    (AP.rep?`<div class="stat ${AP.rep.best>T.b*(1-f.st)+1?'pos':''}"><span>Best of sell or reprocess</span><b title="${isk(AP.rep.best)} ISK">${short(AP.rep.best)} ISK</b><i class="mute">reprocess ${AP.rep.n} of ${rows.length} types, sell the rest instantly</i></div>`:'')+
     `<div class="stat"><span>Volume</span><b>${int(T.v)} m³</b><i class="mute">packaged, ${rows.length} types</i></div>`;
-  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
+  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num" title="${r.repInfo?esc(r.repInfo):''}">${r.rep==null?(AP.repBusy?'…':'—'):r.rep>(r.buy||0)*r.qty*(1-f.st)+0.5?`<b style="color:var(--acc)">${isk(r.rep)}</b>`:isk(r.rep)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
   const bad=$('#apBad');bad.hidden=!AP.bad.length;bad.textContent=AP.bad.length?`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`:'';
   $('#apCopy').disabled=!rows.length;
 }
 $('#apCopy').onclick=async()=>{const T=AP.T,f=fees();if(!T)return;
-  const txt=`Appraisal at ${AP.hubName}\nSell value: ${isk(T.s)} ISK\nBuy value: ${isk(T.b)} ISK\nInstant sell after tax: ${isk(T.b*(1-f.st))} ISK\nVolume: ${int(T.v)} m3\n\n`+AP.rows.map(r=>`${r.name}\t${r.qty}\t${isk(r.sell)}\t${isk(r.buy)}`).join('\n');
+  const txt=`Appraisal at ${AP.hubName}\nSell value: ${isk(T.s)} ISK\nBuy value: ${isk(T.b)} ISK\nInstant sell after tax: ${isk(T.b*(1-f.st))} ISK\n${AP.rep?`Best of sell or reprocess: ${isk(AP.rep.best)} ISK\n`:''}Volume: ${int(T.v)} m3\n\n`+AP.rows.map(r=>`${r.name}\t${r.qty}\t${isk(r.sell)}\t${isk(r.buy)}`).join('\n');
   try{await navigator.clipboard.writeText(txt);$('#apMsg').textContent='Summary copied.'}catch(e){$('#apMsg').textContent="Couldn't copy — your browser blocked clipboard access."}};
+
+// ---------- reprocessing value of any item (CCP static data) ----------
+async function reproInfo(id){
+  await sdeAll();const mats=SD.m[id];if(!mats)return null;
+  const c=sdCat(id),ore=c&&c.cat===25,cat=ore?(/\bice\b/i.test(c.group)?'ice':/moon/i.test(c.group)?'moon':'ore'):'scrap';
+  return {mats,portion:(SD.t[id]&&SD.t[id][6])||1,y:ore?netYield(cat):scrapYield(),kind:cat};
+}
+async function reproValue(id,qty,h){
+  const inf=await reproInfo(id);if(!inf)return null;const st=fees().st,batches=Math.floor(qty/inf.portion);
+  let total=0,missing=0;const lines=[];
+  await pool(inf.mats,6,async([m,q])=>{const amt=Math.floor(batches*q*inf.y);let buy=null;try{buy=best(await getOrders(h.r,m),h,true).buy}catch(e){}
+    if(buy==null)missing++;const val=buy==null?0:amt*buy*(1-st);total+=val;lines.push({id:m,n:sdName(m),amt,buy,val})});
+  lines.sort((a,b)=>b.val-a.val);
+  return {total,lines,missing,y:inf.y,kind:inf.kind,portion:inf.portion,batches,left:qty-batches*inf.portion};
+}
+let apRepTok=0;
+async function apReprocess(){
+  const rows=AP.rows||[],h=AP.hub||hub(),my=++apRepTok;if(!rows.length)return;
+  try{await sdeAll()}catch(e){AP.rep=null;return}
+  AP.repBusy=true;renderAp();
+  await pool(rows,4,async r=>{try{const v=await reproValue(r.id,r.qty,h);r.rep=v?v.total:null;r.repInfo=v?`${(v.y*100).toFixed(1)}% ${v.kind==='scrap'?'scrapmetal':v.kind} yield: ${v.lines.slice(0,6).map(l=>`${int(l.amt)} ${l.n}`).join(', ')}${v.lines.length>6?'…':''}${v.left?` · ${v.left} left unrefined`:''}${v.missing?` · ${v.missing} material(s) without buy orders`:''}`:null}catch(e){r.rep=null}});
+  if(my!==apRepTok)return;const st=fees().st;let best=0,n=0;
+  rows.forEach(r=>{const s=(r.buy||0)*r.qty*(1-st);if(r.rep!=null&&r.rep>s){best+=r.rep;n++}else best+=s});
+  AP.rep={best,n};AP.repBusy=false;renderAp();
+}
+// item page card
+let repTok=0;
+async function renderRepCard(){
+  const card=$('#repCard');if(!card||!state.type)return;const my=++repTok,id=state.type,h=hub();
+  let inf;try{inf=await reproInfo(id)}catch(e){card.hidden=true;return}
+  if(my!==repTok)return;if(!inf){card.hidden=true;return}
+  card.hidden=false;$('#repT').innerHTML='<tr><td colspan="4" class="empty">Pricing materials…</td></tr>';
+  const qn=inf.portion>1?inf.portion:100;
+  const v=await reproValue(id,qn,h);if(my!==repTok||!v)return;
+  const st=fees().st,b=state.orders?best(state.orders,h):{},per=v.total/qn,instant=b.buy!=null?b.buy*(1-st):null,listed=b.sell!=null?b.sell*(1-st-fees().bf):null;
+  const d=instant?per/instant-1:null;
+  $('#repSub').textContent=`${(v.y*100).toFixed(1)}% ${v.kind==='scrap'?'scrapmetal':v.kind} yield${inf.portion>1?` · materials per ${inf.portion} units (one batch)`:' · materials per 100 units (the game rounds per stack)'}`;
+  $('#repStats').innerHTML=[
+    [d!=null&&d>0.005?'pos':'','Reprocessed, per unit',short(per)+' ISK',v.missing?`${v.missing} material(s) have no buy orders here`:'materials sold into buy orders, after tax'],
+    ['','Sell to a buy order',instant==null?'—':short(instant)+' ISK','per unit, after tax'],
+    ['','List a sell order',listed==null?'—':short(listed)+' ISK','per unit, after fees and tax'],
+    [d==null?'':d>0.005?'pos':d<-0.005?'neg':'','Verdict',d==null?'—':d>0.005?`Reprocess +${(d*100).toFixed(1)}%`:d<-0.005?`Sell — reprocessing ${(d*100).toFixed(1)}%`:'About even','vs selling to a buy order']
+  ].map(([c,l,val,s])=>`<div class="stat ${c}"><span>${l}</span><b>${val}</b><i class="mute">${s}</i></div>`).join('');
+  $('#repT').innerHTML=v.lines.filter(l=>l.amt>0).map(l=>`<tr><td><a class="il nm" href="#${l.id}"><img src="${IMG(l.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(l.n)}</span></a></td><td class="num">${int(l.amt)}</td><td class="num">${isk(l.buy)}</td><td class="num up">${l.buy==null?'—':isk(l.val)}</td></tr>`).join('');
+  $('#repNote').textContent=v.kind==='scrap'?'Modules, ships and loot reprocess at 50% base, +2% per level of Scrapmetal Processing (set it in the Ore seller\'s Refining setup); structure rigs and implants don\'t apply. Reprocessing tax from the Refining setup is included.':'Ore, moon ore and ice use your Refining setup (facility, skills, implant, tax). Values use the best buy order for each material at the selected hub.';
+}
 
 // ---------- scanner ----------
 const SC={rows:[],sort:'score',dir:-1,tok:0};
@@ -1226,7 +1283,7 @@ $('#orCargo').addEventListener('input',()=>store.set('orCargo',+$('#orCargo').va
 $('#orRoute').addEventListener('change',()=>{store.set('routeF',$('#orRoute').value);$('#routeF').value=$('#orRoute').value});
 $('#orComp').addEventListener('change',()=>store.set('orComp',$('#orComp').value));
 const OR={res:null};
-$('#orGo').onclick=async()=>{
+$('#orGo').onclick=async()=>{await sdeReady();
   const list=parseList($('#orIn').value);if(!list.length){$('#orBad').hidden=false;$('#orBad').textContent='Paste some ore first.';return}
   const btn=$('#orGo'),bar=$('#orProg').firstElementChild,msg=$('#orMsg'),bad=[];btn.disabled=true;$('#orProgRow').hidden=false;bar.style.width='3%';$('#orBad').hidden=true;err('');
   const f=fees(),cargo=+$('#orCargo').value||0,flag=$('#orRoute').value,compare=$('#orComp').value==='1';
@@ -1341,7 +1398,7 @@ function renderOre(){
     const ref=byNet.find(x=>x.form==='Refined');
     const rs=out.find(z=>z.o===o).rsplit;
     if(ref&&rs&&rs.net>ref.net*1.002)lines.push(`<b>Refine, selling each mineral where it pays most:</b> ${short(rs.net)} ISK (${rs.parts.slice(0,4).map(p=>`${esc(p[0])} ${short(p[1])}`).join(' · ')}), <span class="up">+${short(rs.net-ref.net)}</span> over one hub.`);
-    if(ref)lines.push(`<b>Refine and sell minerals:</b> ${esc(ref.w)} — ${short(ref.net)} ISK at your ${(ref.r.y*100).toFixed(1)}% net yield (${int(ref.r.batches)} ${ref.r.P===1?'units':'batches'}${ref.r.left?`, ${int(ref.r.left)} units left unrefined`:''})${ref.units<o.qty?` <span class="dn">— buy orders there only absorb about ${Math.round(ref.units/o.qty*100)}% of the minerals</span>`:''} <span class="mute" title="${esc(ref.mins)}">· ${esc(ref.mins)}</span>. ${ref===b1?'<span class="up">That\'s the best option.</span>':`<span class="dn">${short(b1.net-ref.net)} less</span> than the best ore sale.`}`);
+    if(ref)lines.push(`<b>Refine and sell minerals:</b> ${esc(ref.w)} — ${short(ref.net)} ISK at your ${(ref.r.y*100).toFixed(1)}% net yield (${int(ref.r.batches)} ${ref.r.P===1?'units':'batches'}${ref.r.left?`, ${int(ref.r.left)} units left unrefined`:''})${ref.units<o.qty*0.995?` <span class="dn">— buy orders there only absorb about ${Math.round(ref.units/o.qty*100)}% of the minerals</span>`:''} <span class="mute" title="${esc(ref.mins)}">· ${esc(ref.mins)}</span>. ${ref===b1?'<span class="up">That\'s the best option.</span>':`<span class="dn">${short(b1.net-ref.net)} less</span> than the best ore sale.`}`);
     else if(oreInfo(o.base)&&o.qty<(oreInfo(o.base).portion||100))lines.push('<span class="mute">Under 100 units — too few to refine.</span>');
     if(perJ&&perJ!==b1)lines.push(`<b>Best per jump flown:</b> ${esc(perJ.w)}, ${perJ.form.toLowerCase()} — ${short(perJ.net/perJ.flown)} ISK per jump.`);
     if(lst&&b1)lines.push(`<b>Or list a sell order</b> in ${esc(lst.w)} (${lst.form.toLowerCase()}) at ${isk(lst.price)} → ${short(lst.net)} ISK after fees, ${lst.net>b1.net?`<span class="up">+${short(lst.net-b1.net)}</span>`:`<span class="dn">${short(lst.net-b1.net)}</span>`} vs selling now${lst.days!=null?`, but at least ${lst.days<1?'under a day':Math.ceil(lst.days)+' days'} to sell even if you took all of the region's trade`:''}.`);
@@ -1379,7 +1436,24 @@ const MOONL=new Map();Object.entries(MOONV).forEach(([b,v])=>{MOONL.set(b.toLowe
 const ALIAS=new Map();
 'Veldspar:Concentrated,Dense,Stable;Scordite:Condensed,Massive,Glossy;Pyroxeres:Solid,Viscous,Opulent;Plagioclase:Azure,Rich,Sparkling;Omber:Silvery,Golden,Platinoid;Kernite:Luminous,Fiery,Resplendant;Jaspet:Pure,Pristine,Immaculate;Hemorphite:Vivid,Radiant,Scintillating;Hedbergite:Vitric,Glazed,Lustrous;Gneiss:Iridescent,Prismatic,Brilliant;Dark Ochre:Onyx,Obsidian,Jet;Spodumain:Bright,Gleaming,Dazzling;Crokite:Sharp,Crystalline,Pellucid;Bistot:Triclinic,Monoclinic,Cubic;Arkonor:Crimson,Prime,Flawless;Mercoxit:Magma,Vitreous;Mordunium:Plum,Prize,Plunder;Ytirium:Bootleg,Firewater,Moonshine;Eifyrium:Doped,Boosted,Augmented;Ducinium:Noble,Royal,Imperial;Griemeer:Clear,Inky,Opaque;Hezorime:Dull,Serrated,Sharp;Kylixium:Kaolin,Argil,Adobe;Nocxite:Fragrant,Intoxicating,Ambrosial;Ueganite:Foggy,Overcast,Stormy'
   .split(';').forEach(r=>{const [b,v]=r.split(':');v.split(',').forEach((a,i)=>ALIAS.set((a+' '+b).toLowerCase(),{b,m:[1.05,1.10,1.15][i]}))});
+// CCP static data (data/*.json) — preferred over the hand-made tables above when available
+const SD={};
+function sdeAll(){
+  if(!SD.p)SD.p=Promise.all(['types','groups','typematerials'].map(sde)).then(([t,g,m])=>{SD.t=t;SD.g=g;SD.m=m;SD.byName=new Map();for(const id in t)SD.byName.set(t[id][0].toLowerCase(),+id);return SD}).catch(e=>{SD.p=null;throw e});
+  return SD.p;
+}
+const sdeReady=()=>sdeAll().catch(()=>null);
+const sdCat=id=>{const t=SD.t&&SD.t[id],g=t&&SD.g[t[1]];return g?{cat:g[1],group:g[0]}:null};
+const sdName=id=>(SD.t&&SD.t[id]&&SD.t[id][0])||nameOf(id);
+function oreInfoSde(name){
+  if(!SD.t)return null;const id=SD.byName.get(String(name).trim().toLowerCase()),mats=id&&SD.m[id],c=id&&sdCat(id);
+  if(!mats||!c||c.cat!==25)return null;
+  const cat=/\bice\b/i.test(c.group)?'ice':/moon/i.test(c.group)?'moon':'ore',mins={};
+  mats.forEach(([m,q])=>{mins[sdName(m)]=q;MATID.set(sdName(m),m)});
+  return {base:String(name).replace(/^(batch\s+)?compressed\s+/i,'').trim(),mult:1,mins,cat,portion:SD.t[id][6]||(cat==='ice'?1:100),id,src:'sde'};
+}
 function oreInfo(name){
+  const sd=oreInfoSde(name)||oreInfoSde('Compressed '+name);if(sd)return sd;
   let n=String(name).replace(/^(batch\s+)?compressed\s+/i,'').trim(),mult=1;
   const ic=ICEL.get(n.toLowerCase());if(ic)return {base:ic,mult:1,mins:ICE[ic],cat:'ice',portion:1};
   const mo=MOONL.get(n.toLowerCase());if(mo)return {base:mo.b,mult:mo.m,mins:MOON[mo.b],cat:'moon',portion:100};
@@ -1388,7 +1462,7 @@ function oreInfo(name){
   const key=Object.keys(ORE).find(k=>k.toLowerCase()===n.toLowerCase());
   return key?{base:key,mult,mins:ORE[key],cat:'ore',portion:100}:null;
 }
-const RS_DEF={fac:'npc',rig:'0',sec:'high',r:5,re:5,op:4,mop:0,iop:0,imp:'0',tax:0};
+const RS_DEF={fac:'npc',rig:'0',sec:'high',r:5,re:5,op:4,mop:0,iop:0,sm:0,imp:'0',tax:0};
 let RS=Object.assign({},RS_DEF,store.get('refine',{}));
 const FACN={npc:'NPC station',cit:'Citadel / EC',ath:'Athanor',tat:'Tatara'};
 function refineYield(cat){
@@ -1398,14 +1472,16 @@ function refineYield(cat){
 const netYield=cat=>refineYield(cat)*(1-Math.min(100,Math.max(0,+RS.tax||0))/100);
 function refineOut(info,qty){const y=netYield(info.cat),P=info.portion||100,batches=Math.floor(qty/P),out={};for(const [m,q] of Object.entries(info.mins))out[m]=Math.floor(batches*Math.round(q*info.mult)*y);return {out,batches,left:qty-batches*P,y,P}}
 const MATID=new Map(Object.entries(MIN));
-async function matId(name){if(MATID.has(name))return MATID.get(name);const m=await resolveNames([name]);const t=m.get(name.toLowerCase());MATID.set(name,t?t.id:null);return t?t.id:null}
+const scrapYield=()=>0.5*(1+0.02*(+RS.sm||0))*(1-Math.min(100,Math.max(0,+RS.tax||0))/100);
+async function matId(name){if(MATID.has(name))return MATID.get(name);if(SD.byName&&SD.byName.has(name.toLowerCase())){const i=SD.byName.get(name.toLowerCase());MATID.set(name,i);return i}const m=await resolveNames([name]);const t=m.get(name.toLowerCase());MATID.set(name,t?t.id:null);return t?t.id:null}
 async function minBest(h,m){const id=await matId(m);if(!id)return {b:[],buy:null,sell:null};return best(await getOrders(h.r,id),h,true)}
-['rsR','rsRe','rsOp','rsMop','rsIop'].forEach(id=>$('#'+id).innerHTML=[0,1,2,3,4,5].map(l=>`<option value="${l}">Level ${['0','I','II','III','IV','V'][l]}</option>`).join(''));
-function showRS(){$('#rsMop').value=RS.mop||0;$('#rsIop').value=RS.iop||0;$('#rsFac').value=RS.fac;$('#rsRig').value=RS.rig;$('#rsSec').value=RS.sec;$('#rsR').value=RS.r;$('#rsRe').value=RS.re;$('#rsOp').value=RS.op;$('#rsImp').value=RS.imp;$('#rsTax').value=RS.tax;
+['rsR','rsRe','rsOp','rsMop','rsIop','rsSm'].forEach(id=>$('#'+id).innerHTML=[0,1,2,3,4,5].map(l=>`<option value="${l}">Level ${['0','I','II','III','IV','V'][l]}</option>`).join(''));
+function showRS(){$('#rsSm').value=RS.sm||0;$('#rsMop').value=RS.mop||0;$('#rsIop').value=RS.iop||0;$('#rsFac').value=RS.fac;$('#rsRig').value=RS.rig;$('#rsSec').value=RS.sec;$('#rsR').value=RS.r;$('#rsRe').value=RS.re;$('#rsOp').value=RS.op;$('#rsImp').value=RS.imp;$('#rsTax').value=RS.tax;
   const up=RS.fac!=='npc';$('#rsRig').disabled=!up;$('#rsSec').disabled=!up||+RS.rig===0;
-  $('#rsSum').textContent=`${(refineYield('ore')*100).toFixed(1)}% ore · ${(refineYield('moon')*100).toFixed(1)}% moon · ${(refineYield('ice')*100).toFixed(1)}% ice${+RS.tax?` − ${RS.tax}% tax`:''} · ${FACN[RS.fac]}${up&&+RS.rig?` · T${RS.rig===('3')?2:1} rig, ${RS.sec}-sec`:''}`}
-['rsFac','rsRig','rsSec','rsR','rsRe','rsOp','rsMop','rsIop','rsImp','rsTax'].forEach(id=>$('#'+id).addEventListener('input',()=>{
-  RS={fac:$('#rsFac').value,rig:$('#rsRig').value,sec:$('#rsSec').value,r:+$('#rsR').value,re:+$('#rsRe').value,op:+$('#rsOp').value,mop:+$('#rsMop').value,iop:+$('#rsIop').value,imp:$('#rsImp').value,tax:+$('#rsTax').value||0};store.set('refine',RS);showRS();
+  $('#rsSum').textContent=`${(refineYield('ore')*100).toFixed(1)}% ore · ${(refineYield('moon')*100).toFixed(1)}% moon · ${(refineYield('ice')*100).toFixed(1)}% ice · ${(0.5*(1+0.02*(+RS.sm||0))*100).toFixed(1)}% scrap${+RS.tax?` − ${RS.tax}% tax`:''} · ${FACN[RS.fac]}${up&&+RS.rig?` · T${RS.rig===('3')?2:1} rig, ${RS.sec}-sec`:''}`}
+['rsFac','rsRig','rsSec','rsR','rsRe','rsOp','rsMop','rsIop','rsSm','rsImp','rsTax'].forEach(id=>$('#'+id).addEventListener('input',()=>{
+  RS={fac:$('#rsFac').value,rig:$('#rsRig').value,sec:$('#rsSec').value,r:+$('#rsR').value,re:+$('#rsRe').value,op:+$('#rsOp').value,mop:+$('#rsMop').value,iop:+$('#rsIop').value,sm:+$('#rsSm').value,imp:$('#rsImp').value,tax:+$('#rsTax').value||0};store.set('refine',RS);showRS();
+  if(state.type&&state.view==='item')renderRepCard();if(AP.rows)apReprocess();
   if(OR.res)$('#orMsg').textContent='Refining setup changed — press Plan sale to update.';if(CP.rows.length)$('#cpMsg').textContent='Refining setup changed — press Find profits to update the Refine column.'}));
 
 // ---------- compression profits ----------
@@ -1428,7 +1504,7 @@ async function compPairs(set){
   return names.map(n=>({raw:ids.get(n.toLowerCase()),comp:ids.get(('compressed '+n).toLowerCase())})).filter(p=>p.raw&&p.comp)
     .map(p=>({raw:{id:p.raw.id,name:p.raw.name},comp:{id:p.comp.id,name:p.comp.name}}));
 }
-$('#cpGo').onclick=async()=>{
+$('#cpGo').onclick=async()=>{await sdeReady();
   const my=++CP.tok,set=$('#cpSet').value,any=$('#cpWhere').value==='any',btn=$('#cpGo'),bar=$('#cpProg').firstElementChild,msg=$('#cpMsg');
   btn.disabled=true;$('#cpProgRow').hidden=false;bar.style.width='2%';msg.textContent='Finding compressible items…';err('');
   try{
@@ -1560,7 +1636,7 @@ async function syncPilot(){
         const lv={};sk.forEach(x=>lv[nm.get(x.skill_id)]=x.active_skill_level??x.trained_skill_level);
         Object.entries(SK).forEach(([n,k])=>{const v=lv[n]||0;if(k in FS)FS[k]=v;if(k in RS)RS[k]=v});
         const op=Object.entries(lv).filter(([n])=>/ Ore Processing$/.test(n)&&!/Moon|Ice|Gas/i.test(n)).map(([,v])=>v);RS.op=op.length?Math.min(...op):0;
-        const mop=Object.entries(lv).filter(([n])=>/Moon Ore Processing$/.test(n)).map(([,v])=>v);RS.mop=mop.length?Math.min(...mop):0;RS.iop=lv['Ice Processing']||0;
+        const mop=Object.entries(lv).filter(([n])=>/Moon Ore Processing$/.test(n)).map(([,v])=>v);RS.mop=mop.length?Math.min(...mop):0;RS.iop=lv['Ice Processing']||0;RS.sm=lv['Scrapmetal Processing']||0;
         store.set('fees',FS);store.set('refine',RS);showFees();showRS();d.skillsApplied=true;d.skills={acc:FS.acc,br:FS.br,abr:FS.abr,r:RS.r,re:RS.re,op:RS.op}}),
       tryDo('Standings','esi-characters.read_standings.v1',async()=>{const r=await authEsi(c,`/characters/${c.id}/standings/`,36e5);d.standings=r.data}),
       tryDo('Wallet','esi-wallet.read_character_wallet.v1',async()=>{const [w,t]=await Promise.all([authEsi(c,`/characters/${c.id}/wallet/`,120e3),authEsi(c,`/characters/${c.id}/wallet/transactions/`,600e3)]);d.wallet=w.data;d.tx=t.data}),
@@ -1768,7 +1844,7 @@ function renderSMList(){
 
 // ---------- ore in hangars ----------
 const HANG={locs:null};
-async function loadHangars(){
+async function loadHangars(){await sdeReady();
   const c=activeChar(),btn=$('#orHang'),msg=$('#orHangMsg');if(!c)return;
   if(!hasScope(c,ASSET_SCOPE)){if(location.protocol==='file:'){err('Open the hosted site to allow hangar access.');return}login([ASSET_SCOPE]);return}
   btn.disabled=true;msg.textContent='Reading your assets…';err('');$('#orHangList').innerHTML='';

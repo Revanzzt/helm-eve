@@ -78,6 +78,12 @@
       </div>
       <div id="itemAlerts"></div>
     </div>
+    <div class="card chartcard" id="repCard" hidden>
+      <div class="chd"><h2>Reprocessing value</h2><span class="pl-sub" id="repSub"></span></div>
+      <div class="stats" id="repStats" style="margin-top:6px"></div>
+      <div class="scroll" style="max-height:none"><table><thead><tr><th>Material</th><th class="num">You get</th><th class="num">Best buy</th><th class="num">Value after tax</th></tr></thead><tbody id="repT"></tbody></table></div>
+      <div class="note" id="repNote"></div>
+    </div>
     <div class="card chartcard">
       <div class="chd">
         <h2>Price history</h2>
@@ -140,7 +146,7 @@
     <div class="row"><button class="btn pri" id="apGo">Appraise</button><button class="btn" id="apClear">Clear</button><button class="btn" id="apCopy" disabled>Copy summary</button><div class="prog" id="apProg" hidden><i></i></div><span class="mute" id="apMsg"></span></div>
     <div class="stats" id="apStats" hidden></div>
     <div class="bad" id="apBad" hidden></div>
-    <div class="scroll" style="max-height:none" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
+    <div class="scroll" style="max-height:none" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num" title="Value if reprocessed, materials sold into buy orders after tax; gold when it beats selling">Reprocess</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
   </section>
 
   <section id="v-scan" class="card tool" hidden>
@@ -171,6 +177,7 @@
         <label>Ore processing skills<select id="rsOp"></select></label>
         <label>Moon ore processing<select id="rsMop"></select></label>
         <label>Ice processing<select id="rsIop"></select></label>
+        <label>Scrapmetal Processing<select id="rsSm"></select></label>
         <label>Implant<select id="rsImp"><option value="0">None</option><option value="0.01">RX-801 (1%)</option><option value="0.02">RX-802 (2%)</option><option value="0.04">RX-804 (4%)</option></select></label>
         <label>Reprocessing tax %<input class="inp" id="rsTax" type="number" min="0" max="100" step="0.5" style="width:130px"></label>
       </div>

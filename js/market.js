@@ -7,7 +7,7 @@ const IDX={list:null,map:null,busy:false};
 const ago=t=>{if(!t)return 'never';const d=(Date.now()-t)/864e5;return d<1/24?'just now':d<1?Math.round(d*24)+'h ago':Math.round(d)+'d ago'};
 function setIdx(raw){IDX.list=raw.split('\n').map(l=>{const t=l.indexOf('\t');return {id:+l.slice(0,t),n:l.slice(t+1)}}).filter(x=>x.id&&x.n);IDX.list.forEach(x=>x.l=x.n.toLowerCase());IDX.map=new Map(IDX.list.map(x=>[x.id,x.n]))}
 function idxNote(){const m=store.get('idxMeta',null);
-  const t=IDX.busy?'Building the full item index from ESI — one-time, about 30 seconds. Search uses the built-in list until it finishes.':IDX.list?`Item index: ${int(IDX.list.length)} items traded in The Forge, updated ${ago(m&&m.t)}. Search covers all of them.`:'Item index not built yet — search uses the built-in list.';
+  const t=IDX.busy?'Building the full item index from ESI — one-time, about 30 seconds. Search uses the built-in list until it finishes.':IDX.list?(IDX.src==='sde'?`Item index: ${int(IDX.list.length)} market items from CCP's static data. Search covers all of them.`:`Item index: ${int(IDX.list.length)} items traded in The Forge, updated ${ago(m&&m.t)}. Search covers all of them.`):'Item index not built yet — search uses the built-in list.';
   $('#idxNote').textContent=t;const hh=$('#idxHero');hh.hidden=!IDX.busy;hh.textContent=t}
 async function namesFor(ids,out){
   if(!ids.length)return;
@@ -38,8 +38,11 @@ async function buildIndex(){
   }catch(e){err('Building the item index failed: '+e.message+' Search still works with the built-in list.')}
   IDX.busy=false;pr.hidden=true;idxNote();
 }
-function initIndex(){let raw=null;try{raw=localStorage.getItem('emt.index')}catch(e){}if(raw)setIdx(raw);const m=store.get('idxMeta',null);if(!raw||!m||Date.now()-m.t>7*864e5)buildIndex();else idxNote()}
-$('#idxRebuild').onclick=()=>{cache.forEach((v,k)=>{if(k.includes('/types/?page'))cache.delete(k)});buildIndex()};
+async function initIndex(){
+  try{const m=await sde('market');if(Array.isArray(m)&&m.length){setIdx(m.map(([id,n])=>id+'\t'+n).join('\n'));IDX.src='sde';idxNote();return}}catch(e){}
+  initIndexEsi()}
+function initIndexEsi(){IDX.src='esi';let raw=null;try{raw=localStorage.getItem('emt.index')}catch(e){}if(raw)setIdx(raw);const m=store.get('idxMeta',null);if(!raw||!m||Date.now()-m.t>7*864e5)buildIndex();else idxNote()}
+$('#idxRebuild').onclick=()=>{if(IDX.src==='sde'){delete SDE.p.market;initIndex();return}cache.forEach((v,k)=>{if(k.includes('/types/?page'))cache.delete(k)});buildIndex()};
 
 // ---------- recorded price history (this browser only) ----------
 const SNAP_MAX=2000,snapK=(hk,id)=>'snap.'+hk+'.'+id;
@@ -175,7 +178,7 @@ async function loadMarket(){
   loadHubs(my);
 }
 function renderOrders(){
-  const h=hub(),b=best(state.orders||[],h),hist=state.hist;setTimeout(drawDepth,0);
+  const h=hub(),b=best(state.orders||[],h),hist=state.hist;setTimeout(drawDepth,0);setTimeout(renderRepCard,0);
   const last=hist[hist.length-1],l30=hist.slice(-30),l7=hist.slice(-7);
   const avg=a=>a.length?a.reduce((s,p)=>s+p.average,0)/a.length:null;
   const avgV=a=>a.length?a.reduce((s,p)=>s+p.volume,0)/a.length:null;

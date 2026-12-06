@@ -82,7 +82,7 @@ async function syncPilot(){
         const lv={};sk.forEach(x=>lv[nm.get(x.skill_id)]=x.active_skill_level??x.trained_skill_level);
         Object.entries(SK).forEach(([n,k])=>{const v=lv[n]||0;if(k in FS)FS[k]=v;if(k in RS)RS[k]=v});
         const op=Object.entries(lv).filter(([n])=>/ Ore Processing$/.test(n)&&!/Moon|Ice|Gas/i.test(n)).map(([,v])=>v);RS.op=op.length?Math.min(...op):0;
-        const mop=Object.entries(lv).filter(([n])=>/Moon Ore Processing$/.test(n)).map(([,v])=>v);RS.mop=mop.length?Math.min(...mop):0;RS.iop=lv['Ice Processing']||0;
+        const mop=Object.entries(lv).filter(([n])=>/Moon Ore Processing$/.test(n)).map(([,v])=>v);RS.mop=mop.length?Math.min(...mop):0;RS.iop=lv['Ice Processing']||0;RS.sm=lv['Scrapmetal Processing']||0;
         store.set('fees',FS);store.set('refine',RS);showFees();showRS();d.skillsApplied=true;d.skills={acc:FS.acc,br:FS.br,abr:FS.abr,r:RS.r,re:RS.re,op:RS.op}}),
       tryDo('Standings','esi-characters.read_standings.v1',async()=>{const r=await authEsi(c,`/characters/${c.id}/standings/`,36e5);d.standings=r.data}),
       tryDo('Wallet','esi-wallet.read_character_wallet.v1',async()=>{const [w,t]=await Promise.all([authEsi(c,`/characters/${c.id}/wallet/`,120e3),authEsi(c,`/characters/${c.id}/wallet/transactions/`,600e3)]);d.wallet=w.data;d.tx=t.data}),
@@ -290,7 +290,7 @@ function renderSMList(){
 
 // ---------- ore in hangars ----------
 const HANG={locs:null};
-async function loadHangars(){
+async function loadHangars(){await sdeReady();
   const c=activeChar(),btn=$('#orHang'),msg=$('#orHangMsg');if(!c)return;
   if(!hasScope(c,ASSET_SCOPE)){if(location.protocol==='file:'){err('Open the hosted site to allow hangar access.');return}login([ASSET_SCOPE]);return}
   btn.disabled=true;msg.textContent='Reading your assets…';err('');$('#orHangList').innerHTML='';

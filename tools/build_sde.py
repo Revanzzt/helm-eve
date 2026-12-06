@@ -11,6 +11,7 @@ compact JSON files into data/ for the site to load on demand:
   data/blueprints.json     blueprintID -> {p, q, t, m, lim, [rx], [inv]}
   data/typematerials.json  typeID -> [[materialTypeID, quantity], ...]   (reprocessing output per portion)
   data/schematics.json     schematicID -> {n, c, in: [[typeID, qty]], out: [typeID, qty]}
+  data/market.json         [[typeID, name], ...] every item sold on the market (site search)
 
 Only types that are published, or used by a blueprint, reprocessing output or
 PI schematic, are kept, to keep the files small.
@@ -175,7 +176,10 @@ def build(data):
     groups = {key(r, "groupID"): [en(r.get("name")), r.get("categoryID")] for r in data["groups"] if key(r, "groupID") in used_groups}
     used_cats = {v[1] for v in groups.values()}
     cats = {key(r, "categoryID"): en(r.get("name")) for r in data["categories"] if key(r, "categoryID") in used_cats}
-    return {"types": types, "groups": groups, "categories": cats, "blueprints": bps, "typematerials": tm, "schematics": sch}
+    # everything sold on the market (for the site's search), sorted by name
+    market = sorted(([tid, v[0]] for tid, v in types.items() if v[2]), key=lambda x: x[1].lower())
+    return {"types": types, "groups": groups, "categories": cats, "blueprints": bps, "typematerials": tm,
+            "schematics": sch, "market": market}
 
 
 def write(files, release):

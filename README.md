@@ -8,7 +8,7 @@ Another market tracker for EVE Online. It runs entirely in your browser and read
 
 ## Features
 
-- **Search every item.** A full index of items traded in The Forge is built on first launch and refreshed weekly.
+- **Search every item.** Search covers every item sold on the market, from CCP's static data, so it's instant. If that data isn't available (for example in the offline copy), the site builds its own index of items traded in The Forge from ESI instead.
 - **Item pages:**
   - best sell and buy price at the hub station or across the whole region
   - spread, plus net trade margin after your fees
@@ -21,7 +21,8 @@ Another market tracker for EVE Online. It runs entirely in your browser and read
 - **Appraisal.** Paste inventory, cargo, contracts or EFT fittings to get sell value, buy value, after-tax value and volume.
 - **Ore seller.** Plans bulk ore sales by working down the buy orders at every hub and those whose range reaches your home system. It compares raw and compressed ore, counts hauler trips and jumps, finds the best split across places, and compares against listing a sell order. A Sell vs refine table compares the best sale with the best refined sale for each ore (including selling each mineral at its own best hub), with a verdict and the best mix across your whole load.
 - **Compression profits.** Finds ore, ice and gas where the compressed form pays more. It shows the extra per unit for compressing your own ore, and buy raw → compress → sell compressed opportunities, at one hub or across all hubs.
-- **Reprocessing.** Your refining setup (facility, rig, space, skills, implant, tax) gives your yield. The Ore seller then compares refining and selling minerals against selling raw or compressed, and Compression profits shows each ore's refined value per unit. Covers asteroid ore (including II–IV-Grade), moon ore (all variants) and ice, with separate ore, moon ore and ice processing skills.
+- **Reprocessing.** Your refining setup (facility, rig, space, skills, implant, tax) gives your yield. The Ore seller then compares refining and selling minerals against selling raw or compressed, and Compression profits shows each ore's refined value per unit. Covers asteroid ore (including II–IV-Grade), moon ore (all variants) and ice, with separate ore, moon ore and ice processing skills. Ore yields come from CCP's static data, with built-in tables as a fallback.
+- **Reprocessing value of anything.** Every item page that can be reprocessed shows what its materials are worth at the selected hub and whether reprocessing beats selling. Modules, ships and loot use the scrapmetal yield (50%, +2% per Scrapmetal Processing level). Appraisal adds a Reprocess column and a "best of sell or reprocess" total.
 - **EVE login (My pilot).** Log in with your EVE account (read-only, PKCE; your login stays in your browser and is never included in backups). It fills in skills and standings, shows your market orders with outbid checks and the price to beat, profit from recent wallet transactions, and your 30-day mining ledger, which can go straight into the Ore seller. Supports several characters.
 - **Ore from your hangars.** When logged in (with the optional `esi-assets.read_assets.v1` permission), the Ore seller finds asteroid ore in your hangars, containers and ships, grouped by station or structure, and prices any location in one click.
 - **Outbid alerts.** While the page is open, every logged-in character's market orders are checked every 5 minutes. When one is undercut you get a banner, sound, flashing tab and optional desktop notification with the price to beat.
@@ -44,7 +45,7 @@ For an offline copy, download [`dist/heathen-eve-market-tracker.html`](dist/heat
 
 ## Static data
 
-Blueprints, reprocessing outputs and PI schematics come from CCP's Static Data Export (SDE), which ESI doesn't provide. The **Update static data** GitHub Action downloads it every Wednesday and writes compact files to `data/`, which the site loads only when a feature needs them. To refresh it straight away, open the repository's **Actions** tab, choose **Update static data** and press **Run workflow**. Offline copies don't include this data, so industry, PI and reprocessing features need the hosted site.
+Blueprints, reprocessing outputs and PI schematics come from CCP's Static Data Export (SDE), which ESI doesn't provide. The **Update static data** GitHub Action downloads it every Wednesday and writes compact files to `data/`, which the site loads only when a feature needs them. To refresh it straight away, open the repository's **Actions** tab, choose **Update static data** and press **Run workflow**. If nothing has been committed for 45 days, the Action leaves a small marker file so GitHub doesn't pause the weekly schedule. Offline copies don't include this data, so industry, PI and reprocessing features need the hosted site.
 
 ## Project layout
 
