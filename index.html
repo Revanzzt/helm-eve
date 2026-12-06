@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heathen Eve Market Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a trader's terminal — quiet, exact, numbers first.
+   IDEA: the in-game Regional Market window, cleaned up, with a trader's calculator beside it.
+   PICTURE: the price-history chart with high/low band and volume bars.
+   COLOUR+TYPE: deep space grey, cool steel ink, sell = ember, buy = jade; Rajdhani titles, Inter figures.
+   LAYOUT: search + tabs on top, the active tool in the main column, watchlist and fees on the right. */
+:root{--bg:#0a0d12;--panel:#11161e;--panel2:#161c26;--line:#232c39;--ink:#dce4ee;--mute:#8592a3;--acc:#5fb4e0;--sell:#e8795f;--buy:#5cc493;--warn:#e6b450}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rajdhani,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.mute{color:var(--mute)}.up{color:var(--buy)}.dn{color:var(--sell)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(3vw,14px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+@media(max-width:600px){.top{position:static}}
+.brand{display:flex;align-items:center;gap:10px;font-family:Rajdhani;font-weight:700;font-size:22px;white-space:nowrap;cursor:pointer;background:none;border:0;padding:0}
+.brand svg{width:28px;height:28px}
+.tabs{display:flex;gap:4px}
+.tabs a{color:var(--mute);text-decoration:none;padding:0 12px;height:40px;display:flex;align-items:center;border-radius:8px;white-space:nowrap}
+.tabs a:hover{color:var(--ink);background:var(--panel)}
+.tabs a[aria-current=page]{color:var(--ink);background:#1e2a38}
+.search{position:relative;flex:1 1 280px}
+.search input{width:100%;height:44px;padding:0 14px 0 40px;font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;outline:none}
+.search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(95,180,224,.18)}
+.search>svg{position:absolute;left:12px;top:12px;width:20px;height:20px;color:var(--mute);pointer-events:none}
+.dd{position:absolute;left:0;right:0;top:48px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;box-shadow:0 18px 40px rgba(0,0,0,.5);max-height:60vh;overflow:auto;padding:4px}
+.dd button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px;cursor:pointer;min-height:40px}
+.dd button[aria-selected=true],.dd button:hover{background:#1f2835}
+.dd img{width:28px;height:28px;border-radius:4px;background:#0c1016}
+.dd small{margin-left:auto;color:var(--mute)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+select,.inp{height:44px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+select{cursor:pointer}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{height:44px;border:0;background:var(--panel);color:var(--mute);padding:0 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#1e2a38;color:var(--ink)}
+</style>
+<header class="top">
+  <button class="brand" id="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#5fb4e0" stroke-width="2"><circle cx="16" cy="16" r="13"/><path d="M6 21l6-7 5 4 9-10" stroke="#e8795f"/><path d="M3 16h26M16 3v26" stroke-opacity=".25"/></svg>Heathen Eve Market Tracker</button>
+  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a></nav>
+  <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
+    <div class="dd" id="dd" role="listbox" hidden></div>
+  </div>
+  <div class="ctl">
+    <select id="hub" aria-label="Trade hub"></select>
+    <div class="seg" role="group" aria-label="Order scope">
+      <button id="scStation" aria-pressed="true">Hub station</button>
+      <button id="scRegion" aria-pressed="false">Whole region</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:20px max(3vw,14px) 40px;max-width:1500px;margin:0 auto}
+@media(max-width:1100px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.err{background:#2a1616;border:1px solid #5b2a2a;color:#f2c0b4;border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.hero{display:grid;gap:18px}
+.hero h1,.tool h1{font-size:clamp(30px,4.5vw,44px)}
+.hero p,.tool p{max-width:70ch;color:var(--mute);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 6px;cursor:pointer;min-height:40px;color:var(--ink);text-decoration:none}
+.chip:hover{border-color:var(--acc)}
+.chip img{width:28px;height:28px;border-radius:50%;background:#0c1016}
+.chip.t{padding:5px 14px}
+.hero h3{font-size:18px;color:var(--mute);font-weight:600;margin-bottom:8px}
+.btn{height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.on,.btn.pri{background:#1b3242;border-color:var(--acc);color:#cfeafa}
+.btn:disabled{opacity:.5;cursor:default}
+.scroll{overflow:auto;max-height:440px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--mute);font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.num{text-align:right}
+td{padding:6px 8px;border-bottom:1px solid #1a212c}
+.empty{padding:22px 8px;color:var(--mute);text-align:center}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
+.stat{background:var(--panel2);padding:12px 14px;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+.stat b{display:block;font:600 22px/1.2 Rajdhani,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.stat i{font-style:normal;font-size:13px}
+.sell b,.neg b{color:var(--sell)}.buy b,.pos b{color:var(--buy)}
+.nm{display:flex;align-items:center;gap:8px;overflow:hidden}
+.nm img{width:24px;height:24px;border-radius:4px;flex:none;background:#0c1016}
+.nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+a.il{color:var(--ink);text-decoration:none}a.il:hover{color:var(--acc)}
+</style>
+<div class="wrap">
+<main id="main">
+  <div class="err" id="err" hidden></div>
+  <div class="alertbar" id="alertBar" hidden></div>
+
+  <section class="hero card" id="v-home">
+    <h1>Live prices from every major trade hub</h1>
+    <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
+    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a></div></div>
+    <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
+    <p class="note" id="idxHero" hidden></p>
+    <div id="recentWrap" hidden><h3>Recently viewed</h3><div class="chips" id="recent"></div></div>
+  </section>
+
+<style>
+.ihead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ihead img{width:64px;height:64px;border-radius:8px;background:#0c1016;border:1px solid var(--line)}
+.ihead h1{font-size:clamp(30px,4vw,44px)}
+.ihead .meta{color:var(--mute);font-size:14px}
+.ihead .act{margin-left:auto;display:flex;gap:8px}
+.chartcard,.books,.hubs{margin-top:16px}
+.chd{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.chd h2,.bk h2,.hubs h2{font-size:22px}
+#ranges{margin-left:auto}.chd .seg button{height:36px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.fig{position:relative;height:420px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(max-width:600px){.fig{height:320px}}
+.tip{position:absolute;pointer-events:none;background:#0b0f15f0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;white-space:nowrap;z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip b{font-family:Rajdhani;font-size:15px}
+.tip td{padding:0 0 0 12px;border:0}.tip td:first-child{padding:0;color:var(--mute)}
+.books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.books{grid-template-columns:minmax(0,1fr)}}
+.bk h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.bk h2 small{font:400 13px Inter,sans-serif;color:var(--mute)}
+tr.best td{background:#18212c}
+td.loc{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.bk.s td.p{color:var(--sell)}.bk.b td.p{color:var(--buy)}
+.hh{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.hctl{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.hctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.hctl .inp{width:130px;text-align:right}
+td.n{font-weight:600;white-space:nowrap}
+.arb{margin:12px 0 4px;font-size:15px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.hubs td.n{font-weight:600}
+.hubs tr.cur td{background:#152030}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.tag.s{background:rgba(232,121,95,.15);color:var(--sell)}.tag.b{background:rgba(92,196,147,.15);color:var(--buy)}
+</style>
+  <section id="v-item" hidden>
+    <div class="card">
+      <div class="ihead">
+        <img id="iIcon" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility='visible'">
+        <div><h1 id="iName">—</h1><div class="meta" id="iMeta"></div></div>
+        <div class="act"><button class="btn" id="alertBtn">Add alert</button><button class="btn" id="watchBtn">☆ Watch</button><button class="btn" id="refreshBtn">Refresh</button></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="alertform" id="alertForm" hidden>
+        <label>Alert when<select id="alSide"><option value="sell">Best sell</option><option value="buy">Best buy</option></select></label>
+        <label>&nbsp;<select id="alOp" aria-label="Condition"><option value="below">falls to or below</option><option value="above">rises to or above</option></select></label>
+        <label>Price (ISK)<input class="inp" id="alPrice" type="number" min="0" step="0.01"></label>
+        <span class="mute" id="alHub" style="padding-bottom:12px"></span>
+        <button class="btn pri" id="alAdd">Add alert</button><button class="btn" id="alCancel">Cancel</button>
+      </div>
+      <div id="itemAlerts"></div>
+    </div>
+    <div class="card chartcard">
+      <div class="chd">
+        <h2>Price history</h2>
+        <div class="seg" role="group" aria-label="Data source" id="modes"><button data-m="daily">Daily</button><button data-m="rec">Recorded</button></div>
+        <div class="legend" id="legR" hidden><span><i style="background:var(--sell)"></i>Best sell</span><span><i style="background:var(--buy)"></i>Best buy</span></div>
+        <div class="legend" id="legD">
+          <span><i style="background:var(--acc)"></i>Daily average</span>
+          <span><i style="background:var(--warn)"></i>20-day average</span>
+          <span><i style="background:rgba(95,180,224,.25);height:10px"></i>Daily low–high</span>
+          <span><i style="background:#3a4658;height:10px"></i>Volume</span>
+        </div>
+        <div class="seg" role="group" aria-label="Range" id="ranges">
+          <button data-r="7">7D</button><button data-r="30">1M</button><button data-r="90">3M</button><button data-r="180">6M</button><button data-r="365">1Y</button><button data-r="0">All</button>
+        </div>
+      </div>
+      <div class="fig"><svg id="chart" role="img" aria-label="Price history chart"></svg><div class="tip" id="tip" hidden></div></div>
+      <div class="note" id="histNote"></div>
+    </div>
+    <div class="books">
+      <div class="card bk s"><h2>Sell orders <small id="sellSum"></small></h2><div class="scroll"><table><thead><tr><th class="num">Price</th><th class="num">Quantity</th><th>Location</th><th class="num">Expires</th></tr></thead><tbody id="sellT"></tbody></table></div></div>
+      <div class="card bk b"><h2>Buy orders <small id="buySum"></small></h2><div class="scroll"><table><thead><tr><th class="num">Price</th><th class="num">Quantity</th><th>Range</th><th class="num">Expires</th></tr></thead><tbody id="buyT"></tbody></table></div></div>
+    </div>
+    <div class="card helper">
+      <h2>Your order</h2>
+      <p class="note" style="margin:0 0 10px">Enter one of your own orders at this hub to see if you've been outbid, the price to beat, and what updating costs. It's remembered per item and hub, and the watchlist flags it when you're outbid.</p>
+      <div class="row">
+        <label>Order type<select id="ohSide"><option value="sell">Sell order</option><option value="buy">Buy order</option></select></label>
+        <label>Your price (ISK)<input class="inp" id="ohPrice" type="number" step="0.01" min="0" placeholder="e.g. 5130000"></label>
+        <label>Quantity left<input class="inp" id="ohQty" type="number" min="1" step="1" placeholder="1"></label>
+        <label id="ohCostL">Your cost per unit<input class="inp" id="ohCost" type="number" step="0.01" min="0" placeholder="optional"></label>
+        <label>&nbsp;<button class="btn" id="ohClear">Forget order</button></label>
+      </div>
+      <div class="stats" id="ohOut"></div>
+      <div class="note">Prices follow EVE's rule of at most four significant digits. Update fee uses your broker fee and Advanced Broker Relations level from Fees &amp; skills.</div>
+    </div>
+    <div class="card hubs">
+      <div class="hh"><h2>Hub comparison &amp; hauling</h2>
+        <div class="hctl"><label>Cargo space (m³)<input class="inp" id="cargo" type="number" min="1" step="1000" inputmode="numeric"></label><label>Route<select id="routeF"><option value="shortest">Shortest</option><option value="secure">Safer (high-sec)</option></select></label><label>Rank hauls by<select id="haulRank"><option value="profit">Total profit</option><option value="jump">Profit per jump</option></select></label></div></div>
+      <div class="arb" id="arb">Loading hubs…</div>
+      <div class="scroll" id="haulWrap" style="max-height:none" hidden><table><thead><tr><th>Route</th><th class="num">Jumps</th><th class="num">Units</th><th class="num">Cost</th><th class="num">Profit</th><th class="num">Margin</th><th class="num">Per jump</th><th class="num">Per m³</th></tr></thead><tbody id="haulT"></tbody></table></div>
+      <div class="scroll" style="max-height:none"><table><thead><tr><th>Hub</th><th class="num">Best sell</th><th class="num">Sell stock</th><th class="num">Best buy</th><th class="num">Buy demand</th><th class="num">Spread</th><th class="num">Net trade margin</th></tr></thead><tbody id="hubT"></tbody></table></div>
+      <div class="note">Main station of each hub. Hauling buys from sell orders and sells into buy orders, walking down the order books, after sales tax. Net trade margin = sell order minus buy order after broker fees on both and sales tax. Jumps are one way, from CCP's route planner. Buy-order minimum quantities are not counted.</div>
+    </div>
+  </section>
+
+<style>
+.tool{display:grid;gap:16px}
+textarea{width:100%;min-height:200px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+textarea:focus{outline:none;border-color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.prog{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;flex:1 1 160px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.bad{font-size:13px;color:var(--warn)}
+th[data-k]{cursor:pointer}th[data-k]:hover{color:var(--ink)}
+th[aria-sort]::after{content:' ▾'}th[aria-sort=ascending]::after{content:' ▴'}
+</style>
+  <section id="v-appraise" class="card tool" hidden>
+    <h1>Appraisal</h1>
+    <p>Paste items copied from your inventory, a cargo hold, a contract, or an EFT-format fitting. Lines like <code>Tritanium 1000</code>, <code>5x Hobgoblin II</code> or <code>Hobgoblin II x5</code> work too. Prices are top-of-book at the selected hub.</p>
+    <textarea id="apIn" spellcheck="false" placeholder="[Gila, PvE]&#10;Damage Control II&#10;Large Shield Extender II&#10;Hobgoblin II x5&#10;&#10;Tritanium	120000&#10;Pyerite	40000"></textarea>
+    <div class="row"><button class="btn pri" id="apGo">Appraise</button><button class="btn" id="apClear">Clear</button><button class="btn" id="apCopy" disabled>Copy summary</button><div class="prog" id="apProg" hidden><i></i></div><span class="mute" id="apMsg"></span></div>
+    <div class="stats" id="apStats" hidden></div>
+    <div class="bad" id="apBad" hidden></div>
+    <div class="scroll" style="max-height:none" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
+  </section>
+
+  <section id="v-scan" class="card tool" hidden>
+    <h1>Station trading scanner</h1>
+    <p>Ranks items by what you'd make placing a buy order and a sell order at the same hub station, after your broker fees and sales tax, against how much actually trades each day. One scan requests two pages from ESI per item, so large sets take a minute.</p>
+    <div class="row">
+      <label>Item set<select id="scSet"></select></label>
+      <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
+      <label>Min. net margin %<input class="inp" id="scPct" type="number" step="0.5" value="5" style="width:130px"></label>
+      <label>&nbsp;<button class="btn pri" id="scGo">Run scan</button></label>
+    </div>
+    <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
+    <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg"></span></div>
+    <div class="scroll" style="max-height:70vh"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy">Buy order</th><th class="num" data-k="sell">Sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+    <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
+  </section>
+</main>
+
+<style>
+aside{display:grid;gap:20px;align-content:start}
+.side h2{font-size:22px;display:flex;align-items:center;gap:8px}
+.side h2 .btn{margin-left:auto;height:36px;font:500 13px Inter,sans-serif;padding:0 12px}
+.side .sub{font-size:13px;color:var(--mute);margin:2px 0 10px}
+.wl td{padding:7px 6px;cursor:pointer}
+.wl tr:hover td{background:#18202b}
+.wl td.x{width:28px;text-align:center}
+.wl td.x button{background:none;border:0;cursor:pointer;color:var(--mute);width:28px;height:28px;border-radius:6px}
+.wl td.x button:hover{background:#2a1a1a;color:var(--sell)}
+.alertbar{background:#13261d;border:1px solid #2c5a43;color:#c9f0dc;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.alertbar .btn{margin-left:auto;height:36px}
+.alertform{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.alertform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.alertform .inp{width:150px}
+.al{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1a212c;font-size:14px;line-height:1.4}
+.al>div:first-child{flex:1}
+.al.hit{background:linear-gradient(90deg,rgba(92,196,147,.08),transparent)}
+.al .x{background:none;border:0;color:var(--mute);width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:16px}
+.al .x:hover{background:#2a1a1a;color:var(--sell)}
+.alb{display:flex;gap:6px;align-items:center}
+.btn.sm{height:32px;padding:0 10px;font-size:13px}
+#itemAlerts:not(:empty){margin-top:10px}
+.helper{margin-top:16px}.helper h2{font-size:22px;margin-bottom:4px}
+.helper .inp{width:150px}
+.helper .stats{margin-top:14px}
+.bk{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.bk textarea{min-height:90px;margin-top:8px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.fg .w{grid-column:1/-1}
+.fg .inp,.fg select{width:100%}
+.fout{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:8px;overflow:hidden}
+.fout div{background:var(--panel2);padding:8px 12px;font-size:13px;color:var(--mute)}
+.fout b{display:block;color:var(--ink);font:600 20px Rajdhani,Inter,sans-serif}
+</style>
+<aside>
+  <section class="card side">
+    <h2>Watchlist <button class="btn" id="wlRefresh">Refresh</button></h2>
+    <div class="sub" id="wlSub"></div>
+    <div class="scroll" style="max-height:50vh;margin:0"><table class="wl"><thead><tr><th>Item</th><th class="num">Sell</th><th class="num">Buy</th><th class="num">24h</th><th></th></tr></thead><tbody id="wlT"></tbody></table></div>
+  </section>
+  <section class="card side">
+    <h2>Alerts <button class="btn" id="notifBtn">Enable notifications</button></h2>
+    <div class="sub">Checked every 5 minutes while this page is open, even in a background tab. A triggered alert plays a sound, flashes the tab title and, if enabled, shows a desktop notification.</div>
+    <div id="alertList"></div>
+  </section>
+  <section class="card side" id="fees">
+    <h2>Fees &amp; skills</h2>
+    <div class="sub">Used for every margin on this page. Standings are toward the station owner's faction and corporation.</div>
+    <div class="fg">
+      <label>Accounting<select id="fAcc"></select></label>
+      <label>Broker Relations<select id="fBr"></select></label>
+      <label>Faction standing<input class="inp" id="fFs" type="number" min="-10" max="10" step="0.01"></label>
+      <label>Corp standing<input class="inp" id="fCs" type="number" min="-10" max="10" step="0.01"></label>
+      <label class="w">Advanced Broker Relations<select id="fAbr"></select></label>
+      <label class="w">Broker fee override %<input class="inp" id="fOv" type="number" min="0" max="10" step="0.01" placeholder="Auto — set this for player structures"></label>
+    </div>
+    <div class="fout"><div>Sales tax<b id="fSt">—</b></div><div>Broker fee<b id="fBf">—</b></div></div>
+  </section>
+  <section class="card side">
+    <h2>Data</h2>
+    <div class="sub" id="idxNote"></div>
+    <div class="prog" id="idxProg" hidden><i></i></div>
+    <div class="sub" id="snapNote" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="idxRebuild">Rebuild item index</button><button class="btn" id="snapClear">Clear recorded prices</button></div>
+    <div class="bk">
+      <div class="sub" style="margin:0 0 8px">Back up your watchlist, alerts, orders, settings and recorded prices — they're stored only in this browser.</div>
+      <div class="row"><button class="btn" id="bkDownload">Download backup</button><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkRestore">Restore…</button></div>
+      <div id="bkPanel" hidden>
+        <textarea id="bkText" spellcheck="false" placeholder="Paste a backup here, or choose a backup file below"></textarea>
+        <div class="row" style="margin-top:8px"><input type="file" id="bkFile" accept=".json,application/json" style="font-size:13px;max-width:100%"><button class="btn pri" id="bkApply">Restore now</button></div>
+      </div>
+      <div class="sub" id="bkMsg" style="margin-top:8px"></div>
+    </div>
+  </section>
+</aside>
+</div>
+
+<script>
+{
+const ESI='https://esi.evetech.net/latest';
+const IMG=id=>`https://images.evetech.net/types/${id}/icon?size=64`;
+const HUBS=[
+ {k:'jita',n:'Jita',rn:'The Forge',r:10000002,s:60003760,sys:30000142},
+ {k:'amarr',n:'Amarr',rn:'Domain',r:10000043,s:60008494,sys:30002187},
+ {k:'dodixie',n:'Dodixie',rn:'Sinq Laison',r:10000032,s:60011866,sys:30002659},
+ {k:'rens',n:'Rens',rn:'Heimatar',r:10000030,s:60004588,sys:30002510},
+ {k:'hek',n:'Hek',rn:'Metropolis',r:10000042,s:60005686,sys:30002053}];
+// Quick-search list. Any other item can be opened by its exact in-game name or type ID.
+const ITEMS=[];
+const add=(cat,s)=>s.split(';').forEach(p=>{const [id,n]=p.split(':');ITEMS.push({id:+id,n,c:cat})});
+add('Mineral','34:Tritanium;35:Pyerite;36:Mexallon;37:Isogen;38:Nocxium;39:Zydrine;40:Megacyte;11399:Morphite');
+add('Special','44992:PLEX;40520:Large Skill Injector;45635:Small Skill Injector;40519:Skill Extractor');
+add('Ice product','16272:Heavy Water;16273:Liquid Ozone;16274:Helium Isotopes;16275:Strontium Clathrates;17887:Oxygen Isotopes;17888:Nitrogen Isotopes;17889:Hydrogen Isotopes');
+add('Fuel block','4051:Caldari Fuel Block;4246:Minmatar Fuel Block;4247:Amarr Fuel Block;4312:Gallente Fuel Block');
+add('Moon material','16633:Hydrocarbons;16634:Atmospheric Gases;16635:Evaporite Deposits;16636:Silicates;16637:Tungsten;16638:Titanium;16639:Scandium;16640:Cobalt;16641:Chromium;16642:Vanadium;16643:Cadmium;16644:Platinum;16646:Mercury;16647:Caesium;16648:Hafnium;16649:Technetium;16650:Dysprosium;16651:Neodymium;16652:Promethium;16653:Thulium');
+add('Ore','1230:Veldspar;1228:Scordite;1224:Pyroxeres;18:Plagioclase;1227:Omber;20:Kernite;1226:Jaspet;1231:Hemorphite;21:Hedbergite;1229:Gneiss;1232:Dark Ochre;19:Spodumain;1225:Crokite;1223:Bistot;22:Arkonor;11396:Mercoxit');
+add('Planetary','44:Enriched Uranium;3689:Mechanical Parts;9832:Coolant;9848:Robotics;28668:Nanite Repair Paste');
+add('Ship','587:Rifter;603:Merlin;597:Punisher;594:Incursus;583:Condor;589:Executioner;585:Slasher;602:Kestrel;593:Tristan;605:Heron;29248:Magnate;607:Imicus;586:Probe;32880:Venture;16240:Catalyst;16238:Cormorant;16236:Coercer;16242:Thrasher;621:Caracal;627:Thorax;626:Vexor;623:Moa;622:Stabber;629:Rupture;2006:Omen;624:Maller;628:Arbitrator;24698:Drake;24702:Hurricane;24696:Harbinger;24700:Myrmidon;16229:Brutix;16227:Ferox;16233:Prophecy;16231:Cyclone;638:Raven;640:Scorpion;641:Megathron;642:Apocalypse;643:Armageddon;644:Typhoon;645:Dominix;639:Tempest;24688:Rokh;24690:Hyperion;24692:Abaddon;24694:Maelstrom;17738:Machariel;17736:Nightmare;17740:Vindicator;17918:Rattlesnake;17920:Bhaalgorn;17715:Gila;33470:Stratios;33468:Astero;33472:Nestor;12005:Ishtar;11999:Vagabond;11993:Cerberus;22456:Sabre;29984:Tengu;29986:Legion;29988:Proteus;29990:Loki;28659:Paladin;28661:Kronos;28710:Golem;28665:Vargur;17478:Retriever;17480:Procurer;17476:Covetor;22544:Hulk;22548:Mackinaw;22546:Skiff;28606:Orca;28352:Rorqual;2998:Noctis;657:Iteron Mark V;648:Badger;1944:Bestower;655:Epithal;20185:Charon;20187:Obelisk;20189:Fenrir;20183:Providence');
+add('Module','2048:Damage Control II;3841:Large Shield Extender II;519:Gyrostabilizer II;10190:Magnetic Field Stabilizer II;2364:Heat Sink II;22291:Ballistic Control System II;4405:Drone Damage Amplifier II;22542:Mining Laser Upgrade II;17482:Strip Miner I;17912:Modulated Strip Miner II');
+add('Drone','2454:Hobgoblin I;2456:Hobgoblin II;2185:Hammerhead II;2446:Ogre II;2488:Warrior II');
+const CATS=[...new Set(ITEMS.map(i=>i.c))];
+const POPULAR=[44992,40520,34,35,16274,4247,17715,29984,22544,28606];
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const isk=n=>n==null||!isFinite(n)?'—':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const int=n=>n==null||!isFinite(n)?'—':Math.round(n).toLocaleString('en-US');
+const short=n=>{if(n==null||!isFinite(n))return '—';const a=Math.abs(n),f=(v,s)=>(+v.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})+s;
+ return a>=1e12?f(n/1e12,'t'):a>=1e9?f(n/1e9,'b'):a>=1e6?f(n/1e6,'m'):a>=1e4?f(n/1e3,'k'):(+n.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2})};
+const pct=v=>v==null||!isFinite(v)?'—':(v>0?'+':'')+(v*100).toFixed(1)+'%';
+const store={get(k,d){try{const v=localStorage.getItem('emt.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('emt.'+k,JSON.stringify(v))}catch(e){}}};
+async function pool(list,n,fn){const q=list.slice();await Promise.all(Array.from({length:Math.min(n,q.length)},async()=>{while(q.length)await fn(q.shift())}))}
+
+// ---------- ESI with cache ----------
+const cache=new Map();
+async function esi(path,{ttl=300e3,method='GET',body}={}){
+  const key=method+path+(body?JSON.stringify(body):'');const c=cache.get(key);
+  if(c&&Date.now()-c.t<ttl)return c.p;
+  const p=(async()=>{
+    let res;
+    try{res=await fetch(ESI+path,method==='POST'?{method,body:JSON.stringify(body),headers:{'Content-Type':'application/json'}}:{})}
+    catch(e){throw new Error("Couldn't reach the ESI API. Check your connection, and open this page in a normal browser tab rather than a sandboxed preview.")}
+    if(res.status===404)return {notFound:true};
+    if(!res.ok){let m='';try{m=(await res.json()).error||''}catch(e){}throw new Error(`ESI returned ${res.status}${m?': '+m:''}`)}
+    return {data:await res.json(),pages:+res.headers.get('x-pages')||0};
+  })();
+  cache.set(key,{t:Date.now(),p});
+  p.catch(()=>cache.delete(key));
+  return p;
+}
+const dropOrders=()=>[...cache.keys()].filter(k=>k.includes('/orders/')).forEach(k=>cache.delete(k));
+async function getOrders(region,type){
+  const first=await esi(`/markets/${region}/orders/?order_type=all&type_id=${type}`);
+  if(first.notFound)return [];
+  let all=first.data;
+  for(let pg=2;pg<=(first.pages||1);pg++){const r=await esi(`/markets/${region}/orders/?order_type=all&type_id=${type}&page=${pg}`);if(r.notFound||!r.data.length)break;all=all.concat(r.data)}
+  return all;
+}
+async function getHistory(region,type){const r=await esi(`/markets/${region}/history/?type_id=${type}`,{ttl:3600e3});return r.notFound?[]:r.data.slice().sort((a,b)=>a.date<b.date?-1:1)}
+async function typeInfo(id){const r=await esi(`/universe/types/${id}/`,{ttl:864e5});if(r.notFound)throw new Error(`No item with type ID ${id}.`);return r.data}
+async function groupName(id){try{const r=await esi(`/universe/groups/${id}/`,{ttl:864e5});return r.data?.name||''}catch(e){return ''}}
+async function resolveNames(names){ // -> Map(lowercase name -> {id,name})
+  const out=new Map();
+  for(let i=0;i<names.length;i+=500){const r=await esi('/universe/ids/',{method:'POST',body:names.slice(i,i+500),ttl:864e5});(r.data?.inventory_types||[]).forEach(t=>out.set(t.name.toLowerCase(),t))}
+  return out;
+}
+const volCache=new Map(Object.entries(store.get('vols',{})).map(([k,v])=>[+k,v]));
+async function volOf(id){if(volCache.has(id))return volCache.get(id);const t=await typeInfo(id);const v=+(t.packaged_volume||t.volume||0);volCache.set(id,v);store.set('vols',Object.fromEntries(volCache));return v}
+const locNames=new Map();
+async function resolveLocs(ids){
+  const need=[...new Set(ids)].filter(i=>i<1e9&&!locNames.get(i));
+  if(need.length){try{const r=await esi('/universe/names/',{method:'POST',body:need,ttl:864e5});(r.data||[]).forEach(x=>locNames.set(x.id,x.name))}catch(e){}}
+  document.querySelectorAll('[data-loc]').forEach(el=>{const id=+el.dataset.loc;el.textContent=id>=1e9?'Player structure':(locNames.get(id)||'Station '+id);el.title=el.textContent});
+}
+
+// ---------- full item index ----------
+const CAT=new Map(ITEMS.map(i=>[i.id,i.c]));
+const IDX={list:null,map:null,busy:false};
+const ago=t=>{if(!t)return 'never';const d=(Date.now()-t)/864e5;return d<1/24?'just now':d<1?Math.round(d*24)+'h ago':Math.round(d)+'d ago'};
+function setIdx(raw){IDX.list=raw.split('\n').map(l=>{const t=l.indexOf('\t');return {id:+l.slice(0,t),n:l.slice(t+1)}}).filter(x=>x.id&&x.n);IDX.list.forEach(x=>x.l=x.n.toLowerCase());IDX.map=new Map(IDX.list.map(x=>[x.id,x.n]))}
+function idxNote(){const m=store.get('idxMeta',null);
+  const t=IDX.busy?'Building the full item index from ESI — one-time, about 30 seconds. Search uses the built-in list until it finishes.':IDX.list?`Item index: ${int(IDX.list.length)} items traded in The Forge, updated ${ago(m&&m.t)}. Search covers all of them.`:'Item index not built yet — search uses the built-in list.';
+  $('#idxNote').textContent=t;const hh=$('#idxHero');hh.hidden=!IDX.busy;hh.textContent=t}
+async function namesFor(ids,out){
+  if(!ids.length)return;
+  let r;try{r=await esi('/universe/names/',{method:'POST',body:ids,ttl:864e5})}catch(e){return}
+  if(r.notFound){if(ids.length>1){const h=ids.length>>1;await namesFor(ids.slice(0,h),out);await namesFor(ids.slice(h),out)}return}
+  (r.data||[]).forEach(x=>out.push(x));
+}
+async function buildIndex(){
+  if(IDX.busy)return;IDX.busy=true;idxNote();const pr=$('#idxProg'),bar=pr.firstElementChild;pr.hidden=false;bar.style.width='2%';
+  try{
+    let ids=[],pages=1;
+    for(let pg=1;pg<=pages&&pg<=100;pg++){
+      const r=await esi(`/markets/10000002/types/?page=${pg}`,{ttl:36e5});
+      if(r.notFound||!r.data||!r.data.length)break;
+      ids=ids.concat(r.data);
+      pages=r.pages||(r.data.length>=1000?pg+1:pg);
+      bar.style.width=(2+38*pg/Math.max(pages,pg))+'%';
+    }
+    ids=[...new Set(ids)];
+    const out=[];
+    for(let i=0;i<ids.length;i+=1000){await namesFor(ids.slice(i,i+1000),out);bar.style.width=(40+60*Math.min(1,(i+1000)/ids.length))+'%'}
+    if(!out.length)throw new Error('ESI returned no item names.');
+    out.sort((a,b)=>a.name.localeCompare(b.name));
+    const raw=out.map(x=>x.id+'\t'+String(x.name).replace(/[\t\n]/g,' ')).join('\n');
+    setIdx(raw);
+    try{localStorage.setItem('emt.index',raw)}catch(e){}
+    store.set('idxMeta',{t:Date.now()});
+  }catch(e){err('Building the item index failed: '+e.message+' Search still works with the built-in list.')}
+  IDX.busy=false;pr.hidden=true;idxNote();
+}
+function initIndex(){let raw=null;try{raw=localStorage.getItem('emt.index')}catch(e){}if(raw)setIdx(raw);const m=store.get('idxMeta',null);if(!raw||!m||Date.now()-m.t>7*864e5)buildIndex();else idxNote()}
+$('#idxRebuild').onclick=()=>{cache.forEach((v,k)=>{if(k.includes('/types/?page'))cache.delete(k)});buildIndex()};
+
+// ---------- recorded price history (this browser only) ----------
+const SNAP_MAX=2000,snapK=(hk,id)=>'snap.'+hk+'.'+id;
+function record(h,id,b){
+  if(!b||(b.sell==null&&b.buy==null))return;
+  const k=snapK(h.k,id),a=store.get(k,[]),t=Math.round(Date.now()/6e4);
+  if(a.length&&t-a[a.length-1][0]<4)return;
+  a.push([t,b.sell,b.buy]);if(a.length>SNAP_MAX)a.splice(0,a.length-SNAP_MAX);store.set(k,a);
+}
+const isWatched=id=>store.get('watch',[]).some(w=>w.id===id);
+function spark(hk,id){
+  const a=store.get(snapK(hk,id),[]),now=Date.now()/6e4,p=a.filter(s=>s[0]>=now-1440&&s[1]!=null);
+  if(p.length<2)return {svg:'<span class="mute">—</span>',ch:null};
+  const W=54,H=20,t0=p[0][0],t1=p[p.length-1][0],v=p.map(s=>s[1]),lo=Math.min(...v),hi=Math.max(...v);
+  const pts=p.map(s=>`${((s[0]-t0)/Math.max(t1-t0,1)*W).toFixed(1)},${(hi===lo?H/2:H-2-(s[1]-lo)/(hi-lo)*(H-4)).toFixed(1)}`).join(' ');
+  const ch=v[v.length-1]/v[0]-1;
+  return {svg:`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="${ch>=0?'#5cc493':'#e8795f'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`,ch};
+}
+function snapKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('emt.snap.'))out.push(k)}}catch(e){}return out}
+function snapNote(){const ks=snapKeys();let n=0;ks.forEach(k=>{try{n+=JSON.parse(localStorage.getItem(k)).length}catch(e){}});
+  $('#snapNote').textContent=ks.length?`Recorded prices: ${int(n)} snapshots across ${ks.length} item–hub pairs. Recording runs every 5 minutes while this page is open, for watchlist items.`:'Recorded prices: none yet. Watch items and keep this page open to start recording every 5 minutes.'}
+let clearArm=0;
+$('#snapClear').onclick=()=>{const b=$('#snapClear');if(Date.now()-clearArm>4000){clearArm=Date.now();b.textContent='Click again to clear';setTimeout(()=>b.textContent='Clear recorded prices',4000);return}
+  snapKeys().forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});clearArm=0;b.textContent='Clear recorded prices';snapNote();renderWatch(false);drawChart()};
+
+// ---------- fees ----------
+const FEES_DEF={acc:4,br:4,abr:0,fs:0,cs:0,ov:''};
+let FS=Object.assign({},FEES_DEF,store.get('fees',{}));
+function fees(){
+  const st=0.075*(1-0.11*FS.acc);
+  const auto=Math.max(0,3-0.3*FS.br-0.03*(+FS.fs||0)-0.02*(+FS.cs||0))/100;
+  const ov=FS.ov===''||FS.ov==null||isNaN(+FS.ov)?null:+FS.ov/100;
+  return {st,bf:ov??auto};
+}
+const netMargin=(buy,sell)=>{if(!buy||!sell)return {net:null,p:null};const f=fees(),cost=buy*(1+f.bf),net=sell*(1-f.bf-f.st)-cost;return {net,p:net/cost}};
+['fAcc','fBr','fAbr'].forEach(id=>$('#'+id).innerHTML=[0,1,2,3,4,5].map(l=>`<option value="${l}">Level ${['0','I','II','III','IV','V'][l]}</option>`).join(''));
+function showFees(){$('#fAbr').value=FS.abr;$('#fAcc').value=FS.acc;$('#fBr').value=FS.br;$('#fFs').value=FS.fs;$('#fCs').value=FS.cs;$('#fOv').value=FS.ov;const f=fees();$('#fSt').textContent=(f.st*100).toFixed(2)+'%';$('#fBf').textContent=(f.bf*100).toFixed(2)+'%'}
+function onFees(){FS={acc:+$('#fAcc').value,br:+$('#fBr').value,abr:+$('#fAbr').value,fs:Math.max(-10,Math.min(10,+$('#fFs').value||0)),cs:Math.max(-10,Math.min(10,+$('#fCs').value||0)),ov:$('#fOv').value.trim()};store.set('fees',FS);
+  const f=fees();$('#fSt').textContent=(f.st*100).toFixed(2)+'%';$('#fBf').textContent=(f.bf*100).toFixed(2)+'%';
+  if(state.orders)renderOrders();paintHubs();renderScan();renderHelper();if(AP.rows)renderAp()}
+['fAcc','fBr','fAbr','fFs','fCs','fOv'].forEach(id=>$('#'+id).addEventListener('input',onFees));
+
+// ---------- state ----------
+const state={type:null,info:null,hub:store.get('hub','jita'),scope:store.get('scope','station'),range:store.get('range',90),hist:[],orders:null,hubRes:{},view:'home'};
+let tok=0;
+const hub=()=>HUBS.find(h=>h.k===state.hub)||HUBS[0];
+const inScope=(o,h)=>state.scope==='region'||o.location_id===h.s;
+const best=(orders,h,stationOnly)=>{const f=orders.filter(o=>stationOnly?o.location_id===h.s:inScope(o,h));const s=f.filter(o=>!o.is_buy_order).sort((a,b)=>a.price-b.price),b=f.filter(o=>o.is_buy_order).sort((a,b)=>b.price-a.price);
+  return {sell:s.length?s[0].price:null,buy:b.length?b[0].price:null,sv:s.reduce((a,o)=>a+o.volume_remain,0),bv:b.reduce((a,o)=>a+o.volume_remain,0),s,b}};
+function err(m){const e=$('#err');e.hidden=!m;e.textContent=m||''}
+function view(v){state.view=v;['home','item','appraise','scan'].forEach(x=>$('#v-'+x).hidden=x!==v);
+  document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===(v==='home'||v==='item'?'market':v)));
+  document.querySelectorAll('.tabs a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
+  if(v!=='item')document.title={home:'Heathen Eve Market Tracker',appraise:'Appraisal · Heathen Eve Market Tracker',scan:'Scanner · Heathen Eve Market Tracker'}[v];
+  if(v==='item')requestAnimationFrame(drawChart)}
+
+// ---------- controls ----------
+$('#hub').innerHTML=HUBS.map(h=>`<option value="${h.k}">${h.n} · ${h.rn}</option>`).join('');
+$('#hub').value=state.hub;
+$('#hub').addEventListener('change',e=>{state.hub=e.target.value;store.set('hub',state.hub);if(state.type)loadMarket();renderWatch(true);apHubNote()});
+function setScope(s){state.scope=s;store.set('scope',s);$('#scStation').setAttribute('aria-pressed',s==='station');$('#scRegion').setAttribute('aria-pressed',s==='region');if(state.type&&state.orders)renderOrders();renderWatch(false)}
+$('#scStation').onclick=()=>setScope('station');$('#scRegion').onclick=()=>setScope('region');
+document.querySelectorAll('#ranges button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.r===state.range);b.onclick=()=>{state.range=+b.dataset.r;store.set('range',state.range);document.querySelectorAll('#ranges button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawChart()}});
+$('#cargo').value=store.get('cargo',60000);
+$('#cargo').addEventListener('input',()=>{store.set('cargo',+$('#cargo').value||0);paintHubs()});
+
+// ---------- search ----------
+const q=$('#q'),dd=$('#dd');let sel=0,opts=[];
+function suggest(){
+  const v=q.value.trim(),lv=v.toLowerCase();
+  if(!v){dd.hidden=true;return}
+  const src=IDX.list||ITEMS,m=[];
+  for(const i of src){const l=i.l||(i.l=i.n.toLowerCase());if(l.includes(lv))m.push(i)}
+  m.sort((a,b)=>(b.l===lv)-(a.l===lv)||(b.l.startsWith(lv))-(a.l.startsWith(lv))||a.n.length-b.n.length||(a.n<b.n?-1:1));
+  opts=m.slice(0,12).map(i=>({id:i.id,n:i.n,c:CAT.get(i.id)||''}));
+  if(/^\d+$/.test(v))opts.unshift({id:+v,n:`Open type ID ${v}`,c:'Type ID'});
+  else if(!m.some(i=>i.l===lv))opts.push({look:v,n:`Look up “${v}” by exact name`,c:'ESI'});
+  sel=0;
+  dd.innerHTML=opts.map((o,i)=>`<button role="option" data-i="${i}" aria-selected="${i===sel}">${o.id&&!o.look?`<img src="${IMG(o.id)}" alt="" onerror="this.style.visibility='hidden'">`:'<img alt="" style="visibility:hidden">'}<span>${esc(o.n)}</span><small>${esc(o.c)}</small></button>`).join('');
+  dd.hidden=false;q.parentElement.setAttribute('aria-expanded','true');
+}
+function pick(i){const o=opts[i];if(!o)return;dd.hidden=true;q.parentElement.setAttribute('aria-expanded','false');q.blur();
+  if(o.look){err('');resolveNames([o.look]).then(m=>{const t=m.get(o.look.toLowerCase());if(t){q.value=t.name;go(t.id)}else err(`No market item is named “${o.look}”. Names must match the game exactly.`)}).catch(e=>err(e.message))}
+  else{q.value=o.c==='Type ID'?'':o.n;go(o.id)}}
+const go=id=>{if(location.hash==='#'+id)route();else location.hash=id};
+q.addEventListener('input',suggest);q.addEventListener('focus',suggest);
+q.addEventListener('keydown',e=>{if(dd.hidden)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length;dd.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-selected',i===sel));dd.children[sel]?.scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();pick(sel)}else if(e.key==='Escape'){dd.hidden=true}});
+dd.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();pick(+b.dataset.i)}});
+q.addEventListener('blur',()=>setTimeout(()=>dd.hidden=true,120));
+
+// ---------- landing ----------
+const nameOf=id=>ITEMS.find(i=>i.id===id)?.n||IDX.map?.get(id)||('Type '+id);
+const chip=(id,n)=>`<a class="chip" href="#${id}"><img src="${IMG(id)}" alt="" onerror="this.style.visibility='hidden'">${esc(n)}</a>`;
+function renderLanding(){
+  $('#popular').innerHTML=POPULAR.map(id=>chip(id,nameOf(id))).join('');
+  const rec=store.get('recent',[]);$('#recentWrap').hidden=!rec.length;$('#recent').innerHTML=rec.map(r=>chip(r.id,r.n)).join('');
+}
+
+// ---------- item ----------
+async function openType(id){
+  const my=++tok;err('');
+  state.type=id;state.info=null;state.hist=[];state.orders=null;state.hubRes={};
+  view('item');
+  $('#iIcon').src=IMG(id);$('#iName').textContent=nameOf(id).startsWith('Type ')?'Loading…':nameOf(id);$('#iMeta').textContent='';
+  $('#stats').innerHTML='';$('#sellT').innerHTML=$('#buyT').innerHTML=`<tr><td colspan="4" class="empty">Loading…</td></tr>`;paintHubs();
+  updWatchBtn();drawChart();window.scrollTo({top:0});$('#alertForm').hidden=true;$('#ohOut').innerHTML='';renderAlerts();
+  let info;
+  try{info=await typeInfo(id)}catch(e){if(my===tok){err(e.message);$('#iName').textContent='Unknown item'}return}
+  if(my!==tok)return;
+  state.info=info;$('#iName').textContent=info.name;document.title=info.name+' · Heathen Eve Market Tracker';
+  const vol=+(info.packaged_volume||info.volume||0);volCache.set(id,vol);
+  const g=await groupName(info.group_id);if(my!==tok)return;
+  $('#iMeta').textContent=[g,`Type ID ${id}`,vol?`${vol.toLocaleString('en-US')} m³${info.packaged_volume&&info.packaged_volume!==info.volume?' packaged':''}`:'',info.market_group_id?'':'Not sold on the market'].filter(Boolean).join(' · ');
+  const rec=store.get('recent',[]).filter(r=>r.id!==id);rec.unshift({id,n:info.name});store.set('recent',rec.slice(0,10));
+  updWatchBtn();paintHubs();
+  loadMarket();
+}
+async function loadMarket(){
+  const my=tok,h=hub(),id=state.type;err('');loadHelper();
+  try{
+    const [hist,orders]=await Promise.all([getHistory(h.r,id),getOrders(h.r,id)]);
+    if(my!==tok||h!==hub())return;
+    state.hist=hist;state.orders=orders;
+    if(isWatched(id))record(h,id,best(orders,h,true));
+    renderOrders();drawChart();
+  }catch(e){if(my===tok)err(e.message)}
+  loadHubs(my);
+}
+function renderOrders(){
+  const h=hub(),b=best(state.orders||[],h),hist=state.hist;
+  const last=hist[hist.length-1],l30=hist.slice(-30),l7=hist.slice(-7);
+  const avg=a=>a.length?a.reduce((s,p)=>s+p.average,0)/a.length:null;
+  const avgV=a=>a.length?a.reduce((s,p)=>s+p.volume,0)/a.length:null;
+  const ch=n=>{const a=hist.length>n?hist[hist.length-1-n].average:null;return last&&a?last.average/a-1:null};
+  const spread=b.sell&&b.buy?(b.sell-b.buy)/b.sell:null;
+  const nm=netMargin(b.buy,b.sell);
+  const scopeL=state.scope==='station'?h.n+' station':h.rn;
+  const cell=(cls,lab,val,sub)=>`<div class="stat ${cls}"><span>${lab}</span><b title="${val.t||''}">${val.v}</b>${sub||''}</div>`;
+  const dlt=v=>v==null?'':`<i class="${v>=0?'up':'dn'}">${pct(v)}</i>`;
+  $('#stats').innerHTML=[
+    cell('sell','Best sell · '+esc(scopeL),{v:short(b.sell)+' ISK',t:isk(b.sell)+' ISK'},`<i class="mute">${int(b.sv)} units listed</i>`),
+    cell('buy','Best buy · '+esc(scopeL),{v:short(b.buy)+' ISK',t:isk(b.buy)+' ISK'},`<i class="mute">${int(b.bv)} units wanted</i>`),
+    cell(nm.net==null?'':nm.net>0?'pos':'neg','Net trade margin',{v:nm.net==null?'—':(nm.net>0?'+':'')+short(nm.net)+' ISK',t:isk(nm.net)+' ISK per unit'},nm.p==null?'':`<i class="${nm.p>0?'up':'dn'}">${pct(nm.p)}</i> <i class="mute">after fees · ${(spread*100).toFixed(1)}% gross spread</i>`),
+    cell('','Last day average',{v:last?short(last.average)+' ISK':'—',t:last?isk(last.average)+' ISK':''},last?`<i class="mute">${esc(last.date)}</i> ${dlt(ch(1))}`:''),
+    cell('','30-day average',{v:short(avg(l30))+' ISK',t:isk(avg(l30))},`<i class="mute">7d</i> ${dlt(ch(7))} <i class="mute">30d</i> ${dlt(ch(30))}`),
+    cell('','Daily volume',{v:last?int(last.volume):'—'},`<i class="mute">7d avg ${short(Math.round(avgV(l7)))} · 30d avg ${short(Math.round(avgV(l30)))}</i>`)
+  ].join('');
+  const now=Date.now();
+  const exp=o=>{const d=(Date.parse(o.issued)+o.duration*864e5-now)/864e5;return d<1?Math.max(0,Math.round(d*24))+'h':Math.floor(d)+'d'};
+  const rng=r=>r==='station'?'Station':r==='solarsystem'?'System':r==='region'?'Region':(+r===1?'1 jump':r+' jumps');
+  const rows=(list,isBuy)=>{if(!list.length)return `<tr><td colspan="4" class="empty">No ${isBuy?'buy':'sell'} orders in ${esc(scopeL)}</td></tr>`;
+    return list.slice(0,60).map((o,i)=>`<tr class="${i===0?'best':''}"><td class="num p">${isk(o.price)}</td><td class="num">${int(o.volume_remain)}</td><td class="loc">${isBuy?`${rng(o.range)} · `:''}<span data-loc="${o.location_id}"></span></td><td class="num mute">${exp(o)}</td></tr>`).join('')};
+  $('#sellT').innerHTML=rows(b.s,false);$('#buyT').innerHTML=rows(b.b,true);
+  $('#sellSum').textContent=`${b.s.length} orders${b.s.length>60?' · top 60 shown':''}`;$('#buySum').textContent=`${b.b.length} orders${b.b.length>60?' · top 60 shown':''}`;
+  resolveLocs([...b.s.slice(0,60),...b.b.slice(0,60)].map(o=>o.location_id));
+  renderHelper();
+}
+async function loadHubs(my){
+  const id=state.type;state.hubRes={};paintHubs();
+  await Promise.all(HUBS.map(async h=>{try{const o=await getOrders(h.r,id);if(my!==tok)return;state.hubRes[h.k]=best(o,h,true);if(isWatched(id))record(h,id,state.hubRes[h.k])}catch(e){state.hubRes[h.k]={e:1}}if(my===tok)paintHubs()}));
+}
+// Walk A's sell orders (cheapest first) against B's buy orders (highest first) until the trade stops paying or cargo is full.
+function haul(A,B,cap,vol,st){
+  const s=A.s,b=B.b,maxU=vol>0?Math.floor(cap/vol):Infinity;
+  let i=0,j=0,qa=s[0]?.volume_remain||0,qb=b[0]?.volume_remain||0,units=0,cost=0,rev=0;
+  while(i<s.length&&j<b.length&&units<maxU){
+    const ps=s[i].price,pb=b[j].price*(1-st);if(pb<=ps)break;
+    const n=Math.min(qa,qb,maxU-units);units+=n;cost+=n*ps;rev+=n*pb;qa-=n;qb-=n;
+    if(!qa){i++;qa=s[i]?.volume_remain||0}if(!qb){j++;qb=b[j]?.volume_remain||0}
+  }
+  return {units,cost,rev,profit:rev-cost,m3:units*vol,full:units>=maxU};
+}
+function paintHubs(){
+  const res=state.hubRes,f=fees();
+  const done=HUBS.filter(h=>res[h.k]&&!res[h.k].e);
+  const lo=done.filter(h=>res[h.k].sell!=null).sort((a,b)=>res[a.k].sell-res[b.k].sell)[0];
+  const hi=done.filter(h=>res[h.k].buy!=null).sort((a,b)=>res[b.k].buy-res[a.k].buy)[0];
+  $('#hubT').innerHTML=HUBS.map(h=>{const r=res[h.k];
+    if(!r)return `<tr><td class="n">${h.n}</td><td colspan="6" class="mute">Loading…</td></tr>`;
+    if(r.e)return `<tr><td class="n">${h.n}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
+    const sp=r.sell&&r.buy?(r.sell-r.buy)/r.sell:null,nm=netMargin(r.buy,r.sell);
+    return `<tr class="${h.k===state.hub?'cur':''}"><td class="n">${h.n}${h===lo?'<span class="tag s">cheapest</span>':''}${h===hi?'<span class="tag b">top buy</span>':''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp==null?'—':(sp*100).toFixed(1)+'%'}</td><td class="num ${nm.net==null?'':nm.net>0?'up':'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p==null?'—':pct(nm.p)}</td></tr>`}).join('');
+  const arb=$('#arb');
+  if(!state.type)return;
+  if(done.length+HUBS.filter(h=>res[h.k]?.e).length<HUBS.length){arb.textContent='Loading hubs…';return}
+  const cap=+$('#cargo').value||0,vol=volCache.get(state.type)||0,rank=$('#haulRank').value,secure=$('#routeF').value==='secure';
+  const routes=[];
+  for(const a of done)for(const b of done){if(a===b)continue;const r=haul(res[a.k],res[b.k],cap,vol,f.st);if(r.profit>0)routes.push({a,b,r,j:jumps(a,b)})}
+  const pj=x=>x.j>0?x.r.profit/x.j:null;
+  routes.sort((x,y)=>rank==='jump'?((pj(y)??-1)-(pj(x)??-1))||(y.r.profit-x.r.profit):y.r.profit-x.r.profit);
+  $('#haulWrap').hidden=!routes.length;
+  $('#haulT').innerHTML=routes.slice(0,8).map((x,i)=>`<tr class="${i===0?'best':''}"><td class="n">${esc(x.a.n)} → ${esc(x.b.n)}</td><td class="num">${x.j===undefined?'…':x.j==null?'—':x.j}</td><td class="num">${int(x.r.units)}</td><td class="num">${short(x.r.cost)}</td><td class="num up">+${short(x.r.profit)}</td><td class="num">${pct(x.r.profit/x.r.cost)}</td><td class="num">${pj(x)==null?'—':short(pj(x))}</td><td class="num mute">${vol?short(x.r.profit/Math.max(x.r.m3,1e-9)):'—'}</td></tr>`).join('');
+  if(routes.length){const {a,b,r,j}=routes[0];
+    arb.innerHTML=`<b class="up">Best haul${rank==='jump'?' per jump':''}: ${esc(a.n)} → ${esc(b.n)}${j>0?`, ${j} jumps${secure?' (high-sec)':''}`:''}.</b> Buy ${int(r.units)} units for ${short(r.cost)} ISK, sell into buy orders for ${short(r.rev)} ISK after tax — <b class="up">+${short(r.profit)} ISK (${pct(r.profit/r.cost)})${j>0?` · ${short(r.profit/j)} per jump`:''}</b>.<br><span class="mute">${vol?`${int(r.m3)} m³ of your ${int(cap)} m³${r.full?' — cargo is the limit':' — the order books run out first'}. ${short(r.profit/Math.max(r.m3,1e-9))} ISK per m³.`:'Item volume unknown, so cargo is not counted.'}</span>`}
+  else if(lo)arb.innerHTML=`Cheapest in <b>${esc(lo.n)}</b> at ${short(res[lo.k].sell)} ISK. No hub's buy orders pay more than another hub's sell orders after ${(f.st*100).toFixed(2)}% sales tax, so there is no instant haul right now.`;
+  else arb.textContent='No hub has sell orders for this item at its main station.';
+}
+const JUMPS=new Map(),JP=new Set();
+function jumps(a,b){
+  const f=$('#routeF').value,k=`${a.sys}-${b.sys}-${f}`;
+  if(JUMPS.has(k))return JUMPS.get(k);
+  if(!JP.has(k)){JP.add(k);esi(`/route/${a.sys}/${b.sys}/?flag=${f}`,{ttl:864e5}).then(r=>JUMPS.set(k,Array.isArray(r.data)?r.data.length-1:null)).catch(()=>JUMPS.set(k,null)).finally(()=>{JP.delete(k);paintHubs()})}
+  return undefined;
+}
+$('#routeF').value=store.get('routeF','shortest');$('#haulRank').value=store.get('haulRank','profit');
+['routeF','haulRank'].forEach(id=>$('#'+id).addEventListener('change',()=>{store.set(id,$('#'+id).value);paintHubs()}));
+$('#refreshBtn').onclick=()=>{if(!state.type)return;dropOrders();loadMarket()};
+
+// ---------- chart ----------
+const svg=$('#chart'),tip=$('#tip');let C=null;
+const qt=(a,p)=>a.length?a[Math.min(a.length-1,Math.max(0,Math.floor(p*(a.length-1))))]:0;
+function ticks(lo,hi,n){const st0=(hi-lo)/n,mag=10**Math.floor(Math.log10(st0)),r=st0/mag,st=(r<1.5?1:r<3?2:r<7?5:10)*mag,o=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)o.push(v);return o}
+state.mode=store.get('mode','daily');
+function setMode(m){state.mode=m;store.set('mode',m);document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#ranges').hidden=m==='rec';$('#legR').hidden=m!=='rec';$('#legD').hidden=m==='rec';drawChart()}
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function drawRec(W,H){
+  const h=hub(),a=state.type?store.get(snapK(h.k,state.type),[]):[];
+  $('#histNote').textContent=`Best sell and buy at ${h.n} station, recorded by this tracker every 5 minutes while it's open and the item is on your watchlist. Stored only in this browser · ${int(a.length)} snapshots. Gaps are times the page was closed.`;
+  if(a.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8592a3" font-size="15">${isWatched(state.type)?'Recording — check back after a few 5-minute refreshes.':'Add this item to your watchlist to start recording.'}</text>`;C=null;return}
+  const narrow=W<520,x0=6,x1=W-(narrow?50:70),pt=10,y1=H-24;
+  const vals=a.flatMap(s=>[s[1],s[2]]).filter(v=>v!=null);let lo=Math.min(...vals),hi=Math.max(...vals);
+  if(hi-lo<hi*1e-4){hi*=1.01;lo*=.99}const py=(hi-lo)*.08;lo=Math.max(0,lo-py);hi+=py;
+  const t0=a[0][0],t1=a[a.length-1][0],X=t=>x0+(x1-x0)*(t-t0)/Math.max(t1-t0,1),Y=v=>pt+(y1-pt)*(1-(v-lo)/(hi-lo));
+  const path=i=>{let s='',pen=false,pt_=null;a.forEach(p=>{const v=p[i];if(v==null||(pt_!=null&&p[0]-pt_>30))pen=false;pt_=p[0];if(v==null)return;const x=X(p[0]).toFixed(1),y=Y(v).toFixed(1);s+=pen?`H${x}V${y}`:`M${x},${y}`;pen=true});return s};
+  const yt=ticks(lo,hi,narrow?4:6),span=t1-t0,nl=narrow?3:6;
+  const fmtT=t=>{const d=new Date(t*6e4);return span>1440?d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false})};
+  let xl='';for(let k=0;k<=nl;k++){const t=t0+span*k/nl;xl+=`<text x="${X(t)}" y="${H-6}" text-anchor="${k===0?'start':k===nl?'end':'middle'}" fill="#8592a3" font-size="12">${fmtT(t)}</text>`}
+  svg.innerHTML=`${yt.map(v=>`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2531"/><text x="${x1+8}" y="${Y(v)+4}" fill="#8592a3" font-size="12">${short(v)}</text>`).join('')}
+  <path d="${path(1)}" fill="none" stroke="#e8795f" stroke-width="2"/><path d="${path(2)}" fill="none" stroke="#5cc493" stroke-width="2"/>${xl}
+  <line id="cx" y1="${pt}" y2="${y1}" stroke="#8592a3" stroke-dasharray="3 3" visibility="hidden"/>
+  <circle id="cd" r="4" fill="#e8795f" stroke="#0a0d12" stroke-width="2" visibility="hidden"/><circle id="cd2" r="4" fill="#5cc493" stroke="#0a0d12" stroke-width="2" visibility="hidden"/>`;
+  C={rec:true,a,X,Y,x0,x1,t0,t1};
+}
+function drawChart(){
+  const W=svg.clientWidth,H=svg.clientHeight;tip.hidden=true;
+  if(!W||!H)return;
+  if(state.mode==='rec'){drawRec(W,H);return}
+  $('#histNote').textContent=`History covers the whole ${hub().rn} region, as reported by CCP. Updated once a day after downtime.`;
+  const all=state.hist;const d=state.range?all.slice(-state.range):all.slice();
+  if(!d.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#8592a3" font-size="15">${state.orders?'No trades recorded in this region':'Loading history…'}</text>`;C=null;return}
+  const narrow=W<520,pl=6,pr=narrow?50:70,pt=10,pb=24,gap=12;
+  const inner=H-pt-pb,ph=Math.round(inner*.74),vh=inner-ph-gap,x0=pl,x1=W-pr;
+  const maF=[];let sum=0;all.forEach((p,i)=>{sum+=p.average;if(i>=20)sum-=all[i-20].average;maF.push(i>=19?sum/20:null)});
+  const ma=maF.slice(-d.length);
+  const av=d.map(p=>p.average),lows=d.map(p=>p.lowest).sort((a,b)=>a-b),highs=d.map(p=>p.highest).sort((a,b)=>a-b);
+  let lo=Math.min(...av,qt(lows,.05)),hi=Math.max(...av,qt(highs,.95));
+  if(hi-lo<hi*1e-4){hi*=1.01;lo*=.99}const py=(hi-lo)*.06;lo=Math.max(0,lo-py);hi+=py;
+  const n=d.length,X=i=>n===1?(x0+x1)/2:x0+(x1-x0)*i/(n-1),Y=v=>pt+ph-(v-lo)/(hi-lo)*ph;
+  const vmax=Math.max(...d.map(p=>p.volume))||1,vb=pt+ph+gap+vh,bw=Math.max(1,(x1-x0)/n*.7);
+  const band=d.map((p,i)=>`${X(i).toFixed(1)},${Y(p.highest).toFixed(1)}`).concat(d.map((p,i)=>`${X(i).toFixed(1)},${Y(p.lowest).toFixed(1)}`).reverse()).join(' ');
+  const line=a=>{let s='',pen=false;a.forEach((v,i)=>{if(v==null){pen=false;return}s+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1);pen=true});return s};
+  const yt=ticks(lo,hi,narrow?4:6);
+  const step=Math.max(1,Math.ceil(n/(narrow?4:7)));
+  const fmtD=s=>{const [y,m,dd]=s.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-US',n>200?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'})};
+  let xl='';for(let i=0;i<n;i+=step)xl+=`<text x="${X(i)}" y="${H-6}" text-anchor="${i===0?'start':'middle'}" fill="#8592a3" font-size="12">${fmtD(d[i].date)}</text>`;
+  svg.innerHTML=`<defs><clipPath id="cp"><rect x="${x0}" y="${pt}" width="${x1-x0}" height="${ph}"/></clipPath><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5fb4e0" stop-opacity=".22"/><stop offset="1" stop-color="#5fb4e0" stop-opacity="0"/></linearGradient></defs>
+  ${yt.map(v=>`<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2531"/><text x="${x1+8}" y="${Y(v)+4}" fill="#8592a3" font-size="12">${short(v)}</text>`).join('')}
+  <line x1="${x0}" x2="${x1}" y1="${vb}" y2="${vb}" stroke="#232c39"/>
+  <g clip-path="url(#cp)">
+   <polygon points="${band}" fill="rgba(95,180,224,.13)"/>
+   <path d="${line(av)}L${X(n-1)},${pt+ph}L${X(0)},${pt+ph}Z" fill="url(#ga)"/>
+   <path d="${line(ma)}" fill="none" stroke="#e6b450" stroke-width="1.5" stroke-dasharray="5 4"/>
+   <path d="${line(av)}" fill="none" stroke="#5fb4e0" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  ${d.map((p,i)=>{const h=p.volume/vmax*vh;return `<rect x="${(X(i)-bw/2).toFixed(1)}" y="${(vb-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h,.5).toFixed(1)}" fill="${i&&p.average<d[i-1].average?'#4a3530':'#2f4a40'}"/>`}).join('')}
+  <text x="${x1+8}" y="${vb-vh+10}" fill="#8592a3" font-size="12">${short(vmax)}</text>
+  ${xl}
+  <line id="cx" y1="${pt}" y2="${vb}" stroke="#8592a3" stroke-dasharray="3 3" visibility="hidden"/>
+  <circle id="cd" r="4.5" fill="#5fb4e0" stroke="#0a0d12" stroke-width="2" visibility="hidden"/>`;
+  C={d,ma,X,Y,x0,x1,n};
+}
+svg.addEventListener('pointermove',e=>{if(!C)return;const r=svg.getBoundingClientRect(),mx=e.clientX-r.left;
+  if(C.rec){const t=C.t0+(mx-C.x0)/(C.x1-C.x0)*(C.t1-C.t0);let bi=0;C.a.forEach((p,i)=>{if(Math.abs(p[0]-t)<Math.abs(C.a[bi][0]-t))bi=i});const p=C.a[bi],x=C.X(p[0]);
+    const cx=svg.querySelector('#cx');if(!cx)return;cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible');
+    [['#cd',p[1]],['#cd2',p[2]]].forEach(([s,v])=>{const c=svg.querySelector(s);if(v==null){c.setAttribute('visibility','hidden');return}c.setAttribute('cx',x);c.setAttribute('cy',C.Y(v));c.setAttribute('visibility','visible')});
+    const d=new Date(p[0]*6e4);
+    tip.innerHTML=`<b>${esc(d.toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}</b><table><tr><td>Best sell</td><td class="num">${isk(p[1])}</td></tr><tr><td>Best buy</td><td class="num">${isk(p[2])}</td></tr>${p[1]&&p[2]?`<tr><td>Spread</td><td class="num">${((p[1]-p[2])/p[1]*100).toFixed(2)}%</td></tr>`:''}</table>`;
+    tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px';return}
+  const i=Math.max(0,Math.min(C.n-1,Math.round((mx-C.x0)/(C.x1-C.x0)*(C.n-1))));const p=C.d[i],x=C.X(i);
+  const cx=svg.querySelector('#cx'),cd=svg.querySelector('#cd');if(!cx)return;
+  cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible');cd.setAttribute('cx',x);cd.setAttribute('cy',C.Y(p.average));cd.setAttribute('visibility','visible');
+  tip.innerHTML=`<b>${esc(p.date)}</b><table><tr><td>Average</td><td class="num">${isk(p.average)}</td></tr><tr><td>High</td><td class="num">${isk(p.highest)}</td></tr><tr><td>Low</td><td class="num">${isk(p.lowest)}</td></tr>${C.ma[i]!=null?`<tr><td>20-day avg</td><td class="num">${isk(C.ma[i])}</td></tr>`:''}<tr><td>Volume</td><td class="num">${int(p.volume)}</td></tr><tr><td>Orders</td><td class="num">${int(p.order_count)}</td></tr></table>`;
+  tip.hidden=false;const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?x-14-tw:x+14)+'px';tip.style.top='12px'});
+svg.addEventListener('pointerleave',()=>{tip.hidden=true;svg.querySelector('#cx')?.setAttribute('visibility','hidden');svg.querySelector('#cd')?.setAttribute('visibility','hidden');svg.querySelector('#cd2')?.setAttribute('visibility','hidden')});
+const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(svg);
+
+// ---------- appraisal ----------
+const AP={rows:null,bad:[],hubName:''};
+const qtyOf=s=>{const d=String(s||'').replace(/[^\d]/g,'');return d?+d:null};
+function parseList(txt){
+  const items=new Map(),order=[];let inFit=false;
+  const put=(name,qty)=>{name=name.trim().replace(/\s+/g,' ');if(!name||!(qty>0))return;const k=name.toLowerCase();if(!items.has(k)){items.set(k,{name,qty:0});order.push(k)}items.get(k).qty+=qty};
+  for(const raw of txt.split(/\r?\n/)){
+    const l=raw.trim();if(!l)continue;
+    if(/^\[empty .* slot\]$/i.test(l))continue;
+    const fit=l.match(/^\[([^,\]]+),[^\]]*\]$/);if(fit){inFit=true;put(fit[1],1);continue}
+    if(l.includes('\t')){const p=l.split('\t');put(p[0],qtyOf(p[1])??1);continue}
+    let r;
+    if((r=l.match(/^(.+?)\s+x\s?([\d,.' ]+)$/i)))put(r[1],qtyOf(r[2]));
+    else if((r=l.match(/^([\d,.' ]+?)\s?x\s+(.+)$/i)))put(r[2],qtyOf(r[1]));
+    else if(inFit&&l.includes(','))put(l.split(',')[0],1);
+    else if((r=l.match(/^(.+?)\s+([\d][\d,]*)$/)))put(r[1],qtyOf(r[2]));
+    else if((r=l.match(/^(\d[\d,]*)\s+(.+)$/)))put(r[2],qtyOf(r[1]));
+    else put(l,1);
+  }
+  return order.map(k=>items.get(k));
+}
+function apHubNote(){if(state.view==='appraise'&&AP.rows)$('#apMsg').textContent=`Prices were taken at ${AP.hubName}. Press Appraise to reprice at ${hub().n}.`}
+$('#apIn').value=store.get('apIn','');
+$('#apIn').addEventListener('input',()=>store.set('apIn',$('#apIn').value));
+$('#apClear').onclick=()=>{$('#apIn').value='';store.set('apIn','');AP.rows=null;['apStats','apBad','apTblWrap'].forEach(i=>$('#'+i).hidden=true);$('#apMsg').textContent='';$('#apCopy').disabled=true;$('#apIn').focus()};
+$('#apGo').onclick=async()=>{
+  const list=parseList($('#apIn').value);
+  if(!list.length){$('#apMsg').textContent='Paste some items first.';return}
+  const h=hub(),btn=$('#apGo'),pr=$('#apProg');btn.disabled=true;pr.hidden=false;pr.firstElementChild.style.width='5%';$('#apMsg').textContent='Matching names…';err('');
+  try{
+    const ids=await resolveNames(list.map(x=>x.name));
+    const rows=[],bad=[];
+    for(const x of list){const t=ids.get(x.name.toLowerCase());if(t){const ex=rows.find(r=>r.id===t.id);if(ex)ex.qty+=x.qty;else rows.push({id:t.id,name:t.name,qty:x.qty})}else bad.push(x.name)}
+    let done=0;
+    await pool(rows,6,async r=>{try{const [o,v]=await Promise.all([getOrders(h.r,r.id),volOf(r.id)]);const b=best(o,h,true);r.sell=b.sell;r.buy=b.buy;r.vol=v}catch(e){r.e=1}done++;pr.firstElementChild.style.width=(5+95*done/rows.length)+'%';$('#apMsg').textContent=`Pricing ${done} of ${rows.length}…`});
+    AP.rows=rows;AP.bad=bad;AP.hubName=h.n+' station';renderAp();
+    $('#apMsg').textContent=`${rows.length} item types priced at ${AP.hubName}.`;
+  }catch(e){err(e.message);$('#apMsg').textContent=''}
+  btn.disabled=false;pr.hidden=true;
+};
+function renderAp(){
+  const rows=AP.rows||[],f=fees();
+  const T=rows.reduce((a,r)=>({s:a.s+(r.sell||0)*r.qty,b:a.b+(r.buy||0)*r.qty,v:a.v+(r.vol||0)*r.qty}),{s:0,b:0,v:0});
+  AP.T=T;
+  $('#apStats').hidden=!rows.length;$('#apTblWrap').hidden=!rows.length;
+  $('#apStats').innerHTML=[
+    ['sell','Sell value',T.s,'at lowest sell orders'],['buy','Buy value',T.b,'at highest buy orders'],
+    ['','Instant sell after tax',T.b*(1-f.st),`${(f.st*100).toFixed(2)}% sales tax`],
+    ['','Listed for sale, net',T.s*(1-f.st-f.bf),'after broker fee and tax']].map(([c,l,v,s])=>`<div class="stat ${c}"><span>${l}</span><b title="${isk(v)} ISK">${short(v)} ISK</b><i class="mute">${s}</i></div>`).join('')+
+    `<div class="stat"><span>Volume</span><b>${int(T.v)} m³</b><i class="mute">packaged, ${rows.length} types</i></div>`;
+  $('#apT').innerHTML=rows.slice().sort((a,b)=>(b.sell||0)*b.qty-(a.sell||0)*a.qty).map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.name)}</span></a></td><td class="num">${int(r.qty)}</td><td class="num">${r.e?'error':isk(r.sell)}</td><td class="num dn">${isk(r.sell==null?null:r.sell*r.qty)}</td><td class="num">${r.e?'error':isk(r.buy)}</td><td class="num up">${isk(r.buy==null?null:r.buy*r.qty)}</td><td class="num mute">${int((r.vol||0)*r.qty)} m³</td></tr>`).join('');
+  const bad=$('#apBad');bad.hidden=!AP.bad.length;bad.textContent=AP.bad.length?`Not recognised (${AP.bad.length}): ${AP.bad.join(', ')}. Names must match the game exactly.`:'';
+  $('#apCopy').disabled=!rows.length;
+}
+$('#apCopy').onclick=async()=>{const T=AP.T,f=fees();if(!T)return;
+  const txt=`Appraisal at ${AP.hubName}\nSell value: ${isk(T.s)} ISK\nBuy value: ${isk(T.b)} ISK\nInstant sell after tax: ${isk(T.b*(1-f.st))} ISK\nVolume: ${int(T.v)} m3\n\n`+AP.rows.map(r=>`${r.name}\t${r.qty}\t${isk(r.sell)}\t${isk(r.buy)}`).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('#apMsg').textContent='Summary copied.'}catch(e){$('#apMsg').textContent="Couldn't copy — your browser blocked clipboard access."}};
+
+// ---------- scanner ----------
+const SC={rows:[],sort:'score',dir:-1,tok:0};
+$('#scSet').innerHTML=`<option value="all">All quick-list items (${ITEMS.length})</option>`+CATS.map(c=>`<option value="c:${esc(c)}">${esc(c)} (${ITEMS.filter(i=>i.c===c).length})</option>`).join('')+`<option value="watch">My watchlist</option><option value="custom">Paste my own list…</option>`;
+$('#scSet').value=store.get('scSet','all');if(!$('#scSet').value)$('#scSet').value='all';
+$('#scVol').value=store.get('scVol',10);$('#scPct').value=store.get('scPct',5);
+$('#scCustom').value=store.get('scCustom','');
+const scShow=()=>{$('#scCustom').hidden=$('#scSet').value!=='custom'};scShow();
+$('#scSet').addEventListener('change',()=>{store.set('scSet',$('#scSet').value);scShow()});
+$('#scCustom').addEventListener('input',()=>store.set('scCustom',$('#scCustom').value));
+['scVol','scPct'].forEach(id=>$('#'+id).addEventListener('input',()=>{store.set(id,+$('#'+id).value||0);renderScan()}));
+document.querySelectorAll('#v-scan th[data-k]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;SC.dir=SC.sort===k?-SC.dir:(k==='n'?1:-1);SC.sort=k;
+  document.querySelectorAll('#v-scan th[data-k]').forEach(x=>x.removeAttribute('aria-sort'));th.setAttribute('aria-sort',SC.dir>0?'ascending':'descending');renderScan()}));
+$('#scGo').onclick=async()=>{
+  const set=$('#scSet').value,h=hub(),my=++SC.tok;err('');
+  let list;
+  if(set==='all')list=ITEMS.map(i=>({id:i.id,name:i.n}));
+  else if(set.startsWith('c:'))list=ITEMS.filter(i=>i.c===set.slice(2)).map(i=>({id:i.id,name:i.n}));
+  else if(set==='watch')list=wl().map(w=>({id:w.id,name:w.n}));
+  else{const names=[...new Set($('#scCustom').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
+    if(!names.length){$('#scMsg').textContent='Paste some item names first.';$('#scProgRow').hidden=false;return}
+    try{const m=await resolveNames(names);list=[...m.values()].map(t=>({id:t.id,name:t.name}));const miss=names.length-list.length;if(miss)err(`${miss} name${miss>1?'s were':' was'} not recognised and skipped.`)}catch(e){err(e.message);return}}
+  if(!list.length){$('#scMsg').textContent='Nothing to scan in that set.';$('#scProgRow').hidden=false;return}
+  SC.rows=[];SC.hub=h;$('#scProgRow').hidden=false;$('#scGo').disabled=true;let done=0,fails=0;const bar=$('#scProg').firstElementChild;bar.style.width='0';
+  await pool(list,6,async it=>{if(my!==SC.tok)return;
+    try{const [o,hist]=await Promise.all([getOrders(h.r,it.id),getHistory(h.r,it.id)]);
+      const b=best(o,h,true),l30=hist.slice(-30),vol=l30.length?l30.reduce((a,p)=>a+p.volume,0)/30:0,avgP=l30.length?l30.reduce((a,p)=>a+p.average,0)/l30.length:0;
+      SC.rows.push({id:it.id,n:it.name,buy:b.buy,sell:b.sell,vol,isk:vol*avgP});
+    }catch(e){fails++}
+    done++;if(my===SC.tok){bar.style.width=(100*done/list.length)+'%';$('#scMsg').textContent=`Scanned ${done} of ${list.length} at ${h.n}${fails?` · ${fails} failed`:''}…`;if(done%10===0||done===list.length)renderScan()}});
+  if(my!==SC.tok)return;
+  $('#scGo').disabled=false;$('#scMsg').textContent=`Scanned ${list.length} items at ${h.n} station${fails?` · ${fails} failed`:''}.`;renderScan();
+};
+function renderScan(){
+  if(!SC.rows.length)return;
+  const minV=+$('#scVol').value||0,minP=(+$('#scPct').value||0)/100;
+  const rows=SC.rows.map(r=>{const m=netMargin(r.buy,r.sell);return Object.assign({},r,{net:m.net,pct:m.p,score:m.net!=null&&m.net>0?m.net*r.vol:(m.net==null?null:0)})})
+    .filter(r=>r.vol>=minV&&(r.pct??-Infinity)>=minP);
+  const k=SC.sort,d=SC.dir;
+  rows.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*d});
+  $('#scT').innerHTML=rows.length?rows.map(r=>`<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(r.n)}</span></a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net>0?'up':'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct>0?'up':'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`).join('')
+    :`<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;
+}
+
+// ---------- order helper ----------
+const tick=p=>Math.max(0.01,10**(Math.floor(Math.log10(Math.max(p,0.01)))-3));
+const r2=v=>Math.round(v*100)/100;
+function under(c){const t=tick(c*(1-1e-9));let v=Math.floor((c-1e-9)/t)*t;if(c-v<1e-9)v-=t;return r2(Math.max(0.01,v))}
+function over(c){const t=tick(c);return r2(Math.floor(c/t+1e-9)*t+t)}
+const relistFee=(oldP,newP,qty)=>{const f=fees(),rd=Math.min(1,0.5+0.06*FS.abr);return qty*(f.bf*(1-rd)*newP+f.bf*Math.max(newP-oldP,0))};
+const myOrders=()=>store.get('myorders',{});
+function loadHelper(){const o=myOrders()[state.hub+':'+state.type]||{};$('#ohSide').value=o.side||'sell';$('#ohPrice').value=o.price||'';$('#ohQty').value=o.qty||'';$('#ohCost').value=o.cost||'';$('#ohCostL').hidden=$('#ohSide').value==='buy'}
+function saveHelper(){const m=myOrders(),k=state.hub+':'+state.type,price=+$('#ohPrice').value;
+  if(price>0)m[k]={side:$('#ohSide').value,price,qty:+$('#ohQty').value||0,cost:+$('#ohCost').value||0,n:state.info?.name||nameOf(state.type)};else delete m[k];
+  store.set('myorders',m);$('#ohCostL').hidden=$('#ohSide').value==='buy';renderHelper();renderWatch(false)}
+['ohSide','ohPrice','ohQty','ohCost'].forEach(id=>$('#'+id).addEventListener('input',saveHelper));
+$('#ohClear').onclick=()=>{$('#ohPrice').value='';$('#ohQty').value='';$('#ohCost').value='';saveHelper()};
+function renderHelper(){
+  const out=$('#ohOut');if(!state.type||!state.orders){out.innerHTML='';return}
+  const h=hub(),side=$('#ohSide').value,my=+$('#ohPrice').value,qty=Math.max(1,+$('#ohQty').value||1),cost=+$('#ohCost').value||0,f=fees();
+  const b=best(state.orders,h,true);
+  if(!(my>0)){out.innerHTML=`<div class="stat" style="grid-column:1/-1"><span>No order entered</span><b>—</b><i class="mute">Type your order's price from the game's Market → My Orders tab.</i></div>`;return}
+  const list=side==='sell'?b.s:b.b,eps=1e-6;
+  const ahead=list.filter(o=>side==='sell'?o.price<my-eps:o.price>my+eps);
+  const tied=list.filter(o=>Math.abs(o.price-my)<eps).length;
+  const cell=(cls,l,v,sub,t)=>`<div class="stat ${cls}"><span>${l}</span><b title="${t||''}">${v}</b>${sub?`<i class="mute">${sub}</i>`:''}</div>`;
+  let pos,target,beatSub;
+  if(!ahead.length){
+    const behind=list.find(o=>side==='sell'?o.price>my+eps:o.price<my-eps);
+    pos=cell('pos',`Position at ${esc(h.n)}`,tied>1?'Tied for best':'Best price',behind?`Next order ${isk(behind.price)} · ${short(Math.abs(behind.price-my))} behind you`:'No competing orders');
+    target=my;beatSub='You are already on top — no update needed.';
+  }else{
+    const c=ahead[0];target=side==='sell'?under(c.price):over(c.price);
+    pos=cell('neg',`Position at ${esc(h.n)}`,`Outbid by ${ahead.length}`,`Best competing ${side} ${isk(c.price)} · ${int(ahead.reduce((a,o)=>a+o.volume_remain,0))} units ahead of you`);
+  }
+  const fee=target!==my?relistFee(my,target,qty):0;
+  let per=null,perLab='';
+  if(side==='sell'&&cost>0){per=target*(1-f.st)-cost;perLab=`${isk(target)} × (1 − ${(f.st*100).toFixed(2)}% tax) − your cost`}
+  if(side==='buy'){per=b.sell!=null?b.sell*(1-f.bf-f.st)-target:null;perLab=b.sell!=null?`If filled at ${short(target)} and relisted at today's best sell ${short(b.sell)}, after fees`:'No sell orders to compare against'}
+  const tot=per==null?null:per*qty-fee;
+  out.innerHTML=pos+
+    cell('',ahead.length?'Price to beat':'Your price',isk(target),ahead.length?`${side==='sell'?'Undercut':'Outbid'} by one valid tick (${isk(tick(target))})`:beatSub,isk(target)+' ISK')+
+    cell('','Update fee',ahead.length?short(fee)+' ISK':'—',ahead.length?`${int(qty)} units · ${(f.bf*100).toFixed(2)}% broker, ${Math.round((0.5+0.06*FS.abr)*100)}% relist discount`:'',isk(fee))+
+    cell(tot==null?'':tot>0?'pos':'neg',side==='sell'?'Profit if it all sells':'Margin if filled',tot==null?'—':(tot>0?'+':'')+short(tot)+' ISK',per==null?(side==='sell'?'Enter your cost per unit to see profit':perLab):`${short(per)} per unit${fee?' minus update fee':''}`,perLab);
+}
+function otag(h,id,b){const o=myOrders()[h.k+':'+id];if(!o||!b)return '';
+  const out=o.side==='sell'?(b.sell!=null&&b.sell<o.price-1e-6):(b.buy!=null&&b.buy>o.price+1e-6);
+  return out?'<span class="tag s" title="Your '+o.side+' order has been outbid">outbid</span>':'<span class="tag b" title="Your '+o.side+' order is the best price">best</span>'}
+
+// ---------- alerts ----------
+const alerts=()=>store.get('alerts',[]),saveAlerts=a=>store.set('alerts',a);
+const hubN=k=>HUBS.find(h=>h.k===k)?.n||k;
+$('#alertBtn').onclick=()=>{const f=$('#alertForm');f.hidden=!f.hidden;if(!f.hidden){const b=state.orders?best(state.orders,hub(),true):null;$('#alPrice').value=b&&b.sell?Math.round(b.sell):'';$('#alHub').textContent=`at ${hub().n} station`;$('#alPrice').focus()}};
+$('#alCancel').onclick=()=>$('#alertForm').hidden=true;
+$('#alAdd').onclick=()=>{const price=+$('#alPrice').value;if(!(price>0)){$('#alPrice').focus();return}
+  const a=alerts();a.push({id:Date.now(),type:state.type,n:state.info?.name||nameOf(state.type),hub:state.hub,side:$('#alSide').value,op:$('#alOp').value,price,hit:null,last:null});
+  saveAlerts(a);$('#alertForm').hidden=true;renderAlerts();checkAlerts();unlockAudio()};
+function alertRow(x,showName){
+  return `<div class="al ${x.hit?'hit':''}"><div>${showName?`<a class="il" href="#${x.type}">${esc(x.n)}</a> `:''}<span class="mute">Best ${x.side} at ${esc(hubN(x.hub))} ${x.op==='below'?'≤':'≥'} ${short(x.price)}</span><br><span class="${x.hit?'up':'mute'}">${x.hit?`Triggered ${ago(x.hit)} at ${short(x.hitPrice)}`:x.last!=null?`Now ${short(x.last)} — waiting`:'Waiting for first check'}</span></div><div class="alb">${x.hit?`<button class="btn sm" data-rearm="${x.id}">Re-arm</button>`:''}<button class="x" data-del="${x.id}" aria-label="Delete alert">×</button></div></div>`}
+function renderAlerts(){
+  const a=alerts();
+  $('#alertList').innerHTML=a.length?a.map(x=>alertRow(x,true)).join(''):'<div class="empty">No alerts yet. Open an item and press Add alert.</div>';
+  $('#itemAlerts').innerHTML=state.type?a.filter(x=>x.type===state.type).map(x=>alertRow(x,false)).join(''):'';
+  const un=a.filter(x=>x.hit&&!x.seen),bar=$('#alertBar');bar.hidden=!un.length;
+  bar.innerHTML=un.length?`<div><b>Price alert${un.length>1?'s':''}:</b> ${un.map(x=>`<a class="il" href="#${x.type}">${esc(x.n)}</a> best ${x.side} at ${esc(hubN(x.hub))} is ${short(x.hitPrice)} (target ${x.op==='below'?'≤':'≥'} ${short(x.price)})`).join(' · ')}</div><button class="btn" id="alDismiss">Dismiss</button>`:'';
+}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]'),ra=e.target.closest('[data-rearm]');
+  if(d){saveAlerts(alerts().filter(x=>x.id!==+d.dataset.del));renderAlerts()}
+  else if(ra){const a=alerts();a.forEach(x=>{if(x.id===+ra.dataset.rearm){x.hit=null;x.seen=false}});saveAlerts(a);renderAlerts();checkAlerts()}
+  else if(e.target.id==='alDismiss'){const a=alerts();a.forEach(x=>{if(x.hit)x.seen=true});saveAlerts(a);renderAlerts()}
+});
+async function checkAlerts(){
+  const groups=[...new Set(alerts().filter(x=>!x.hit).map(x=>x.hub+':'+x.type))];if(!groups.length)return;
+  const fired=[];
+  await pool(groups,4,async g=>{const [hk,t]=g.split(':'),h=HUBS.find(z=>z.k===hk);if(!h)return;
+    try{const b=best(await getOrders(h.r,+t),h,true),cur=alerts();
+      cur.forEach(x=>{if(x.hub!==hk||x.type!==+t||x.hit)return;const v=x.side==='sell'?b.sell:b.buy;x.last=v;
+        if(v!=null&&(x.op==='below'?v<=x.price:v>=x.price)){x.hit=Date.now();x.hitPrice=v;x.seen=false;fired.push(x)}});
+      saveAlerts(cur)}catch(e){}});
+  renderAlerts();if(fired.length)notify(fired);
+}
+let actx=null,flashT=null;
+function unlockAudio(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+function beep(){try{if(!actx)return;[0,0.22].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(0.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(0.2,actx.currentTime+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+d+0.18);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+0.2)})}catch(e){}}
+function notify(list){
+  beep();
+  try{if('Notification' in window&&Notification.permission==='granted')list.forEach(x=>new Notification('Price alert: '+x.n,{body:`Best ${x.side} at ${hubN(x.hub)} is ${isk(x.hitPrice)} ISK (your target ${x.op==='below'?'≤':'≥'} ${short(x.price)})`}))}catch(e){}
+  if(document.hidden||!document.hasFocus()){clearInterval(flashT);const base=document.title;let on=false;
+    flashT=setInterval(()=>{document.title=(on=!on)?'● Price alert — '+list[0].n:base},1000);
+    window.addEventListener('focus',()=>{clearInterval(flashT);document.title=base},{once:true})}
+}
+function notifBtn(){const b=$('#notifBtn');if(!('Notification' in window)){b.hidden=true;return}
+  const p=Notification.permission;b.textContent=p==='granted'?'Notifications on':p==='denied'?'Notifications blocked':'Enable notifications';b.disabled=p!=='default'}
+$('#notifBtn').onclick=async()=>{unlockAudio();try{await Notification.requestPermission()}catch(e){}notifBtn()};
+
+// ---------- backup ----------
+const bkMsg=t=>$('#bkMsg').textContent=t;
+function backupText(){const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('emt.')&&!['emt.index','emt.idxMeta','emt.vols'].includes(k))data[k]=localStorage.getItem(k)}}catch(e){}
+  return JSON.stringify({app:'heathen-eve-market-tracker',version:1,saved:new Date().toISOString(),data})}
+$('#bkDownload').onclick=()=>{try{const blob=new Blob([backupText()],{type:'application/json'}),a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(blob);a.download=`heathen-emt-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);bkMsg('Backup downloaded.')}catch(e){bkMsg("Download blocked — use Copy backup instead.")}};
+$('#bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(backupText());bkMsg('Backup copied — paste it somewhere safe.')}catch(e){$('#bkPanel').hidden=false;$('#bkText').value=backupText();$('#bkText').select();bkMsg('Clipboard blocked — the backup is selected below; copy it with Ctrl+C.')}};
+$('#bkRestore').onclick=()=>{$('#bkPanel').hidden=!$('#bkPanel').hidden};
+$('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];if(f)$('#bkText').value=await f.text()});
+$('#bkApply').onclick=()=>{let j;try{j=JSON.parse($('#bkText').value)}catch(e){bkMsg("That isn't a valid backup.");return}
+  if(!j||j.app!=='heathen-eve-market-tracker'||typeof j.data!=='object'){bkMsg("That isn't a Heathen Eve Market Tracker backup.");return}
+  let n=0;try{Object.entries(j.data).forEach(([k,v])=>{if(k.startsWith('emt.')&&typeof v==='string'){localStorage.setItem(k,v);n++}})}catch(e){bkMsg('Restore stopped: browser storage is full.');return}
+  bkMsg(`Restored ${n} entries from ${String(j.saved||'').slice(0,10)}. Reloading…`);setTimeout(()=>location.reload(),800)};
+
+// ---------- watchlist ----------
+const wl=()=>store.get('watch',[]);
+function updWatchBtn(){const on=wl().some(w=>w.id===state.type);const b=$('#watchBtn');b.textContent=on?'★ Watching':'☆ Watch';b.classList.toggle('on',on)}
+$('#watchBtn').onclick=()=>{if(!state.type)return;let w=wl();if(w.some(x=>x.id===state.type))w=w.filter(x=>x.id!==state.type);else w.push({id:state.type,n:state.info?.name||nameOf(state.type)});store.set('watch',w);updWatchBtn();renderWatch(true);if(state.mode==='rec')drawChart()};
+const wlPrices=new Map();let wlTok=0;
+async function renderWatch(fetchNow){
+  const w=wl(),h=hub();
+  $('#wlSub').textContent=`${state.scope==='station'?h.n+' station':h.rn} prices. Click a row to open it.`;
+  if(!w.length){$('#wlT').innerHTML=`<tr><td colspan="5" class="empty" style="cursor:default">Nothing watched yet. Open an item and press ☆ Watch.</td></tr>`;return}
+  const paint=()=>{$('#wlT').innerHTML=w.map(x=>{const p=wlPrices.get(h.k+':'+x.id);const b=p&&p.o?best(p.o,h):null;const sp=spark(h.k,x.id);
+    return `<tr data-id="${x.id}"><td><div class="nm"><img src="${IMG(x.id)}" alt="" onerror="this.style.visibility='hidden'"><span title="${esc(x.n)}">${esc(x.n)}</span>${otag(h,x.id,b)}</div></td><td class="num dn" title="${b?isk(b.sell):''}">${p?(p.e?'!':short(b.sell)):'…'}</td><td class="num up" title="${b?isk(b.buy):''}">${p?(p.e?'!':short(b.buy)):'…'}</td><td class="num" title="${sp.ch==null?'Not enough recorded prices yet':'Best sell '+pct(sp.ch)+' over the last 24h'}">${sp.svg}</td><td class="x"><button data-rm="${x.id}" aria-label="Remove ${esc(x.n)}">×</button></td></tr>`}).join('')};
+  paint();
+  if(!fetchNow&&w.every(x=>wlPrices.has(h.k+':'+x.id)))return;
+  const my=++wlTok;
+  await pool(w,4,async x=>{const k=h.k+':'+x.id;try{const o=await getOrders(h.r,x.id);record(h,x.id,best(o,h,true));wlPrices.set(k,{o})}catch(e){wlPrices.set(k,{e:1})}if(my===wlTok)paint()});
+  snapNote();
+}
+$('#wlT').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();store.set('watch',wl().filter(x=>x.id!==+rm.dataset.rm));updWatchBtn();renderWatch(false);return}const tr=e.target.closest('tr[data-id]');if(tr)go(+tr.dataset.id)});
+$('#wlRefresh').onclick=()=>{dropOrders();wlPrices.clear();renderWatch(true)};
+setInterval(()=>{dropOrders();wlPrices.clear();renderWatch(true);checkAlerts();if(state.type&&state.view==='item'&&!document.hidden)loadMarket()},5*60e3);
+
+// ---------- routing ----------
+function route(){
+  const h=location.hash.slice(1),id=/^\d+$/.test(h)?+h:0;
+  if(id){if(id!==state.type)openType(id);else view('item')}
+  else if(h==='appraise'){view('appraise');apHubNote()}
+  else if(h==='scan')view('scan');
+  else if(h==='market'&&state.type)view('item');
+  else{view('home');renderLanding()}
+}
+window.addEventListener('hashchange',route);
+$('#brand').onclick=()=>{location.hash='home'};
+showFees();setScope(state.scope);setMode(state.mode);initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();
+}
+</script>
+</body>
+</html>

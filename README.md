@@ -1,0 +1,26 @@
+# Heathen Eve Market Tracker
+
+A personal market tracker for EVE Online, in the spirit of Eve Tycoon. It's a single `index.html` file that runs in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server, no login and no cost.
+
+## Features
+
+- **Search every item.** A full index of items traded in The Forge is built on first launch and refreshed weekly.
+- **Item pages:**
+  - best sell and buy price at the hub station or across the whole region
+  - spread, plus net trade margin after your fees
+  - price history chart with a 20-day average, daily low–high range and volume
+  - live sell and buy order books
+- **Hub comparison and hauling.** Covers Jita, Amarr, Dodixie, Rens and Hek. Hauling works through the real order books and respects your cargo size. Jumps come from CCP's route planner (shortest or high-sec), and routes can be ranked by profit or profit per jump.
+- **Your order.** Shows whether your order has been outbid and the price to beat, following EVE's four-significant-digit rule. It also shows the update fee (with Advanced Broker Relations) and profit if filled.
+- **Price alerts.** Checked every 5 minutes while the page is open. A triggered alert plays a sound, flashes the tab title and can show a desktop notification.
+- **Recorded prices.** Watchlist items get their best sell and buy saved every 5 minutes. You see 24h trend lines in the watchlist and a Recorded chart on item pages.
+- **Appraisal.** Paste inventory, cargo, contracts or EFT fittings to get sell value, buy value, after-tax value and volume.
+- **Station trading scanner.** Ranks items by net margin × daily volume.
+- **Fees and skills.** Accounting, Broker Relations, Advanced Broker Relations, standings, and a broker fee override for player structures.
+- **Backup and restore.** Everything is stored in your browser's local storage, so download a backup now and then.
+
+## Use
+
+Open the GitHub Pages link for this repository, or download `index.html` and open it in Chrome, Edge or Firefox.
+
+Data comes from CCP Games' ESI. EVE Online and all related marks are property of CCP hf. This is a fan-made tool and is not affiliated with CCP.
