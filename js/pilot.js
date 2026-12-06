@@ -362,7 +362,12 @@ async function syncPilot() {
         out.forEach(x => nm.set(x.id, x.name));
         const lv = {};
         sk.forEach(x => (lv[nm.get(x.skill_id)] = x.active_skill_level ?? x.trained_skill_level));
-        PILOT.feeApi = { id: c.id, acc: lv.Accounting || 0, br: lv['Broker Relations'] || 0, abr: lv['Advanced Broker Relations'] || 0 };
+        PILOT.feeApi = {
+          id: c.id,
+          acc: lv.Accounting || 0,
+          br: lv['Broker Relations'] || 0,
+          abr: lv['Advanced Broker Relations'] || 0,
+        };
         Object.entries(SK).forEach(([n, k]) => {
           const v = lv[n] || 0;
           if (k in FS && !FS.man) FS[k] = v;

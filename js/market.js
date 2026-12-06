@@ -290,7 +290,9 @@ function feeSrc() {
     return;
   }
   if (!api) {
-    el.textContent = PILOT.busy ? `Loading ${c.name}'s skills…` : `Press Sync under My pilot to load ${c.name}'s skills.`;
+    el.textContent = PILOT.busy
+      ? `Loading ${c.name}'s skills…`
+      : `Press Sync under My pilot to load ${c.name}'s skills.`;
     return;
   }
   const has = `Accounting ${LVL[api.acc]}, Broker Relations ${LVL[api.br]}, Advanced Broker Relations ${LVL[api.abr]}`;
