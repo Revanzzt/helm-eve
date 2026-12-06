@@ -43,7 +43,7 @@ async function handleCallback(){
   if(!saved||saved.state!==q.get('state')){err("EVE login failed a security check (the login didn't start from this page). Please try again.");return}
   try{const c=saveToken(await tokenReq({grant_type:'authorization_code',code:q.get('code'),client_id:clientId(),code_verifier:saved.verifier}));PILOT.msg=`Logged in as ${c.name}.`;
     const got=OPT_SCOPES.filter(x=>hasScope(c,x));store.set('wantScopes',[...new Set([...wantScopes(),...got])]);
-    if(saved.extra&&saved.extra.length&&saved.extra.every(x=>hasScope(c,x)))PILOT.msg+=saved.extra.includes(STRUCT_SCOPE)?' Structure markets allowed.':saved.extra.includes(BP_SCOPE)?' Blueprint access allowed.':saved.extra.includes('esi-industry.read_character_jobs.v1')?' Industry job access allowed.':' Hangar access allowed.';
+    if(saved.extra&&saved.extra.length&&saved.extra.every(x=>hasScope(c,x)))PILOT.msg+=saved.extra.includes(STRUCT_SCOPE)?' Structure markets allowed.':saved.extra.includes(BP_SCOPE)?' Blueprint access allowed.':saved.extra.includes('esi-industry.read_character_jobs.v1')?' Industry job access allowed.':saved.extra.includes('esi-planets.manage_planets.v1')?' Planet access allowed.':' Hangar access allowed.';
     if(saved.extra&&saved.extra.includes(STRUCT_SCOPE))setTimeout(openSM,300)}
   catch(e){err(e.message)}
 }

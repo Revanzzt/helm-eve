@@ -93,13 +93,14 @@ const inScope=(o,h)=>state.scope==='region'||o.location_id===h.s;
 const best=(orders,h,stationOnly)=>{const f=orders.filter(o=>o._g||(stationOnly?o.location_id===h.s:inScope(o,h)));const s=f.filter(o=>!o.is_buy_order).sort((a,b)=>a.price-b.price),b=f.filter(o=>o.is_buy_order).sort((a,b)=>b.price-a.price);
   return {sell:s.length?s[0].price:null,buy:b.length?b[0].price:null,sv:s.reduce((a,o)=>a+o.volume_remain,0),bv:b.reduce((a,o)=>a+o.volume_remain,0),s,b}};
 function err(m){const e=$('#err');e.hidden=!m;e.textContent=m||''}
-function view(v){state.view=v;['home','item','appraise','scan','ore','industry','pilot'].forEach(x=>$('#v-'+x).hidden=x!==v);
+function view(v){state.view=v;['home','item','appraise','scan','ore','industry','pi','pilot'].forEach(x=>$('#v-'+x).hidden=x!==v);
   document.querySelectorAll('.tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===(v==='home'||v==='item'?'market':v)));
   document.querySelectorAll('.tabs a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));
   {const t=document.querySelector('.tabs a[aria-current]'),n=t&&t.parentElement;if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=t.offsetLeft-n.offsetLeft-(n.clientWidth-t.offsetWidth)/2}
-  if(v!=='item')document.title={home:'Heathen Eve Market Tracker',appraise:'Appraisal · Heathen Eve Market Tracker',scan:'Scanner · Heathen Eve Market Tracker',ore:'Ore seller · Heathen Eve Market Tracker',industry:'Industry · Heathen Eve Market Tracker',pilot:'My pilot · Heathen Eve Market Tracker'}[v];
+  if(v!=='item')document.title={home:'Heathen Eve Market Tracker',appraise:'Appraisal · Heathen Eve Market Tracker',scan:'Scanner · Heathen Eve Market Tracker',ore:'Ore seller · Heathen Eve Market Tracker',industry:'Industry · Heathen Eve Market Tracker',pi:'Planetary Industry · Heathen Eve Market Tracker',pilot:'My pilot · Heathen Eve Market Tracker'}[v];
   if(v==='pilot')renderPilotView();
   if(v==='industry')openIndustry();
+  if(v==='pi')openPi();
   if(v==='item')requestAnimationFrame(drawChart)}
 
 // ---------- controls ----------

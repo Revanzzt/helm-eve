@@ -15,7 +15,7 @@
 
 <header class="top">
   <button class="brand" id="brand" title="Home"><img class="emb" data-emblem alt="" width="38" height="38"><img class="logo" src="assets/logo.jpg" alt="Heathen's Inc" width="113" height="26"><span>Eve Market Tracker</span></button>
-  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
+  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pi" data-v="pi">PI</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
   <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
@@ -55,7 +55,7 @@
     <img class="banner" src="assets/banner.jpg" alt="Heathen's Inc — mining ships among asteroids in a red nebula" width="1600" height="450">
     <h1>Live prices from every major trade hub</h1>
     <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
-    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a></div></div>
+    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a></div></div>
     <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
     <p class="note" id="idxHero" hidden></p>
     <div id="recentWrap" hidden><h3>Recently viewed</h3><div class="chips" id="recent"></div></div>
@@ -319,6 +319,34 @@
     </div>
   </section>
 
+  <section id="v-pi" class="card tool" hidden>
+    <h1>Planetary Industry</h1>
+    <p>What every PI product earns per factory after input costs and customs tax, and the state of your own colonies with an alert when an extractor stops.</p>
+    <div class="seg" role="group" aria-label="PI tools" id="piModes" style="justify-self:start"><button data-m="margins">Margins</button><button data-m="col">My colonies</button></div>
+    <div id="piMar">
+      <div class="row" id="piForm">
+        <label>Hub<select id="piHub"></select></label>
+        <label>Inputs bought from<select id="piIn"><option value="sell">Sell orders (buy now)</option><option value="buy">Buy orders (place orders)</option></select></label>
+        <label>Output sold as<select id="piOut"><option value="sell">Sell order (list it)</option><option value="buy">Buy order (sell now)</option></select></label>
+        <label>Customs tax %<input class="inp" id="piTax" type="number" min="0" max="100" step="0.5" style="width:100px"></label>
+        <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="piFree" style="width:18px;height:18px;accent-color:var(--acc)"> I extract raw (P0) materials myself</label>
+      </div>
+      <div class="sub" id="piMsg"></div>
+      <div class="seg" role="group" aria-label="Tier" id="piTiers" style="justify-self:start;margin-top:6px"><button data-t="0">All</button><button data-t="1">P1</button><button data-t="2">P2</button><button data-t="3">P3</button><button data-t="4">P4</button></div>
+      <div class="scroll" style="max-height:70vh;margin-top:12px"><table><thead><tr><th>Product</th><th>Tier</th><th>Recipe per cycle</th><th class="num">Inputs</th><th class="num">Customs tax</th><th class="num">Output value</th><th class="num">Profit / cycle</th><th class="num">Profit / hour</th></tr></thead><tbody id="piT"></tbody></table></div>
+      <div class="note">One factory cycle: P1 takes 30 minutes, P2–P4 one hour. Customs tax is export tax on the output plus half-rate import tax on the inputs, on CCP's fixed base values (P0 5, P1 400, P2 7,200, P3 60,000, P4 1,200,000 ISK per unit). High-sec NPC customs offices charge about 10%; player-owned ones set their own rate. Hover a recipe to see the raw materials in its full chain.</div>
+      <h3 style="font-size:17px;margin:18px 0 6px">Raw materials (P0)</h3>
+      <div class="scroll"><table><thead><tr><th>Resource</th><th>Found on</th><th class="num">Sell</th><th class="num">Buy</th></tr></thead><tbody id="piP0"></tbody></table></div>
+    </div>
+    <div id="piCol" hidden>
+      <div class="row" id="pcActs"></div>
+      <div class="sub" id="pcMsg"></div>
+      <div class="stats" id="pcStats" hidden></div>
+      <div class="scroll" style="max-height:75vh;margin-top:14px"><table><thead><tr><th>Planet</th><th>Character</th><th>Extractors</th><th>Factories</th><th class="num">In storage</th><th class="num">Last updated</th></tr></thead><tbody id="pcT"></tbody></table></div>
+      <div class="note">Sorted by the next extractor to stop. ESI shows each colony as it was when you last opened it in game, but extractor end times are fixed when you start a program, so the countdowns are accurate. Hourly output is the extractor's starting rate; it falls over the program.</div>
+    </div>
+  </section>
+
   <section id="v-pilot" class="tool" hidden>
     <div class="card tool">
       <h1 id="plTitle">My pilot</h1>
@@ -406,6 +434,7 @@
 <script src="js/industry.js"></script>
 <script src="js/bporoute.js"></script>
 <script src="js/manufacture.js"></script>
+<script src="js/pi.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
