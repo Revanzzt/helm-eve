@@ -42,6 +42,10 @@ Open **https://revanzzt.github.io/HeathensEvePrices/**.
 
 For an offline copy, download [`dist/heathen-eve-market-tracker.html`](dist/heathen-eve-market-tracker.html) and open it in Chrome, Edge or Firefox. It's the whole site in one file. EVE login only works on the hosted site, because CCP's login has to return to a web address.
 
+## Static data
+
+Blueprints, reprocessing outputs and PI schematics come from CCP's Static Data Export (SDE), which ESI doesn't provide. The **Update static data** GitHub Action downloads it every Wednesday and writes compact files to `data/`, which the site loads only when a feature needs them. To refresh it straight away, open the repository's **Actions** tab, choose **Update static data** and press **Run workflow**. Offline copies don't include this data, so industry, PI and reprocessing features need the hosted site.
+
 ## Project layout
 
 | Path | What's in it |
@@ -55,6 +59,9 @@ For an offline copy, download [`dist/heathen-eve-market-tracker.html`](dist/heat
 | `js/app.js` | Order helper, price alerts, backup, watchlist, routing, start-up |
 | `assets/` | Logo, banner and emblem |
 | `tools/build_single.py` | Rebuilds `dist/` (the single-file copy) |
+| `tools/build_sde.py` | Builds `data/` from CCP's Static Data Export |
+| `data/` | Generated static data: blueprints, reprocessing outputs, PI schematics, item details. Don't edit by hand. |
+| `.github/workflows/sde.yml` | Weekly GitHub Action that runs `build_sde.py` and commits `data/` |
 | `dist/` | Generated single-file copy. Don't edit by hand. |
 
 The scripts are plain browser scripts with no build step. They load in the order above and share one global scope, so each file can use what earlier files define. After changing anything, run `python3 tools/build_single.py` to refresh the offline copy.

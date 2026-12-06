@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Build the site's static data files from CCP's Static Data Export (SDE).
+
+Downloads the latest SDE tables (JSON Lines) from sde.evetech.net and writes
+compact JSON files into data/ for the site to load on demand:
+
+  data/meta.json           release info, generation time, record counts
+  data/types.json          id -> [name, groupID, marketGroupID, metaGroupID, techLevel, volume, portionSize]
+  data/groups.json         id -> [name, categoryID]
+  data/categories.json     id -> name
+  data/blueprints.json     blueprintID -> {p, q, t, m, lim, [rx], [inv]}
+  data/typematerials.json  typeID -> [[materialTypeID, quantity], ...]   (reprocessing output per portion)
+  data/schematics.json     schematicID -> {n, c, in: [[typeID, qty]], out: [typeID, qty]}
+
+Only types that are published, or used by a blueprint, reprocessing output or
+PI schematic, are kept, to keep the files small.
+
+Usage:
+  python3 tools/build_sde.py                  # download from sde.evetech.net
+  python3 tools/build_sde.py --source DIR     # use local <table>.jsonl files (for testing)
+"""
+import argparse, gzip, io, json, os, pathlib, sys, time, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "data"
+INDEX_URL = "https://sde.evetech.net/tranquility/latest/"
+UA = "HeathensEvePrices-SDE-builder/1.0 (+https://github.com/Revanzzt/HeathensEvePrices)"
+TABLES = ["types", "groups", "categories", "blueprints", "typeMaterials", "planetSchematics"]
+
+
+def fetch(url, tries=4):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                raw = r.read()
+                final = r.geturl()
+            if raw[:2] == b"\x1f\x8b":
+                raw = gzip.decompress(raw)
+            return raw, final
+        except Exception as e:  # network hiccup: back off and retry
+            if i == tries - 1:
+                raise
+            print(f"  retry {i + 1} for {url}: {e}", file=sys.stderr)
+            time.sleep(5 * (i + 1))
+
+
+def find_table_urls(index):
+    """Map table name -> jsonl URL from the release index, whatever its exact shape."""
+    urls = {}
+
+    def visit(node, name=None):
+        if isinstance(node, dict):
+            if "jsonl" in node:
+                j = node["jsonl"]
+                u = j.get("url") if isinstance(j, dict) else j
+                if isinstance(u, str):
+                    key = node.get("name") or name or u.rsplit("/", 1)[-1].split(".")[0]
+                    urls[key] = u
+            for k, v in node.items():
+                visit(v, k if isinstance(v, dict) else name)
+        elif isinstance(node, list):
+            for v in node:
+                visit(v, name)
+
+    visit(index.get("tables", index))
+    return urls
+
+
+def read_jsonl(text):
+    for line in text.splitlines():
+        line = line.strip()
+        if line:
+            yield json.loads(line)
+
+
+def load_tables(source):
+    data, release = {}, {}
+    if source:
+        for t in TABLES:
+            p = pathlib.Path(source) / f"{t}.jsonl"
+            data[t] = list(read_jsonl(p.read_text(encoding="utf-8")))
+        release = {"release": "local", "build": None}
+    else:
+        raw, final = fetch(INDEX_URL)
+        index = json.loads(raw)
+        release = {k: index.get(k) for k in ("release", "build", "buildNumber", "releaseDate", "date") if index.get(k) is not None}
+        release.setdefault("url", final)
+        urls = find_table_urls(index)
+        missing = [t for t in TABLES if t not in urls]
+        if missing:
+            raise SystemExit(f"Release index is missing tables: {missing}. Found: {sorted(urls)[:40]}")
+        for t in TABLES:
+            u = urls[t]
+            if not u.startswith("http"):
+                u = final.rstrip("/") + "/" + u.lstrip("/")
+            print(f"Downloading {t} …")
+            raw, _ = fetch(u)
+            data[t] = list(read_jsonl(raw.decode("utf-8")))
+    return data, release
+
+
+def en(name):
+    if isinstance(name, dict):
+        return name.get("en") or next(iter(name.values()), "")
+    return name or ""
+
+
+def key(rec, *alts):
+    for k in ("_key",) + alts:
+        if k in rec:
+            return rec[k]
+    raise KeyError(f"no key in record: {list(rec)[:6]}")
+
+
+def build(data):
+    # blueprints
+    bps, used = {}, set()
+    for r in data["blueprints"]:
+        bid = key(r, "blueprintTypeID")
+        acts = r.get("activities") or {}
+        entry = {"lim": r.get("maxProductionLimit")}
+        mfg, rx = acts.get("manufacturing"), acts.get("reaction")
+        main = mfg or rx
+        if main and main.get("products"):
+            prod = main["products"][0]
+            entry.update(p=prod["typeID"], q=prod.get("quantity", 1), t=main.get("time", 0),
+                         m=[[x["typeID"], x["quantity"]] for x in main.get("materials", [])])
+            if rx and not mfg:
+                entry["rx"] = 1
+            used.update([bid, prod["typeID"]] + [x["typeID"] for x in main.get("materials", [])])
+        inv = acts.get("invention")
+        if inv and inv.get("products"):
+            entry["inv"] = {"t": inv.get("time", 0),
+                            "m": [[x["typeID"], x["quantity"]] for x in inv.get("materials", [])],
+                            "p": [[x["typeID"], x.get("quantity", 1), x.get("probability")] for x in inv["products"]]}
+            used.update([x["typeID"] for x in inv["products"]] + [x["typeID"] for x in inv.get("materials", [])])
+        if "p" in entry or "inv" in entry:
+            bps[bid] = entry
+    # reprocessing outputs
+    tm = {}
+    for r in data["typeMaterials"]:
+        tid = key(r, "typeID")
+        mats = [[x["materialTypeID"], x["quantity"]] for x in (r.get("materials") or [])]
+        if mats:
+            tm[tid] = mats
+            used.add(tid)
+            used.update(m for m, _ in mats)
+    # PI schematics
+    sch = {}
+    for r in data["planetSchematics"]:
+        sid = key(r, "schematicID")
+        ins = [[x["_key"], x["quantity"]] for x in r.get("types", []) if x.get("isInput")]
+        outs = [[x["_key"], x["quantity"]] for x in r.get("types", []) if not x.get("isInput")]
+        if outs:
+            sch[sid] = {"n": en(r.get("name")), "c": r.get("cycleTime"), "in": ins, "out": outs[0]}
+            used.update([t for t, _ in ins] + [outs[0][0]])
+    # types, groups, categories
+    types = {}
+    for r in data["types"]:
+        tid = key(r, "typeID")
+        if not (r.get("published") or tid in used):
+            continue
+        types[tid] = [en(r.get("name")), r.get("groupID"), r.get("marketGroupID") or 0, r.get("metaGroupID") or 0,
+                      r.get("techLevel") or 0, r.get("packagedVolume") or r.get("volume") or 0, r.get("portionSize") or 1]
+    used_groups = {v[1] for v in types.values()}
+    groups = {key(r, "groupID"): [en(r.get("name")), r.get("categoryID")] for r in data["groups"] if key(r, "groupID") in used_groups}
+    used_cats = {v[1] for v in groups.values()}
+    cats = {key(r, "categoryID"): en(r.get("name")) for r in data["categories"] if key(r, "categoryID") in used_cats}
+    return {"types": types, "groups": groups, "categories": cats, "blueprints": bps, "typematerials": tm, "schematics": sch}
+
+
+def write(files, release):
+    OUT.mkdir(exist_ok=True)
+    changed = False
+    for name, obj in files.items():
+        p = OUT / f"{name}.json"
+        txt = json.dumps(obj, separators=(",", ":"), sort_keys=True, ensure_ascii=False)
+        if not p.exists() or p.read_text(encoding="utf-8") != txt:
+            p.write_text(txt, encoding="utf-8")
+            changed = True
+        print(f"  {name}.json: {len(obj):,} records, {len(txt.encode()) // 1024:,} KB")
+    meta_p = OUT / "meta.json"
+    old = json.loads(meta_p.read_text()) if meta_p.exists() else {}
+    if changed or old.get("source") != release:
+        meta = {"source": release, "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "counts": {k: len(v) for k, v in files.items()}}
+        meta_p.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+        changed = True
+    return changed
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--source", help="directory with <table>.jsonl files instead of downloading")
+    a = ap.parse_args()
+    data, release = load_tables(a.source)
+    print("Records:", {k: len(v) for k, v in data.items()})
+    changed = write(build(data), release)
+    print("Data changed." if changed else "No changes.")
+
+
+if __name__ == "__main__":
+    main()

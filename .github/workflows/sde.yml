@@ -1,0 +1,56 @@
+name: Update static data
+
+# Downloads CCP's Static Data Export and rebuilds data/*.json (blueprints,
+# reprocessing outputs, PI schematics, item details) for the site.
+on:
+  schedule:
+    - cron: "17 12 * * 3"   # weekly, Wednesday 12:17 UTC (after Tuesday patches)
+  workflow_dispatch:          # "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+    paths:
+      - tools/build_sde.py
+      - .github/workflows/sde.yml
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: static-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build data/ from the SDE
+        run: python3 tools/build_sde.py
+      - name: Rebuild the offline single-file copy
+        run: python3 tools/build_single.py
+      - name: Commit if anything changed
+        id: commit
+        run: |
+          if [ -n "$(git status --porcelain data dist)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data dist
+            git commit -m "Update static data from CCP's SDE"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No changes to static data."
+          fi
+      - name: Ask GitHub Pages to redeploy
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds"

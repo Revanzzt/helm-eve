@@ -133,3 +133,11 @@ async function resolveLocs(ids){
   if(st.length&&typeof structName==='function')await Promise.all(st.slice(0,20).map(async i=>{const n=await structName(i);if(n)locNames.set(i,n)}));
   document.querySelectorAll('[data-loc]').forEach(el=>{const id=+el.dataset.loc;el.textContent=id>=1e9?(locNames.get(id)||'Player structure'):(locNames.get(id)||'Station '+id);el.title=el.textContent});
 }
+
+// ---------- static data (built weekly from CCP's SDE by .github/workflows/sde.yml) ----------
+const SDE={p:{}};
+function sde(name){
+  if(!SDE.p[name])SDE.p[name]=fetch(`data/${name}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(`Static data "${name}" isn't available yet (${r.status}).`);return r.json()})
+    .catch(e=>{delete SDE.p[name];throw location.protocol==='file:'?new Error('Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/HeathensEvePrices/'):e});
+  return SDE.p[name];
+}

@@ -143,4 +143,10 @@ window.addEventListener('hashchange',route);
 $('#brand').onclick=()=>{location.hash='home'};
 showFees();setScope(state.scope);setMode(state.mode);orMode(store.get('orMode','sell'));showRS();renderPilotCard();
 (async()=>{try{await handleCallback()}catch(e){err(e.message)}
-  initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();renderPilotCard();if(activeChar())syncPilot()})();
+  initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();renderPilotCard();if(activeChar())syncPilot();sdeNote()})();
+async function sdeNote(){
+  const el=document.getElementById('sdeNote');if(!el)return;
+  try{const m=await sde('meta'),src=m.source||{},c=m.counts||{};
+    el.textContent=`Static data from CCP: ${src.release&&src.release!=='local'?'release '+src.release:'SDE'}${src.build||src.buildNumber?' (build '+(src.build||src.buildNumber)+')':''}, rebuilt ${String(m.generated||'').slice(0,10)} — ${int(c.blueprints||0)} blueprints, ${int(c.typematerials||0)} reprocessable items, ${int(c.schematics||0)} PI schematics.`}
+  catch(e){el.textContent=location.protocol==='file:'?'Static data (industry, PI, reprocessing) loads on the hosted site only.':'Static data not built yet — it appears after the weekly update runs on GitHub.'}
+}

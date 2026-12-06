@@ -484,6 +484,7 @@ aside{display:grid;gap:20px;align-content:start}
     <div class="prog" id="idxProg" hidden><i></i></div>
     <div class="sub" id="snapNote" style="margin-top:10px"></div>
     <div class="sub" id="netNote" style="margin-top:10px"></div>
+    <div class="sub" id="sdeNote" style="margin-top:10px"></div>
     <div class="row" style="margin-top:6px"><button class="btn" id="idxRebuild">Rebuild item index</button><button class="btn" id="snapClear">Clear recorded prices</button></div>
     <div class="bk">
       <div class="sub" style="margin:0 0 8px">Back up your watchlist, alerts, orders, settings and recorded prices — they're stored only in this browser.</div>
@@ -635,6 +636,14 @@ async function resolveLocs(ids){
   const st=[...new Set(ids)].filter(i=>i>=1e9&&!locNames.get(i));
   if(st.length&&typeof structName==='function')await Promise.all(st.slice(0,20).map(async i=>{const n=await structName(i);if(n)locNames.set(i,n)}));
   document.querySelectorAll('[data-loc]').forEach(el=>{const id=+el.dataset.loc;el.textContent=id>=1e9?(locNames.get(id)||'Player structure'):(locNames.get(id)||'Station '+id);el.title=el.textContent});
+}
+
+// ---------- static data (built weekly from CCP's SDE by .github/workflows/sde.yml) ----------
+const SDE={p:{}};
+function sde(name){
+  if(!SDE.p[name])SDE.p[name]=fetch(`data/${name}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(`Static data "${name}" isn't available yet (${r.status}).`);return r.json()})
+    .catch(e=>{delete SDE.p[name];throw location.protocol==='file:'?new Error('Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/HeathensEvePrices/'):e});
+  return SDE.p[name];
 }
 </script>
 <script>
@@ -1951,7 +1960,13 @@ window.addEventListener('hashchange',route);
 $('#brand').onclick=()=>{location.hash='home'};
 showFees();setScope(state.scope);setMode(state.mode);orMode(store.get('orMode','sell'));showRS();renderPilotCard();
 (async()=>{try{await handleCallback()}catch(e){err(e.message)}
-  initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();renderPilotCard();if(activeChar())syncPilot()})();
+  initIndex();snapNote();renderLanding();route();renderWatch(true);renderAlerts();checkAlerts();notifBtn();renderPilotCard();if(activeChar())syncPilot();sdeNote()})();
+async function sdeNote(){
+  const el=document.getElementById('sdeNote');if(!el)return;
+  try{const m=await sde('meta'),src=m.source||{},c=m.counts||{};
+    el.textContent=`Static data from CCP: ${src.release&&src.release!=='local'?'release '+src.release:'SDE'}${src.build||src.buildNumber?' (build '+(src.build||src.buildNumber)+')':''}, rebuilt ${String(m.generated||'').slice(0,10)} — ${int(c.blueprints||0)} blueprints, ${int(c.typematerials||0)} reprocessable items, ${int(c.schematics||0)} PI schematics.`}
+  catch(e){el.textContent=location.protocol==='file:'?'Static data (industry, PI, reprocessing) loads on the hosted site only.':'Static data not built yet — it appears after the weekly update runs on GitHub.'}
+}
 </script>
 </body>
 </html>
