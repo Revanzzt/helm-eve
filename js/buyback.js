@@ -5,7 +5,7 @@
 const BB_CATS=['Ore','Moon ore','Ice','Minerals','Moon materials','Ice products','Reaction materials','Planetary','Salvage','Ships','Modules','Ammo & charges','Drones','Other'];
 const BB_DEF={v:1,corp:"Heathen's Inc",to:"",hub:'jita',basis:'buy',oreMode:'refined',oreYield:90.6,validH:24,
   rates:{'Ore':90,'Moon ore':90,'Ice':90,'Minerals':92,'Moon materials':90,'Ice products':90,'Reaction materials':85,'Planetary':85,'Salvage':80,'Ships':80,'Modules':80,'Ammo & charges':75,'Drones':75,'Other':0},
-  exclude:['PLEX','Large Skill Injector','Skill Extractor'],note:''};
+  exclude:['PLEX','Large Skill Injector','Skill Extractor'],note:'',draft:true};
 const BB={corp:null,cfg:null,local:false,res:null,tab:'sell'};
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
@@ -55,7 +55,8 @@ async function bbPrice(items,cfg,prog){
 const BASIS_TXT={buy:'buy price',split:'split price (between buy and sell)',sell:'sell price'};
 function bbPolicy(){
   const c=BB.cfg,h=HUBS.find(x=>x.k===c.hub)||HUBS[0];
-  $('#bbTitle').textContent=`${c.corp||'Corp'} buyback`;
+  $('#bbTitle').textContent=`${c.corp||'Corp'} buyback${c.draft?' (draft)':''}`;
+  $('#bbDraft').hidden=!c.draft;$('#bbDraft').innerHTML=`<b>Draft — not official.</b> This buyback is a work in progress and not an official ${esc(c.corp||'corp')} program. Rates and quotes are for testing only; the corp isn't committed to paying them.`;
   $('#bbPolicy').innerHTML=`Pays a share of the ${esc(h.n)} ${BASIS_TXT[c.basis]||'buy price'}${c.oreMode==='refined'?`; ore, moon ore and ice are valued at their refined minerals at ${(+c.oreYield).toFixed(1)}% yield`:''}. ${c.note?esc(c.note)+' ':''}${BB.local?'<span style="color:var(--warn)">Using settings edited in this browser, not the corp\'s published ones.</span>':BB.corp?'':'<span class="mute">Using default rates — the corp hasn\'t published buyback.json yet.</span>'}`;
   $('#bbRates').innerHTML=BB_CATS.map(k=>`<span class="chip t" style="min-height:32px;padding:3px 12px;font-size:13px">${esc(k)} <b style="margin-left:6px;color:${+c.rates[k]?'var(--acc)':'var(--mute)'}">${+c.rates[k]?c.rates[k]+'%':'no'}</b></span>`).join('');
 }
@@ -85,11 +86,11 @@ function renderBB(){
   const bad=[...r.bad.map(x=>`${esc(x.n)} — ${esc(x.why)}`),...r.unknown.map(n=>`${esc(n)} — not a known item name`)];
   $('#bbBad').hidden=!bad.length;$('#bbBad').innerHTML=`<b>Not included (${bad.length}):</b> ${bad.join('; ')}. Leave these out of the contract.`;
   $('#bbTo').textContent=c.to||c.corp||'—';$('#bbAmt').textContent=int(r.total);$('#bbCode').textContent=Q.code;
-  $('#bbHow').textContent=`Create an Item Exchange contract to ${c.to||c.corp||'the corp'} with the ${r.ok.length} accepted item type${r.ok.length===1?'':'s'} above, asking ${int(r.total)} ISK, with ${Q.code} in the description. Quote valid for ${c.validH} hours.`;
+  $('#bbHow').textContent=`${c.draft?'Draft only — don\'t send a real contract unless the corp has agreed. ':''}Create an Item Exchange contract to ${c.to||c.corp||'the corp'} with the ${r.ok.length} accepted item type${r.ok.length===1?'':'s'} above, asking ${int(r.total)} ISK, with ${Q.code} in the description. Quote valid for ${c.validH} hours.`;
 }
 document.addEventListener('click',e=>{
   const cp=e.target.closest('[data-copy]');if(!cp)return;
-  const v={to:()=>$('#bbTo').textContent,amt:()=>String(Math.floor(BB.res.total)),code:()=>BB.q.code,link:()=>BB.q.link,all:()=>`${BB.cfg.corp} buyback quote ${BB.q.code}\nContract to: ${$('#bbTo').textContent}\nAsk: ${int(BB.res.total)} ISK\nItems: ${BB.res.ok.map(x=>`${x.n} x${int(x.qty)}`).join(', ')}\nCheck: ${BB.q.link}`}[cp.dataset.copy];
+  const v={to:()=>$('#bbTo').textContent,amt:()=>String(Math.floor(BB.res.total)),code:()=>BB.q.code,link:()=>BB.q.link,all:()=>`${BB.cfg.draft?'[DRAFT — not an official buyback, for testing only]\n':''}${BB.cfg.corp} buyback quote ${BB.q.code}\nContract to: ${$('#bbTo').textContent}\nAsk: ${int(BB.res.total)} ISK\nItems: ${BB.res.ok.map(x=>`${x.n} x${int(x.qty)}`).join(', ')}\nCheck: ${BB.q.link}`}[cp.dataset.copy];
   if(!v)return;navigator.clipboard.writeText(v()).then(()=>{const t=cp.textContent;cp.textContent='Copied';setTimeout(()=>cp.textContent=t,1200)},()=>err('Copy failed — your browser blocked clipboard access.'));
 });
 
@@ -99,7 +100,7 @@ async function bbVerify(s){
   let q;try{q=JSON.parse(b64d(s))}catch(e){out.innerHTML='<p style="color:var(--sell)">That quote link is damaged — ask for it again.</p>';return}
   await bbLoadCfg();const cfg=q.cfg?bbNorm(q.cfg):BB.cfg,age=(Date.now()-q.t)/3600e3,code='BB-'+fnv(s);
   const res=await bbPrice(q.i,cfg);const diff=q.p?res.total/q.p-1:0,same=cfgHash(cfg)===q.k;
-  out.innerHTML=`<div class="stats">${[['','Quote',code,`${esc(q.c||'')} · ${new Date(q.t).toLocaleString()}`],[age>cfg.validH?'neg':'','Age',age<1?Math.round(age*60)+' min':age.toFixed(1)+' h',age>cfg.validH?`older than the ${cfg.validH} h limit`:`within the ${cfg.validH} h limit`],['','Quoted payout',int(q.p)+' ISK',`${q.i.length} item types`],[Math.abs(diff)>0.05?'neg':'pos','Same items now',int(res.total)+' ISK',`${diff>=0?'+':''}${(diff*100).toFixed(1)}% vs the quote`]].map(([cl,l,b,x])=>`<div class="stat ${cl}"><span>${l}</span><b>${b}</b><i class="mute">${x}</i></div>`).join('')}</div>
+  out.innerHTML=`${cfg.draft?'<div class="bbdraft"><b>Draft — not official.</b> Quotes from the draft buyback are for testing only.</div>':''}<div class="stats">${[['','Quote',code,`${esc(q.c||'')} · ${new Date(q.t).toLocaleString()}`],[age>cfg.validH?'neg':'','Age',age<1?Math.round(age*60)+' min':age.toFixed(1)+' h',age>cfg.validH?`older than the ${cfg.validH} h limit`:`within the ${cfg.validH} h limit`],['','Quoted payout',int(q.p)+' ISK',`${q.i.length} item types`],[Math.abs(diff)>0.05?'neg':'pos','Same items now',int(res.total)+' ISK',`${diff>=0?'+':''}${(diff*100).toFixed(1)}% vs the quote`]].map(([cl,l,b,x])=>`<div class="stat ${cl}"><span>${l}</span><b>${b}</b><i class="mute">${x}</i></div>`).join('')}</div>
     ${!same?`<p style="color:var(--warn)">${q.cfg?'This quote was made with settings edited in the seller\'s browser, not the corp\'s — check the rates below.':'The corp\'s rates have changed since this quote was made; "now" uses the current rates.'}</p>`:''}
     <p class="note">Check the contract contains exactly these items and asks for no more than the quoted payout.</p>
     <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Payout now</th></tr></thead><tbody>${res.rows.map(x=>`<tr><td>${esc(x.n)}</td><td class="num">${int(x.qty)}</td><td class="num">${x.pay==null?'—':x.rate+'%'}</td><td class="num">${x.pay==null?`<span class="mute">${esc(x.why)}</span>`:isk(x.pay)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -109,13 +110,13 @@ $('#bvGo').onclick=()=>{const v=$('#bvIn').value.trim(),m=v.match(/#buyback\/q\/
 // ---------- settings (for whoever runs the buyback) ----------
 function bbForm(){
   const c=BB.cfg;$('#bsCorp').value=c.corp;$('#bsTo').value=c.to;$('#bsHub').innerHTML=HUBS.filter(h=>!h.struct).map(h=>`<option value="${h.k}">${esc(h.n)}</option>`).join('');$('#bsHub').value=c.hub;
-  $('#bsBasis').value=c.basis;$('#bsOre').value=c.oreMode;$('#bsYield').value=c.oreYield;$('#bsValid').value=c.validH;$('#bsNote').value=c.note||'';$('#bsEx').value=c.exclude.join('\n');
+  $('#bsBasis').value=c.basis;$('#bsOre').value=c.oreMode;$('#bsYield').value=c.oreYield;$('#bsValid').value=c.validH;$('#bsNote').value=c.note||'';$('#bsDraft').checked=!!c.draft;$('#bsEx').value=c.exclude.join('\n');
   $('#bsRates').innerHTML=BB_CATS.map(k=>`<label>${esc(k)} %<input class="inp bsRate" data-k="${esc(k)}" type="number" min="0" max="150" step="0.5" value="${+c.rates[k]||0}" style="width:110px"></label>`).join('');
   $('#bsState').innerHTML=BB.local?'<b style="color:var(--warn)">You have unpublished edits in this browser.</b> Members still see the corp\'s published settings until buyback.json in the repository is updated.':BB.corp?'These are the corp\'s published settings from buyback.json.':'No buyback.json is published yet, so everyone sees these defaults.';
 }
 function bbFromForm(){
   const rates={};document.querySelectorAll('.bsRate').forEach(i=>rates[i.dataset.k]=Math.max(0,+i.value||0));
-  return bbNorm({corp:$('#bsCorp').value.trim(),to:$('#bsTo').value.trim(),hub:$('#bsHub').value,basis:$('#bsBasis').value,oreMode:$('#bsOre').value,oreYield:+$('#bsYield').value||0,validH:Math.max(1,+$('#bsValid').value||24),note:$('#bsNote').value.trim(),exclude:$('#bsEx').value.split('\n').map(x=>x.trim()).filter(Boolean),rates});
+  return bbNorm({corp:$('#bsCorp').value.trim(),to:$('#bsTo').value.trim(),hub:$('#bsHub').value,basis:$('#bsBasis').value,oreMode:$('#bsOre').value,oreYield:+$('#bsYield').value||0,validH:Math.max(1,+$('#bsValid').value||24),note:$('#bsNote').value.trim(),draft:$('#bsDraft').checked,exclude:$('#bsEx').value.split('\n').map(x=>x.trim()).filter(Boolean),rates});
 }
 $('#bsForm').addEventListener('input',()=>{BB.cfg=bbFromForm();store.set('bbLocal',BB.cfg);BB.local=true;$('#bsState').innerHTML='<b style="color:var(--warn)">You have unpublished edits in this browser.</b> Download buyback.json and upload it to the repository to publish them.';bbPolicy();if(BB.res)BB.res=null,renderBB()});
 $('#bsDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(BB.cfg,null,1)],{type:'application/json'}));a.download='buyback.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};

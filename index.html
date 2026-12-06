@@ -55,7 +55,7 @@
     <img class="banner" src="assets/banner.jpg" alt="Heathen's Inc — mining ships among asteroids in a red nebula" width="1600" height="450">
     <h1>Live prices from every major trade hub</h1>
     <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
-    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a><a class="chip t" href="#buyback">Sell to the corp</a></div></div>
+    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a><a class="chip t" href="#buyback">Sell to the corp (draft)</a></div></div>
     <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
     <p class="note" id="idxHero" hidden></p>
     <div id="recentWrap" hidden><h3>Recently viewed</h3><div class="chips" id="recent"></div></div>
@@ -349,6 +349,7 @@
 
   <section id="v-buyback" class="card tool" hidden>
     <h1 id="bbTitle">Corp buyback</h1>
+    <div class="bbdraft" id="bbDraft" role="note"><b>Draft — not official.</b> This buyback is a work in progress and not an official Heathen's Inc program. Rates and quotes are for testing only; the corp isn't committed to paying them.</div>
     <p id="bbPolicy"></p>
     <div class="chips" id="bbRates"></div>
     <div class="seg" role="group" aria-label="Buyback" id="bbModes" style="justify-self:start"><button data-m="sell">Sell to the corp</button><button data-m="verify">Check a quote</button><button data-m="settings">Settings</button></div>
@@ -389,6 +390,7 @@
         <div class="row">
           <label>Value ore, moon ore and ice<select id="bsOre"><option value="refined">by refined minerals</option><option value="market">at the ore's own price</option></select></label>
           <label>Refining yield %<input class="inp" id="bsYield" type="number" min="0" max="100" step="0.1" style="width:110px"></label>
+          <label style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="bsDraft" style="width:18px;height:18px;accent-color:var(--acc)"> Mark as draft (not official)</label>
           <label style="flex:1 1 300px">Note shown to members<input class="inp" id="bsNote" placeholder="e.g. Contracts accepted daily. Ask Revan with questions."></label>
         </div>
         <div><div class="sub" style="margin-bottom:6px">Rate paid for each category, as % of the price above. 0 means the corp doesn't accept it.</div><div class="row" id="bsRates"></div></div>
