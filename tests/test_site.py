@@ -104,8 +104,6 @@ def test_token_refresh_runs_once_and_only_rejection_logs_out(page, base_url, esi
 
 
 def test_logout_revokes_refresh_token(page, base_url, esi):
-    esi.extra["/wallet/transactions/"] = []
-    esi.extra["/wallet/"] = 1234567.89
     login(page, base_url, ["esi-wallet.read_character_wallet.v1"])
     page.goto(base_url + "#pilot")
     page.reload()
@@ -153,3 +151,36 @@ def test_offline_copy_builds_without_csp(tmp_path):
     html = out.read_text()
     assert "Content-Security-Policy" not in html
     assert '<script src="js/' not in html
+
+
+def test_autopilot_destination_from_hub_table(page, base_url, esi):
+    login(page, base_url, ["esi-ui.write_waypoint.v1"])
+    page.goto(base_url + "#587")
+    page.reload()
+    page.wait_for_timeout(2500)
+    page.click("#hubT tr:first-child .wpb")
+    page.wait_for_timeout(600)
+    assert esi.waypoints == [(60003760, "true", "false")]  # Jita 4-4, replacing the current route
+
+
+def test_autopilot_sends_a_whole_route_in_order(page, base_url, esi):
+    login(page, base_url, ["esi-ui.write_waypoint.v1"])
+    page.goto(base_url + "#industry")
+    page.reload()
+    page.wait_for_timeout(800)
+    page.evaluate("()=>{const b=document.createElement('button');b.id='t';document.body.append(b);return sendWaypoints([60003760,60008494,60011866],b,'a test route')}")
+    assert esi.waypoints == [(60003760, "true", "false"), (60008494, "false", "false"), (60011866, "false", "false")]
+    assert "Sent 3 waypoints" in page.inner_text("#t")
+
+
+def test_autopilot_asks_for_permission_first(page, base_url, esi):
+    login(page, base_url, ["esi-wallet.read_character_wallet.v1"])
+    page.goto(base_url + "#587")
+    page.reload()
+    page.wait_for_timeout(2500)
+    page.click("#hubT tr:first-child .wpb")
+    page.wait_for_timeout(300)
+    assert "needs one more permission" in page.inner_text("#err") and esi.waypoints == []
+    page.click("#hubT tr:first-child .wpb")
+    page.wait_for_timeout(1500)
+    assert esi.sso_urls and "esi-ui.write_waypoint.v1" in esi.sso_urls[-1].replace("%2E", ".")

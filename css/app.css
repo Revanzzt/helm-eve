@@ -1419,3 +1419,5 @@ textarea:focus {
   display: grid;
   gap: 12px !important;
 }
+.wpb{margin-left:8px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;font-size:12px;line-height:1;padding:3px 6px;cursor:pointer;vertical-align:middle}
+.wpb:hover,.wpb:focus-visible{color:var(--acc);border-color:var(--acc)}

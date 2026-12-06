@@ -28,6 +28,8 @@ class MockEsi:
         self.calls = {}
         self.mode = {"token": "ok", "amarr_markup": 1.0}
         self.extra = {}  # path fragment -> response body, for test-specific endpoints
+        self.waypoints = []  # (destination_id, clear_other_waypoints, add_to_beginning) per autopilot call
+        self.sso_urls = []
 
     def count(self, k):
         self.calls[k] = self.calls.get(k, 0) + 1
@@ -40,6 +42,9 @@ class MockEsi:
         hdr = {"content-type": "application/json", "access-control-allow-origin": "*", "x-pages": "1"}
         if "login.eveonline.com" in url:
             self.count("token" if "/token" in url else "revoke" if "/revoke" in url else "sso")
+            if "/authorize" in url:
+                self.sso_urls.append(req.url)
+                return route.fulfill(status=200, body="<html>EVE login</html>", headers={"content-type": "text/html"})
             if "/revoke" in url:
                 return route.fulfill(status=200, body="", headers=hdr)
             if self.mode["token"] == "net":
@@ -51,6 +56,15 @@ class MockEsi:
                 {"access_token": jwt(["esi-wallet.read_character_wallet.v1"]), "refresh_token": "RT2", "expires_in": 1199}))
         if "esi.evetech.net" not in url:
             return route.fulfill(status=404, body="")
+        if "/wallet/transactions/" in url or "/wallet/journal/" in url:
+            return route.fulfill(status=200, body="[]", headers=hdr)
+        if "/wallet/" in url:
+            return route.fulfill(status=200, body="1234567.89", headers=hdr)
+        if "/ui/autopilot/waypoint/" in url:
+            from urllib.parse import parse_qs, urlparse
+            q = parse_qs(urlparse(req.url).query)
+            self.waypoints.append((int(q["destination_id"][0]), q["clear_other_waypoints"][0], q["add_to_beginning"][0]))
+            return route.fulfill(status=204, body="", headers={"access-control-allow-origin": "*"})
         for frag, body in self.extra.items():
             if frag in url:
                 return route.fulfill(status=200, body=json.dumps(body), headers=hdr)

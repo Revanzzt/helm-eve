@@ -269,6 +269,8 @@
         <div class="scroll"><table><thead><tr><th>Allowed premium</th><th class="num">Stops</th><th class="num">Jumps</th><th class="num">Total cost</th><th class="num">Extra cost</th></tr></thead><tbody id="brTrade"></tbody></table></div>
         <div class="note">Click a row to use it. Higher premiums let one station cover more blueprints, so you fly less but pay more.</div>
         <h3 class="h3s">Route</h3>
+        <div class="row" id="brWpRow" hidden><button type="button" class="btn pri" id="brWp">Send route to autopilot</button><span class="mute fs13">Sets these stations as waypoints in EVE, in this order, replacing your current route. EVE must be running and logged in as this character. Jumps between stops follow your in-game autopilot setting, so choose Safer there for a high-sec trip.</span></div>
+        <div class="sub" id="brWpMsg" role="status"></div>
         <div id="brStops"></div>
         <div class="note warn" id="brNone"></div>
         <div class="note">Only NPC stations are used; player structures can't be checked for docking access. Prices are live sell orders, cached for 10 minutes. Jumps use stargates from CCP's static data.</div>

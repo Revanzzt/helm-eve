@@ -1464,6 +1464,8 @@ textarea:focus {
   display: grid;
   gap: 12px !important;
 }
+.wpb{margin-left:8px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;font-size:12px;line-height:1;padding:3px 6px;cursor:pointer;vertical-align:middle}
+.wpb:hover,.wpb:focus-visible{color:var(--acc);border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -1724,6 +1726,8 @@ textarea:focus {
         <div class="scroll"><table><thead><tr><th>Allowed premium</th><th class="num">Stops</th><th class="num">Jumps</th><th class="num">Total cost</th><th class="num">Extra cost</th></tr></thead><tbody id="brTrade"></tbody></table></div>
         <div class="note">Click a row to use it. Higher premiums let one station cover more blueprints, so you fly less but pay more.</div>
         <h3 class="h3s">Route</h3>
+        <div class="row" id="brWpRow" hidden><button type="button" class="btn pri" id="brWp">Send route to autopilot</button><span class="mute fs13">Sets these stations as waypoints in EVE, in this order, replacing your current route. EVE must be running and logged in as this character. Jumps between stops follow your in-game autopilot setting, so choose Safer there for a high-sec trip.</span></div>
+        <div class="sub" id="brWpMsg" role="status"></div>
         <div id="brStops"></div>
         <div class="note warn" id="brNone"></div>
         <div class="note">Only NPC stations are used; player structures can't be checked for docking access. Prices are live sell orders, cached for 10 minutes. Jumps use stargates from CCP's static data.</div>
@@ -2025,7 +2029,8 @@ const isk = n =>
   n == null || !isFinite(n) ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const int = n => (n == null || !isFinite(n) ? '—' : Math.round(n).toLocaleString('en-US'));
 const short = n => {
-  if (n == null || !isFinite(n)) return '—';
+  if (typeof n === 'string') n = +n;
+  if (typeof n !== 'number' || !isFinite(n)) return '—';
   const a = Math.abs(n),
     f = (v, s) => (+v.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 }) + s;
   return a >= 1e12
@@ -2286,6 +2291,7 @@ async function esi(path, { ttl = 300e3, method = 'GET', body, token } = {}) {
       compatOn = false;
     }
     if (res.status === 404) return { notFound: true };
+    if (res.status === 204) return { data: null, pages: 0 };
     if (res.status === 429 || res.status === 420) {
       const e = new Error(
         `ESI asked us to slow down (${res.status === 429 ? 'rate limit' : 'error limit'}). The page pauses automatically — try again in a minute.`
@@ -3188,7 +3194,7 @@ function paintHubs() {
     if (r.e) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
     const sp = r.sell && r.buy ? (r.sell - r.buy) / r.sell : null,
       nm = netMargin(r.buy, r.sell);
-    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${nm.net == null ? '' : nm.net > 0 ? 'up' : 'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
+    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${nm.net == null ? '' : nm.net > 0 ? 'up' : 'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
   }).join('');
   const arb = $('#arb');
   if (!state.type) return;
@@ -5491,7 +5497,8 @@ function jwtPayload(t) {
 const ASSET_SCOPE = 'esi-assets.read_assets.v1',
   STRUCT_SCOPE = 'esi-markets.structure_markets.v1',
   BP_SCOPE = 'esi-characters.read_blueprints.v1',
-  OPT_SCOPES = [ASSET_SCOPE, STRUCT_SCOPE, BP_SCOPE];
+  WP_SCOPE = 'esi-ui.write_waypoint.v1',
+  OPT_SCOPES = [ASSET_SCOPE, STRUCT_SCOPE, BP_SCOPE, WP_SCOPE];
 const wantScopes = () => {
   const w = store.get('wantScopes', null);
   return w || (store.get('wantAssets', false) ? [ASSET_SCOPE] : []);
@@ -5615,6 +5622,8 @@ async function handleCallback() {
         ? ' Structure markets allowed.'
         : saved.extra.includes(BP_SCOPE)
           ? ' Blueprint access allowed.'
+          : saved.extra.includes(WP_SCOPE)
+          ? ' Autopilot access allowed — press the autopilot button again to send the route.'
           : saved.extra.includes('esi-industry.read_character_jobs.v1')
             ? ' Industry job access allowed.'
             : saved.extra.includes('esi-planets.manage_planets.v1')
@@ -6546,6 +6555,69 @@ function pilotToOre() {
   location.hash = 'ore';
   setTimeout(() => $('#orGo').click(), 50);
 }
+
+// ---------- autopilot: send waypoints to the EVE client (esi-ui.write_waypoint.v1) ----------
+// The first destination replaces the current route; the rest are added in order. Destinations can be
+// systems, stations or structures. The game must be running and logged in as that character.
+let wpBusy = false,
+  wpAsked = false; // the second press after the permission message starts EVE's login
+async function sendWaypoints(ids, btn, what, msgEl) {
+  const c = activeChar(),
+    label = btn ? btn.textContent : '';
+  const say = (t, ms) => {
+    if (!btn) return;
+    btn.textContent = t;
+    if (ms) setTimeout(() => (btn.textContent = label), ms);
+  };
+  ids = ids.filter(Boolean);
+  if (!ids.length || wpBusy) return;
+  if (!c) {
+    err('Log in with EVE Online (Pilot panel) to send routes to your autopilot.');
+    return;
+  }
+  if (!hasScope(c, WP_SCOPE)) {
+    if (wpAsked) return login([WP_SCOPE]);
+    wpAsked = true;
+    const small = btn && btn.classList.contains('wpb');
+    if (!small) say('Allow autopilot access');
+    err(
+      `Sending ${what || 'routes'} to EVE needs one more permission: setting autopilot waypoints for ${c.name}. ` +
+        `Press ${small ? 'the ➜ button' : '"Allow autopilot access"'} again to grant it. If EVE refuses, add ${WP_SCOPE} to the app's scopes on developers.eveonline.com first.`
+    );
+    return;
+  }
+  wpBusy = true;
+  err('');
+  try {
+    for (let i = 0; i < ids.length; i++) {
+      if (ids.length > 1) say(`Sending ${i + 1} of ${ids.length}…`);
+      const t = await tokenFor(c);
+      await esi(
+        `/ui/autopilot/waypoint/?add_to_beginning=false&clear_other_waypoints=${i === 0}&destination_id=${ids[i]}`,
+        { method: 'POST', token: t, ttl: 0 }
+      );
+    }
+    say(ids.length > 1 ? `Sent ${ids.length} waypoints ✓` : btn && btn.classList.contains('wpb') ? '✓' : 'Destination set ✓', 4000);
+    if (msgEl)
+      msgEl.textContent = `${ids.length > 1 ? `Sent ${ids.length} waypoints` : 'Set the destination'} to ${c.name}'s autopilot at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. If the route in game didn't change, check EVE is running and logged in as ${c.name}.`;
+  } catch (e) {
+    say(label);
+    err(
+      e.status === 403
+        ? `EVE refused the autopilot request — log in again and allow autopilot access for ${c.name}.`
+        : `Couldn't set the autopilot: ${e.message}`
+    );
+  } finally {
+    wpBusy = false;
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-wp]');
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  sendWaypoints([+b.dataset.wp], b, 'a destination', b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null);
+});
 </script>
 <script>
 // ---------- Industry: blueprint library + missing Tech 1 BPOs ----------
@@ -7319,12 +7391,14 @@ function renderBR() {
         `<tr ${t.prem === r.prem ? 'class="sel"' : ''} data-p="${t.prem}" style="cursor:pointer"><td>${t.prem === 0 ? 'Cheapest only' : 'Up to +' + t.prem + '%'}</td><td class="num">${int(t.stops.length)}</td><td class="num">${int(t.jumps)}</td><td class="num">${short(t.cost)} ISK</td><td class="num">${t.cost > r.min ? '+' + short(t.cost - r.min) : '—'}</td></tr>`
     )
     .join('');
+  $('#brWpRow').hidden = !r.stops.length;
+  $('#brWp').textContent = `Send route to autopilot (${r.stops.length} stop${r.stops.length === 1 ? '' : 's'})`;
   $('#brStops').innerHTML =
     r.stops
       .map((s, i) => {
         const y = sy(s.sys),
           c = s.items.reduce((a, x) => a + x.p, 0);
-        return `<details class="brstop" ${r.stops.length <= 6 ? 'open' : ''}><summary><b>${i + 1}.</b> <span>${esc(name(s.loc))}</span> <span class="mute">· ${esc(y[0])} ${secTxt(y[2])} · ${s.j === 0 ? (i ? 'same system' : 'start here') : s.j + ' jump' + (s.j === 1 ? '' : 's')} · ${s.items.length} blueprint${s.items.length === 1 ? '' : 's'} · ${short(c)} ISK</span> <button class="btn sm brcopy" data-i="${i}">Copy multibuy</button></summary>
+        return `<details class="brstop" ${r.stops.length <= 6 ? 'open' : ''}><summary><b>${i + 1}.</b> <span>${esc(name(s.loc))}</span> <span class="mute">· ${esc(y[0])} ${secTxt(y[2])} · ${s.j === 0 ? (i ? 'same system' : 'start here') : s.j + ' jump' + (s.j === 1 ? '' : 's')} · ${s.items.length} blueprint${s.items.length === 1 ? '' : 's'} · ${short(c)} ISK</span> <button class="btn sm brcopy" data-i="${i}">Copy multibuy</button><button class="btn sm" data-wp="${s.loc}" data-wp-msg="brWpMsg" title="Set this station as your autopilot destination in EVE">Set destination</button></summary>
       <table><tbody>${s.items
         .sort((a, b) => a.n.localeCompare(b.n))
         .map(
@@ -7413,6 +7487,15 @@ $('#brLocB').onclick = async () => {
   } catch (e) {
     err(e.message);
   }
+};
+$('#brWp').onclick = () => {
+  if (!BR.res) return;
+  sendWaypoints(
+    BR.res.stops.map(s => s.loc),
+    $('#brWp'),
+    'the buying route',
+    $('#brWpMsg')
+  );
 };
 document.addEventListener('click', e => {
   if (e.target.id === 'indPlan') brOpen(true);

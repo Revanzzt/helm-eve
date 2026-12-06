@@ -364,12 +364,14 @@ function renderBR() {
         `<tr ${t.prem === r.prem ? 'class="sel"' : ''} data-p="${t.prem}" style="cursor:pointer"><td>${t.prem === 0 ? 'Cheapest only' : 'Up to +' + t.prem + '%'}</td><td class="num">${int(t.stops.length)}</td><td class="num">${int(t.jumps)}</td><td class="num">${short(t.cost)} ISK</td><td class="num">${t.cost > r.min ? '+' + short(t.cost - r.min) : '—'}</td></tr>`
     )
     .join('');
+  $('#brWpRow').hidden = !r.stops.length;
+  $('#brWp').textContent = `Send route to autopilot (${r.stops.length} stop${r.stops.length === 1 ? '' : 's'})`;
   $('#brStops').innerHTML =
     r.stops
       .map((s, i) => {
         const y = sy(s.sys),
           c = s.items.reduce((a, x) => a + x.p, 0);
-        return `<details class="brstop" ${r.stops.length <= 6 ? 'open' : ''}><summary><b>${i + 1}.</b> <span>${esc(name(s.loc))}</span> <span class="mute">· ${esc(y[0])} ${secTxt(y[2])} · ${s.j === 0 ? (i ? 'same system' : 'start here') : s.j + ' jump' + (s.j === 1 ? '' : 's')} · ${s.items.length} blueprint${s.items.length === 1 ? '' : 's'} · ${short(c)} ISK</span> <button class="btn sm brcopy" data-i="${i}">Copy multibuy</button></summary>
+        return `<details class="brstop" ${r.stops.length <= 6 ? 'open' : ''}><summary><b>${i + 1}.</b> <span>${esc(name(s.loc))}</span> <span class="mute">· ${esc(y[0])} ${secTxt(y[2])} · ${s.j === 0 ? (i ? 'same system' : 'start here') : s.j + ' jump' + (s.j === 1 ? '' : 's')} · ${s.items.length} blueprint${s.items.length === 1 ? '' : 's'} · ${short(c)} ISK</span> <button class="btn sm brcopy" data-i="${i}">Copy multibuy</button><button class="btn sm" data-wp="${s.loc}" data-wp-msg="brWpMsg" title="Set this station as your autopilot destination in EVE">Set destination</button></summary>
       <table><tbody>${s.items
         .sort((a, b) => a.n.localeCompare(b.n))
         .map(
@@ -458,6 +460,15 @@ $('#brLocB').onclick = async () => {
   } catch (e) {
     err(e.message);
   }
+};
+$('#brWp').onclick = () => {
+  if (!BR.res) return;
+  sendWaypoints(
+    BR.res.stops.map(s => s.loc),
+    $('#brWp'),
+    'the buying route',
+    $('#brWpMsg')
+  );
 };
 document.addEventListener('click', e => {
   if (e.target.id === 'indPlan') brOpen(true);

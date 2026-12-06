@@ -726,7 +726,7 @@ function paintHubs() {
     if (r.e) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
     const sp = r.sell && r.buy ? (r.sell - r.buy) / r.sell : null,
       nm = netMargin(r.buy, r.sell);
-    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${nm.net == null ? '' : nm.net > 0 ? 'up' : 'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
+    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${nm.net == null ? '' : nm.net > 0 ? 'up' : 'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
   }).join('');
   const arb = $('#arb');
   if (!state.type) return;

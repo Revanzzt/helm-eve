@@ -62,7 +62,8 @@ function jwtPayload(t) {
 const ASSET_SCOPE = 'esi-assets.read_assets.v1',
   STRUCT_SCOPE = 'esi-markets.structure_markets.v1',
   BP_SCOPE = 'esi-characters.read_blueprints.v1',
-  OPT_SCOPES = [ASSET_SCOPE, STRUCT_SCOPE, BP_SCOPE];
+  WP_SCOPE = 'esi-ui.write_waypoint.v1',
+  OPT_SCOPES = [ASSET_SCOPE, STRUCT_SCOPE, BP_SCOPE, WP_SCOPE];
 const wantScopes = () => {
   const w = store.get('wantScopes', null);
   return w || (store.get('wantAssets', false) ? [ASSET_SCOPE] : []);
@@ -186,6 +187,8 @@ async function handleCallback() {
         ? ' Structure markets allowed.'
         : saved.extra.includes(BP_SCOPE)
           ? ' Blueprint access allowed.'
+          : saved.extra.includes(WP_SCOPE)
+          ? ' Autopilot access allowed — press the autopilot button again to send the route.'
           : saved.extra.includes('esi-industry.read_character_jobs.v1')
             ? ' Industry job access allowed.'
             : saved.extra.includes('esi-planets.manage_planets.v1')
@@ -1117,3 +1120,66 @@ function pilotToOre() {
   location.hash = 'ore';
   setTimeout(() => $('#orGo').click(), 50);
 }
+
+// ---------- autopilot: send waypoints to the EVE client (esi-ui.write_waypoint.v1) ----------
+// The first destination replaces the current route; the rest are added in order. Destinations can be
+// systems, stations or structures. The game must be running and logged in as that character.
+let wpBusy = false,
+  wpAsked = false; // the second press after the permission message starts EVE's login
+async function sendWaypoints(ids, btn, what, msgEl) {
+  const c = activeChar(),
+    label = btn ? btn.textContent : '';
+  const say = (t, ms) => {
+    if (!btn) return;
+    btn.textContent = t;
+    if (ms) setTimeout(() => (btn.textContent = label), ms);
+  };
+  ids = ids.filter(Boolean);
+  if (!ids.length || wpBusy) return;
+  if (!c) {
+    err('Log in with EVE Online (Pilot panel) to send routes to your autopilot.');
+    return;
+  }
+  if (!hasScope(c, WP_SCOPE)) {
+    if (wpAsked) return login([WP_SCOPE]);
+    wpAsked = true;
+    const small = btn && btn.classList.contains('wpb');
+    if (!small) say('Allow autopilot access');
+    err(
+      `Sending ${what || 'routes'} to EVE needs one more permission: setting autopilot waypoints for ${c.name}. ` +
+        `Press ${small ? 'the ➜ button' : '"Allow autopilot access"'} again to grant it. If EVE refuses, add ${WP_SCOPE} to the app's scopes on developers.eveonline.com first.`
+    );
+    return;
+  }
+  wpBusy = true;
+  err('');
+  try {
+    for (let i = 0; i < ids.length; i++) {
+      if (ids.length > 1) say(`Sending ${i + 1} of ${ids.length}…`);
+      const t = await tokenFor(c);
+      await esi(
+        `/ui/autopilot/waypoint/?add_to_beginning=false&clear_other_waypoints=${i === 0}&destination_id=${ids[i]}`,
+        { method: 'POST', token: t, ttl: 0 }
+      );
+    }
+    say(ids.length > 1 ? `Sent ${ids.length} waypoints ✓` : btn && btn.classList.contains('wpb') ? '✓' : 'Destination set ✓', 4000);
+    if (msgEl)
+      msgEl.textContent = `${ids.length > 1 ? `Sent ${ids.length} waypoints` : 'Set the destination'} to ${c.name}'s autopilot at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. If the route in game didn't change, check EVE is running and logged in as ${c.name}.`;
+  } catch (e) {
+    say(label);
+    err(
+      e.status === 403
+        ? `EVE refused the autopilot request — log in again and allow autopilot access for ${c.name}.`
+        : `Couldn't set the autopilot: ${e.message}`
+    );
+  } finally {
+    wpBusy = false;
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-wp]');
+  if (!b) return;
+  e.preventDefault();
+  e.stopPropagation();
+  sendWaypoints([+b.dataset.wp], b, 'a destination', b.dataset.wpMsg ? document.getElementById(b.dataset.wpMsg) : null);
+});

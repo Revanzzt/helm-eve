@@ -85,7 +85,8 @@ const isk = n =>
   n == null || !isFinite(n) ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const int = n => (n == null || !isFinite(n) ? '—' : Math.round(n).toLocaleString('en-US'));
 const short = n => {
-  if (n == null || !isFinite(n)) return '—';
+  if (typeof n === 'string') n = +n;
+  if (typeof n !== 'number' || !isFinite(n)) return '—';
   const a = Math.abs(n),
     f = (v, s) => (+v.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 }) + s;
   return a >= 1e12
@@ -346,6 +347,7 @@ async function esi(path, { ttl = 300e3, method = 'GET', body, token } = {}) {
       compatOn = false;
     }
     if (res.status === 404) return { notFound: true };
+    if (res.status === 204) return { data: null, pages: 0 };
     if (res.status === 429 || res.status === 420) {
       const e = new Error(
         `ESI asked us to slow down (${res.status === 429 ? 'rate limit' : 'error limit'}). The page pauses automatically — try again in a minute.`
