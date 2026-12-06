@@ -188,12 +188,12 @@ async function handleCallback() {
         : saved.extra.includes(BP_SCOPE)
           ? ' Blueprint access allowed.'
           : saved.extra.includes(WP_SCOPE)
-          ? ' Autopilot access allowed — press the autopilot button again to send the route.'
-          : saved.extra.includes('esi-industry.read_character_jobs.v1')
-            ? ' Industry job access allowed.'
-            : saved.extra.includes('esi-planets.manage_planets.v1')
-              ? ' Planet access allowed.'
-              : ' Hangar access allowed.';
+            ? ' Autopilot access allowed — press the autopilot button again to send the route.'
+            : saved.extra.includes('esi-industry.read_character_jobs.v1')
+              ? ' Industry job access allowed.'
+              : saved.extra.includes('esi-planets.manage_planets.v1')
+                ? ' Planet access allowed.'
+                : ' Hangar access allowed.';
     if (saved.extra && saved.extra.includes(STRUCT_SCOPE)) setTimeout(openSM, 300);
   } catch (e) {
     err(e.message);
@@ -1162,7 +1162,14 @@ async function sendWaypoints(ids, btn, what, msgEl) {
         { method: 'POST', token: t, ttl: 0 }
       );
     }
-    say(ids.length > 1 ? `Sent ${ids.length} waypoints ✓` : btn && btn.classList.contains('wpb') ? '✓' : 'Destination set ✓', 4000);
+    say(
+      ids.length > 1
+        ? `Sent ${ids.length} waypoints ✓`
+        : btn && btn.classList.contains('wpb')
+          ? '✓'
+          : 'Destination set ✓',
+      4000
+    );
     if (msgEl)
       msgEl.textContent = `${ids.length > 1 ? `Sent ${ids.length} waypoints` : 'Set the destination'} to ${c.name}'s autopilot at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. If the route in game didn't change, check EVE is running and logged in as ${c.name}.`;
   } catch (e) {
