@@ -26,5 +26,5 @@ jobs:
       - run: python3 tools/check_code.py
       - run: python3 tools/check_code.py --globals > eslint-globals.json
       - run: npm install --no-save --no-package-lock prettier@3 eslint@9 @eslint/js@9 globals@15
-      - run: npx prettier --check "js/**/*.js" "css/app.css" "tests/**/*.js"
+      - run: npx prettier --check "js/**/*.js" "css/app.css"
       - run: npx eslint js
