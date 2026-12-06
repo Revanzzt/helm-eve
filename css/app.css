@@ -210,3 +210,9 @@ tr.grp td{background:var(--panel2);border-top:1px solid var(--line);padding-top:
 .tabs{overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{display:none}
 .tabs a{flex:0 0 auto}
+tr.sel td{background:#3b2a14}
+.brreg{gap:6px;cursor:pointer}.brreg input{width:16px;height:16px;accent-color:var(--acc)}
+.brstop{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--panel2)}
+.brstop summary{padding:10px 12px;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.brstop summary .brcopy{margin-left:auto}
+.brstop table{margin:0 0 6px}

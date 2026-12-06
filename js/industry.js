@@ -61,7 +61,7 @@ async function indPrices(){
 }
 
 // ---------- rendering ----------
-function indTab(t){IND.tab=t;store.set('indTab',t);document.querySelectorAll('#indModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===t));$('#indLib').hidden=t!=='lib';$('#indMiss').hidden=t!=='miss';renderIndustry()}
+function indTab(t){IND.tab=t;store.set('indTab',t);document.querySelectorAll('#indModes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===t));$('#indLib').hidden=t!=='lib';$('#indMiss').hidden=t!=='miss';$('#indRoute').hidden=t!=='route';renderIndustry()}
 function renderIndustry(){
   if(state.view!=='industry')return;
   const all=Object.values(chars()),act=$('#indActs'),c=activeChar();
@@ -76,7 +76,7 @@ function renderIndustry(){
   if(IND.errs.length)st.push(`<span style="color:var(--warn)">${esc(IND.errs.join(' · '))}</span>`);
   $('#indMsg').innerHTML=st.join(' ');
   if(c&&!anyScope&&!IND.rows)$('#indMsg').innerHTML=`Blueprint access is a separate, read-only permission. If EVE refuses it, add <code>${BP_SCOPE}</code> to the app's scopes on developers.eveonline.com first.`;
-  if(IND.tab==='lib')renderLib();else renderMiss();
+  if(IND.tab==='lib')renderLib();else if(IND.tab==='miss')renderMiss();else renderRoute();
 }
 
 function libFiltered(){
@@ -132,7 +132,7 @@ async function renderMiss(){
   const LIM=2000;
   $('#indMissT').innerHTML=v.slice(0,LIM).map(b=>`<tr><td><a class="il nm" href="#${b.prod}" title="Open the market page for ${esc(b.pn)}"><img src="${BPIMG(b.id)}" alt="" onerror="this.style.visibility='hidden'"><span>${esc(b.n)}</span></a></td><td>${esc(b.cat)}</td><td>${esc(b.grp)}</td><td class="num">${isk(prices.get(b.id)||null)}</td></tr>`).join('')||`<tr><td colspan="4" class="empty">${IND.rows?'You own every Tech 1 blueprint in this selection.':'Nothing matches.'}</td></tr>`;
   $('#indMissNote').textContent=(v.length>LIM?`Showing the first ${int(LIM)} of ${int(v.length)}. `:'')+'Tech 1 blueprint originals that NPCs sell on the market, from CCP\'s static data. Prices are CCP\'s average traded price, a guide only — NPC sell prices vary a little by station. Copies you own don\'t count; only originals do.';
-  IND.missView=v;
+  IND.missView=v;$('#indPlan').textContent=`Plan buying route for ${int(v.length)}`;$('#indPlan').disabled=!v.length;
 }
 
 // ---------- events ----------

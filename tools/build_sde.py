@@ -12,6 +12,8 @@ compact JSON files into data/ for the site to load on demand:
   data/typematerials.json  typeID -> [[materialTypeID, quantity], ...]   (reprocessing output per portion)
   data/schematics.json     schematicID -> {n, c, in: [[typeID, qty]], out: [typeID, qty]}
   data/market.json         [[typeID, name], ...] every item sold on the market (site search)
+  data/systems.json        systemID -> [name, regionID, security, [gate neighbour systemIDs]]  (k-space)
+  data/regions.json        regionID -> name
 
 Only types that are published, or used by a blueprint, reprocessing output or
 PI schematic, are kept, to keep the files small.
@@ -27,6 +29,8 @@ OUT = ROOT / "data"
 INDEX_URL = "https://sde.evetech.net/tranquility/latest/"
 UA = "HeathensEvePrices-SDE-builder/1.0 (+https://github.com/Revanzzt/HeathensEvePrices)"
 TABLES = ["types", "groups", "categories", "blueprints", "typeMaterials", "planetSchematics"]
+LOCAL = False
+MAP_TABLES = ["mapSolarSystems", "mapStargates", "mapRegions"]   # optional: the rest still builds without them
 
 
 def fetch(url, tries=4):
@@ -78,9 +82,10 @@ def read_jsonl(text):
 def load_tables(source):
     data, release = {}, {}
     if source:
-        for t in TABLES:
+        for t in TABLES + MAP_TABLES:
             p = pathlib.Path(source) / f"{t}.jsonl"
-            data[t] = list(read_jsonl(p.read_text(encoding="utf-8")))
+            if p.exists() or t in TABLES:
+                data[t] = list(read_jsonl(p.read_text(encoding="utf-8")))
         release = {"release": "local", "build": None}
     else:
         raw, final = fetch(INDEX_URL)
@@ -91,7 +96,7 @@ def load_tables(source):
         missing = [t for t in TABLES if t not in urls]
         if missing:
             raise SystemExit(f"Release index is missing tables: {missing}. Found: {sorted(urls)[:40]}")
-        for t in TABLES:
+        for t in TABLES + [m for m in MAP_TABLES if m in urls]:
             u = urls[t]
             if not u.startswith("http"):
                 u = final.rstrip("/") + "/" + u.lstrip("/")
@@ -182,6 +187,34 @@ def build(data):
             "schematics": sch, "market": market}
 
 
+def build_map(data):
+    """Star map for route planning: k-space systems, security and stargate links."""
+    systems = {}
+    for r in data["mapSolarSystems"]:
+        sid = key(r, "solarSystemID")
+        if sid >= 31000000:  # wormhole space has no stargates
+            continue
+        systems[sid] = [en(r.get("name") or r.get("solarSystemName")), r.get("regionID"),
+                        round(float(r.get("securityStatus", r.get("security", 0)) or 0), 3), []]
+    gate_sys = {key(g, "stargateID"): g.get("solarSystemID") for g in data["mapStargates"]}
+    for g in data["mapStargates"]:
+        a, d = g.get("solarSystemID"), g.get("destination") or {}
+        b = d.get("solarSystemID") if isinstance(d, dict) else None
+        if b is None:
+            b = gate_sys.get(d.get("stargateID") if isinstance(d, dict) else d)
+        if a in systems and b in systems and b not in systems[a][3]:
+            systems[a][3].append(b)
+    for v in systems.values():
+        v[3].sort()
+    used = {v[1] for v in systems.values()}
+    regions = {key(r, "regionID"): en(r.get("name") or r.get("regionName")) for r in data["mapRegions"] if key(r, "regionID") in used}
+    links = sum(len(v[3]) for v in systems.values())
+    if len(systems) < 1000 and not LOCAL:
+        raise ValueError(f"only {len(systems)} systems")
+    print(f"  map: {len(systems):,} systems, {links // 2:,} gate links, {len(regions)} regions")
+    return {"systems": systems, "regions": regions}
+
+
 def write(files, release):
     OUT.mkdir(exist_ok=True)
     changed = False
@@ -206,10 +239,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", help="directory with <table>.jsonl files instead of downloading")
     a = ap.parse_args()
+    global LOCAL
+    LOCAL = bool(a.source)
     data, release = load_tables(a.source)
     print("Records:", {k: len(v) for k, v in data.items()})
     try:
         files = build(data)
+        if all(t in data for t in MAP_TABLES):
+            try:
+                files.update(build_map(data))
+            except Exception as e:  # keep last week's map rather than failing the whole build
+                print(f"Map data skipped: {e!r}", file=sys.stderr)
+                for t in MAP_TABLES:
+                    if data[t]:
+                        print(f"Sample {t}: {json.dumps(data[t][0])[:600]}", file=sys.stderr)
+        else:
+            print("Map tables not in this release; keeping existing systems.json", file=sys.stderr)
     except Exception:
         for t, rows in data.items():  # show one record per table to make schema changes easy to diagnose
             if rows:

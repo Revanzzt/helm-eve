@@ -25,6 +25,7 @@ Another market tracker for EVE Online. It runs entirely in your browser and read
 - **Reprocessing value of anything.** Every item page that can be reprocessed shows what its materials are worth at the selected hub and whether reprocessing beats selling. Modules, ships and loot use the scrapmetal yield (50%, +2% per Scrapmetal Processing level). Appraisal adds a Reprocess column and a "best of sell or reprocess" total.
 - **Industry: blueprint library.** Every blueprint your logged-in characters own, grouped by station or structure, with original or copy, ME/TE, runs left and the container it's in. Filter by name, type, category, location and character. Needs the read-only `esi-characters.read_blueprints.v1` permission (add it to the EVE app's scopes on developers.eveonline.com).
 - **Missing T1 BPOs.** Every Tech 1 blueprint original NPCs sell on the market that none of your characters owns, by category, with an estimated total cost and a multibuy list to copy. Works without logging in as a full list.
+- **BPO buying route.** Plans where to buy the missing blueprints you picked: finds sellers in the regions you tick, chooses the fewest, closest NPC stations (paying up to a set premium over the cheapest seller to skip stops), and orders them by jumps from your start system, high-sec only if you like. Shows the price-vs-jumps trade-off and a multibuy list per stop. Jumps come from the star map in CCP's static data.
 - **EVE login (My pilot).** Log in with your EVE account (read-only, PKCE; your login stays in your browser and is never included in backups). It fills in skills and standings, shows your market orders with outbid checks and the price to beat, profit from recent wallet transactions, and your 30-day mining ledger, which can go straight into the Ore seller. Supports several characters.
 - **Ore from your hangars.** When logged in (with the optional `esi-assets.read_assets.v1` permission), the Ore seller finds asteroid ore in your hangars, containers and ships, grouped by station or structure, and prices any location in one click.
 - **Outbid alerts.** While the page is open, every logged-in character's market orders are checked every 5 minutes. When one is undercut you get a banner, sound, flashing tab and optional desktop notification with the price to beat.
@@ -60,6 +61,7 @@ Blueprints, reprocessing outputs and PI schematics come from CCP's Static Data E
 | `js/tools.js` | Appraisal, scanner, Ore seller, reprocessing tables, compression profits |
 | `js/pilot.js` | EVE login, My pilot, outbid alerts, extra markets, ore in hangars |
 | `js/industry.js` | Industry tab: blueprint library, missing Tech 1 BPOs |
+| `js/bporoute.js` | BPO buying route planner |
 | `js/app.js` | Order helper, price alerts, backup, watchlist, routing, start-up |
 | `assets/` | Logo, banner and emblem |
 | `tools/build_single.py` | Rebuilds `dist/` (the single-file copy) |
