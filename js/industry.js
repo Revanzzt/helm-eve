@@ -166,7 +166,7 @@ function renderIndustry() {
     c = activeChar();
   if (location.protocol === 'file:') {
     act.innerHTML =
-      '<span class="mute">The Industry tab needs the hosted site: <a class="il" href="https://revanzzt.github.io/HeathensEvePrices/#industry">revanzzt.github.io/HeathensEvePrices</a></span>';
+      '<span class="mute">The Industry tab needs the hosted site: <a class="il" href="https://revanzzt.github.io/helm-eve/#industry">revanzzt.github.io/helm-eve</a></span>';
     return;
   }
   const anyScope = all.some(x => hasScope(x, BP_SCOPE));

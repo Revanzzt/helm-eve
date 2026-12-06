@@ -2267,7 +2267,7 @@ async function pool(list, n, fn) {
 // ---------- ESI with cache ----------
 const cache = new Map();
 // ---------- ESI hardening: identify the app, time out stalled requests, respect rate and error limits ----------
-const ESI_UA = 'HELM/1.2 (+https://github.com/Revanzzt/HeathensEvePrices)';
+const ESI_UA = 'HELM/1.2 (+https://github.com/Revanzzt/helm-eve)';
 const ESI_TIMEOUT = 25000;
 // CCP asks apps to send X-Compatibility-Date (the date the code was last checked against ESI). It's sent only on requests
 // that already need a CORS preflight (logged-in and POST), so public price lookups don't gain an extra round trip each.
@@ -2596,7 +2596,7 @@ function sde(name) {
         delete SDE.p[name];
         throw location.protocol === 'file:'
           ? new Error(
-              'Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/HeathensEvePrices/'
+              'Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/helm-eve/'
             )
           : e;
       });
@@ -5799,7 +5799,7 @@ const wantScopes = () => {
 };
 async function login(extra = []) {
   if (location.protocol === 'file:') {
-    err('EVE login only works on the hosted site — open https://revanzzt.github.io/HeathensEvePrices/ to log in.');
+    err('EVE login only works on the hosted site — open https://revanzzt.github.io/helm-eve/ to log in.');
     return;
   }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -6176,7 +6176,7 @@ function renderPilotCard() {
     $('#orHang').textContent = hasScope(c, ASSET_SCOPE) ? 'Load ore from my hangars' : 'Allow hangar access';
   if (!c) {
     box.innerHTML = `<h2>Pilot</h2><div class="sub">Log in with EVE Online for your own orders, trading profit and mining ledger. Skills and standings fill in automatically. Read-only; your login stays in this browser.</div>
-      ${location.protocol === 'file:' ? `<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="https://revanzzt.github.io/HeathensEvePrices/">revanzzt.github.io/HeathensEvePrices</a></div>` : `<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
+      ${location.protocol === 'file:' ? `<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="https://revanzzt.github.io/helm-eve/">revanzzt.github.io/helm-eve</a></div>` : `<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
       ${PILOT.msg ? `<div class="sub" style="margin-top:8px">${esc(PILOT.msg)}</div>` : ''}`;
     return;
   }
@@ -7156,7 +7156,7 @@ function renderIndustry() {
     c = activeChar();
   if (location.protocol === 'file:') {
     act.innerHTML =
-      '<span class="mute">The Industry tab needs the hosted site: <a class="il" href="https://revanzzt.github.io/HeathensEvePrices/#industry">revanzzt.github.io/HeathensEvePrices</a></span>';
+      '<span class="mute">The Industry tab needs the hosted site: <a class="il" href="https://revanzzt.github.io/helm-eve/#industry">revanzzt.github.io/helm-eve</a></span>';
     return;
   }
   const anyScope = all.some(x => hasScope(x, BP_SCOPE));

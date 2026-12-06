@@ -4,7 +4,7 @@
 
 Built for **Heathen's Inc**.
 
-**Live site: https://revanzzt.github.io/HeathensEvePrices/**
+**Live site: https://revanzzt.github.io/helm-eve/**
 
 Another market tracker for EVE Online. It runs entirely in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server and no cost. Logging in with EVE is optional.
 
@@ -49,7 +49,7 @@ All requests identify the app with CCP's `user_agent` parameter. Market data is 
 
 ## Use
 
-Open **https://revanzzt.github.io/HeathensEvePrices/**.
+Open **https://revanzzt.github.io/helm-eve/**.
 
 For an offline copy, download [`dist/helm.html`](dist/helm.html) and open it in Chrome, Edge or Firefox. It's the whole site in one file. EVE login only works on the hosted site, because CCP's login has to return to a web address.
 

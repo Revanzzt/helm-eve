@@ -185,7 +185,7 @@ async function pool(list, n, fn) {
 // ---------- ESI with cache ----------
 const cache = new Map();
 // ---------- ESI hardening: identify the app, time out stalled requests, respect rate and error limits ----------
-const ESI_UA = 'HELM/1.2 (+https://github.com/Revanzzt/HeathensEvePrices)';
+const ESI_UA = 'HELM/1.2 (+https://github.com/Revanzzt/helm-eve)';
 const ESI_TIMEOUT = 25000;
 // CCP asks apps to send X-Compatibility-Date (the date the code was last checked against ESI). It's sent only on requests
 // that already need a CORS preflight (logged-in and POST), so public price lookups don't gain an extra round trip each.
@@ -514,7 +514,7 @@ function sde(name) {
         delete SDE.p[name];
         throw location.protocol === 'file:'
           ? new Error(
-              'Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/HeathensEvePrices/'
+              'Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/helm-eve/'
             )
           : e;
       });
