@@ -356,3 +356,61 @@ def test_fee_source_without_login(page, base_url):
     page.goto(base_url)
     page.wait_for_timeout(500)
     assert "Log in under My pilot" in page.inner_text("#fSrc")
+
+
+# ---- Mining tab ----
+def test_mining_yield_maths(page, base_url):
+    page.goto(base_url + "#mine")
+    page.wait_for_timeout(400)
+    r = page.evaluate("""()=>{
+      const out={};
+      out.rate=mnRate({amt:100,cyc:60,k:2});                       // 200 m³/min
+      Object.assign(MN,{up:85,boost:0,hold:0,trip:0}); out.plain=mnHour(200,true);
+      Object.assign(MN,{boost:20}); out.boost=mnHour(200,true); out.unboosted=mnHour(200,false);
+      Object.assign(MN,{boost:0,up:100,hold:10000,trip:5}); out.trips=mnHour(200,false);
+      return out}""")
+    assert r["rate"] == 200
+    assert abs(r["plain"] - 200 * 60 * 0.85) < 1e-6
+    assert abs(r["boost"] - 200 / 0.8 * 60 * 0.85) < 1e-6 and abs(r["unboosted"] - r["plain"]) < 1e-6
+    assert abs(r["trips"] - 200 * 60 * 50 / 55) < 1e-6  # 50 min to fill 10,000 m³, then a 5 min trip
+
+
+def test_mining_picks_base_ores_unless_variants_asked(page, base_url):
+    page.goto(base_url + "#mine")
+    names = page.evaluate("""async()=>{await sdeReady();const n=(k,v)=>mnOres(k,v).map(x=>x.n);
+      return {ore:n('ore',false),oreV:n('ore',true),moon:n('moon',false),ice:n('ice',false)}}""")
+    assert "Veldspar" in names["ore"] and "Veldspar II-Grade" not in names["ore"]
+    assert "Veldspar II-Grade" in names["oreV"]
+    assert "Cobaltite" in names["moon"] and "Copious Cobaltite" not in names["moon"]
+    assert "Blue Ice" in names["ice"] and "Blue Ice IV-Grade" not in names["ice"]
+    assert not any(n.lower().startswith(("compressed", "batch compressed")) for v in names.values() for n in v)
+
+
+def test_mining_prices_ores_and_compares_a_booster(page, base_url, esi):
+    page.goto(base_url + "#mine")
+    page.wait_for_timeout(400)
+    page.fill("#mnMiners tr:first-child [data-f=amt]", "100")
+    page.fill("#mnMiners tr:first-child [data-f=cyc]", "60")
+    page.click("#mnAdd")
+    page.fill("#mnMiners tr:last-child [data-f=amt]", "100")
+    page.fill("#mnMiners tr:last-child [data-f=cyc]", "60")
+    page.fill("#mnUp", "100")
+    page.click("#mnGo")
+    page.locator("#mnMsg", has_text="ores priced").wait_for(timeout=20000)
+    row = page.locator("#mnT tr", has=page.locator("a", has_text="Veldspar")).first
+    cells = row.locator("td").all_inner_texts()
+    # mock buy orders are 95% of the item's price: Veldspar 20 → 19 ISK a unit; at 0.1 m³ that's 190 ISK/m³,
+    # less 4.2% sales tax (Accounting IV). Compressed Veldspar has the default 100 → 95 a unit, per raw unit's m³.
+    st = 0.075 * (1 - 0.11 * 4)
+    num = lambda c: int(c.replace(",", ""))
+    assert num(cells[4]) == round(190 * (1 - st))
+    assert num(cells[5]) == round(950 * (1 - st))
+    assert cells[1] == "Compressed" and num(cells[2]) == num(cells[5])
+    assert num(cells[6]) < num(cells[4])  # refined Tritanium at 4.75 ISK is worth less here
+    # two miners at 200 m³/min, 100% uptime → 24,000 m³/h shown in the stats
+    assert "24,000" in page.inner_text("#mnStats")
+    assert "Enter the boost" in page.inner_text("#mnCmp")
+    page.fill("#mnBoost", "50")  # halves the cycle: the booster adds as much as both miners mine
+    page.select_option("#mnPick", label=page.locator("#mnPick option", has_text="Veldspar —").first.inner_text())
+    t = page.inner_text("#mnCmp")
+    assert "The booster earns more" in t and "Veldspar" in t

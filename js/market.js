@@ -362,7 +362,7 @@ function err(m) {
 }
 function view(v) {
   state.view = v;
-  ['home', 'item', 'appraise', 'scan', 'ore', 'industry', 'pi', 'buyback', 'pilot'].forEach(
+  ['home', 'item', 'appraise', 'scan', 'mine', 'ore', 'industry', 'pi', 'buyback', 'pilot'].forEach(
     x => ($('#v-' + x).hidden = x !== v)
   );
   document
@@ -380,6 +380,7 @@ function view(v) {
       home: 'HELM — Heathen EVE Logistics & Markets',
       appraise: 'Appraisal · HELM',
       scan: 'Scanner · HELM',
+      mine: 'Mining · HELM',
       ore: 'Ore seller · HELM',
       industry: 'Industry · HELM',
       pi: 'Planetary Industry · HELM',
@@ -389,6 +390,7 @@ function view(v) {
   if (v === 'pilot') renderPilotView();
   if (v === 'industry') openIndustry();
   if (v === 'pi') openPi();
+  if (v === 'mine') openMine();
   if (v === 'item') requestAnimationFrame(drawChart);
 }
 

@@ -1537,3 +1537,16 @@ textarea:focus {
   border-width: 0 2px 2px 0;
   border-bottom-right-radius: 12px;
 }
+
+/* Mining tab */
+#mnT td.hi {
+  color: var(--acc);
+}
+#mnMiners .inp {
+  padding: 6px 8px;
+}
+.mnul {
+  margin: 8px 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}

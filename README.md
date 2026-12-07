@@ -21,6 +21,7 @@ HELM runs entirely in your browser and reads live data from CCP's public [ESI AP
 - **Price alerts.** Checked every 5 minutes while the page is open. A triggered alert plays a sound, flashes the tab title and can show a desktop notification.
 - **Recorded prices.** Watchlist items get their best sell and buy saved every 5 minutes. You see 24h trend lines in the watchlist and a Recorded chart on item pages.
 - **Appraisal.** Paste inventory, cargo, contracts or EFT fittings to get sell value, buy value, after-tax value and volume.
+- **Mining.** Which ore is worth mining. Enter each miner's yield from the game (a fitted strip miner's Show Info → Mining amount and Activation time, which already include skills, ship, rigs, implants and crystals), plus uptime, ore hold and unload trip time, and a fleet boost's cycle time cut. It prices every asteroid ore, moon ore or ice type (grade variants optional) at a hub's buy orders as raw, compressed and refined, ranks them by ISK per m³ and per hour for your fleet, shows how many hours of your mining the buy orders near the top price can take, and works out whether a booster earns more than putting that character in another mining ship. Miners start from your logged-in characters.
 - **Ore seller.** Plans bulk ore sales by working down the buy orders at every hub and those whose range reaches your home system. It compares raw and compressed ore, counts hauler trips and jumps, finds the best split across places, and compares against listing a sell order. A Sell vs refine table compares the best sale with the best refined sale for each ore (including selling each mineral at its own best hub), with a verdict and the best mix across your whole load.
 - **Compression profits.** Finds ore, ice and gas where the compressed form pays more. It shows the extra per unit for compressing your own ore, and buy raw → compress → sell compressed opportunities, at one hub or across all hubs.
 - **Reprocessing.** Your refining setup (facility, rig, space, skills, implant, tax) gives your yield. The Ore seller then compares refining and selling minerals against selling raw or compressed, and Compression profits shows each ore's refined value per unit. Covers asteroid ore (including II–IV-Grade), moon ore (all variants) and ice, with separate ore, moon ore and ice processing skills. Ore yields come from CCP's static data, with built-in tables as a fallback.
@@ -97,6 +98,7 @@ python -m pytest -q tests
 | `js/manufacture.js` | Build calculator and industry jobs |
 | `js/pi.js` | Planetary Industry: margins and colonies |
 | `js/buyback.js` | Corp buyback quotes, quote checking and settings |
+| `js/mining.js` | Mining tab: ISK per m³ and per hour, booster vs. another miner |
 | `buyback.json` | The corp's published buyback rates |
 | `tests/` | Browser tests with a mock ESI (see Tests) |
 | `tools/fetch_fonts.py` | Downloads the web fonts into `assets/fonts/` |
