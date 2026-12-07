@@ -6,7 +6,7 @@ Built for **Heathen's Inc**.
 
 **Live site: https://revanzzt.github.io/helm-eve/**
 
-Another market tracker for EVE Online. It runs entirely in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server and no cost. Logging in with EVE is optional.
+HELM runs entirely in your browser and reads live data from CCP's public [ESI API](https://esi.evetech.net/). There's no server and no cost. Logging in with EVE is optional.
 
 ## Features
 
