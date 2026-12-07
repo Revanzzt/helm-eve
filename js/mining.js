@@ -419,7 +419,10 @@ function mnSpark(s, t) {
     W = 70,
     H = 18,
     pts = s
-      .map((v, i) => `${((i / (s.length - 1)) * W).toFixed(1)},${(H - 1 - ((v - lo) / (hi - lo || 1)) * (H - 2)).toFixed(1)}`)
+      .map(
+        (v, i) =>
+          `${((i / (s.length - 1)) * W).toFixed(1)},${(H - 1 - ((v - lo) / (hi - lo || 1)) * (H - 2)).toFixed(1)}`
+      )
       .join(' ');
   return `<svg class="mnsp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${t > 0 ? 'var(--buy)' : t < 0 ? 'var(--sell)' : 'var(--mute)'}" stroke-width="1.5"/></svg>`;
 }
@@ -557,7 +560,8 @@ function renderLedger() {
   $('#mnLed').innerHTML = out
     .map(({ c, led, err: e }) => {
       if (e) return `<tr><td>${esc(c.name)}</td><td colspan="8" class="mute">${esc(e)}</td></tr>`;
-      if (!led.length) return `<tr><td>${esc(c.name)}</td><td colspan="8" class="mute">Nothing mined in the last 30 days.</td></tr>`;
+      if (!led.length)
+        return `<tr><td>${esc(c.name)}</td><td colspan="8" class="mute">Nothing mined in the last 30 days.</td></tr>`;
       let m3 = 0,
         isk = 0,
         known = 0;
