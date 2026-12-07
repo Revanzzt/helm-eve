@@ -443,7 +443,15 @@ $('#scGo').onclick = async () => {
         l30 = hist.slice(-30),
         vol = l30.length ? l30.reduce((a, p) => a + p.volume, 0) / 30 : 0,
         avgP = l30.length ? l30.reduce((a, p) => a + p.average, 0) / l30.length : 0;
-      SC.rows.push({ id: it.id, n: it.name, buy: b.buy, sell: b.sell, vol, isk: vol * avgP, odd: scOdd(b, tradedBand(hist)) });
+      SC.rows.push({
+        id: it.id,
+        n: it.name,
+        buy: b.buy,
+        sell: b.sell,
+        vol,
+        isk: vol * avgP,
+        odd: scOdd(b, tradedBand(hist)),
+      });
     } catch (e) {
       fails++;
     }
