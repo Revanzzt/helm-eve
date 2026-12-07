@@ -104,11 +104,7 @@ function renderHome() {
           : [5, `<b>${n}</b>: ore hold full in ${ago2(d.miner.end - now)}`, '#mine']
       );
     if (d.next && d.next.e.end - now < 2 * 3600e3)
-      act.push([
-        4,
-        `<b>${n}</b>: extractor on ${esc(d.next.p.name)} stops in ${ago2(d.next.e.end - now)}`,
-        '#pi',
-      ]);
+      act.push([4, `<b>${n}</b>: extractor on ${esc(d.next.p.name)} stops in ${ago2(d.next.e.end - now)}`, '#pi']);
   });
   // ore hold timers for miners that aren't logged-in characters
   (MN.miners || [])
@@ -140,7 +136,8 @@ function renderHome() {
   }).join('');
   // best results from this session's scans
   const ore = MNX.rows && MNX.rows.length ? MNX.rows.reduce((a, r) => (r.best > a.best ? r : a)) : null,
-    trade = typeof SCH !== 'undefined' && SCH.rows.length ? SCH.rows.reduce((a, r) => (r.profit > a.profit ? r : a)) : null;
+    trade =
+      typeof SCH !== 'undefined' && SCH.rows.length ? SCH.rows.reduce((a, r) => (r.profit > a.profit ? r : a)) : null;
   $('#dashBest').innerHTML = [
     ore
       ? `<a class="chip t" href="#mine">Best ore: <b>${esc(ore.n)}</b> · ${int(ore.best)} ISK/m³ ${esc(ore.via.toLowerCase())} at ${esc(MNX.hub ? MNX.hub.n : '')}</a>`
