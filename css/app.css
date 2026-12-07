@@ -1556,3 +1556,18 @@ textarea:focus {
   color: var(--warn);
   cursor: help;
 }
+.mntm {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  display: inline-block;
+  min-width: 52px;
+}
+.mntm.full {
+  color: var(--acc);
+}
+.mnsp {
+  vertical-align: middle;
+}
+.nowrap {
+  white-space: nowrap;
+}

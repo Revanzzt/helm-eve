@@ -476,3 +476,48 @@ def test_scanner_hub_to_hub_buys_from_sell_orders_and_sells_into_buy_orders(page
     # station trading keeps the place-orders maths, under clearer column names
     page.click("#scModes [data-m=station]")
     assert "Your buy order" in page.inner_text("#scStation thead") and page.is_hidden("#scHaul")
+
+
+def test_mining_hold_fill_time_and_countdown(page, base_url):
+    page.goto(base_url + "#mine")
+    page.wait_for_timeout(400)
+    r = page.evaluate("""()=>{Object.assign(MN,{up:100,boost:0});const m={amt:100,cyc:60,k:2,hold:12000};
+      const a=mnFill(m); MN.boost=20; const b=mnFill(m); MN.boost=0; return [a,b]}""")
+    assert r == [60, 48]  # 12,000 m³ at 200 m³/min; a 20% shorter cycle mines 250 m³/min
+    # a real countdown: a 5 m³ hold at 200 m³/min is full in 1.5 s, then it alerts
+    page.evaluate("()=>{window.__full=[];attention=(n,f)=>window.__full.push(f)}")
+    page.fill("#mnUp", "100")
+    page.fill("#mnMiners tr:first-child [data-f=n]", "Obi")
+    page.fill("#mnMiners tr:first-child [data-f=amt]", "100")
+    page.fill("#mnMiners tr:first-child [data-f=cyc]", "60")
+    page.fill("#mnMiners tr:first-child [data-f=hold]", "5")
+    assert page.inner_text("#mnMiners tr:first-child [data-fill]") == "1 min"
+    page.click("#mnMiners tr:first-child [data-start]")
+    assert page.inner_text("#mnMiners tr:first-child [data-left]") in ("0:01", "0:02")
+    page.locator("#mnMiners tr:first-child [data-left]", has_text="Full").wait_for(timeout=5000)
+    assert page.evaluate("window.__full") == ["Obi: hold full"]
+    assert page.inner_text("#mnMiners tr:first-child [data-stop]") == "Restart"
+
+
+def test_mining_trend_compares_last_week_with_the_weeks_before(page, base_url):
+    page.goto(base_url + "#mine")
+    t = page.evaluate("()=>[mnTrend(Array(23).fill(100).concat(Array(7).fill(110))), mnTrend([1,2,3])]")
+    assert abs(t[0] - 0.10) < 1e-9 and t[1] is None
+
+
+def test_mining_ledger_check(page, base_url, esi):
+    esi.extra["/mining/"] = [
+        {"date": "2026-11-20", "quantity": 6000, "solar_system_id": 30002510, "type_id": 1228},
+        {"date": "2026-11-21", "quantity": 4000, "solar_system_id": 30002510, "type_id": 1228},
+    ]  # 10,000 Scordite (0.15 m³) = 1,500 m³ over 2 days
+    login(page, base_url, ["esi-industry.read_character_mining.v1"])
+    page.goto(base_url + "#mine")
+    page.wait_for_timeout(500)
+    page.click("#mnGo")
+    page.locator("#mnMsg", has_text="ores priced").wait_for(timeout=20000)
+    page.click("#mnLedGo")
+    page.locator("#mnLedMsg", has_text="valued at").wait_for(timeout=10000)
+    cells = page.locator("#mnLed tr").first.locator("td").all_inner_texts()
+    assert cells[0] == "Revan Heathen" and cells[1] == "1,500" and cells[2] == "2" and cells[3] == "750"
+    assert cells[7] == "Scordite"
+    assert cells[8].startswith("+") and "on " in cells[8]  # a better ore than Scordite is on the list
