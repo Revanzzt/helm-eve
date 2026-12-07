@@ -72,7 +72,16 @@ function mnDefaults() {
     .filter(Boolean);
   MN.miners = (names.length ? names : ['Miner 1']).map(n => mnNew(n));
 }
-const mnNew = n => ({ uid: Math.random().toString(36).slice(2, 10), n, amt: '', cyc: '', k: 2, cc: 1, cb: 200, hold: '' });
+const mnNew = n => ({
+  uid: Math.random().toString(36).slice(2, 10),
+  n,
+  amt: '',
+  cyc: '',
+  k: 2,
+  cc: 1,
+  cb: 200,
+  hold: '',
+});
 const mnRateTxt = m => (mnRate(m) ? (+mnRate(m).toFixed(1)).toLocaleString('en-US') : '—');
 function mnTimerCell(m) {
   if (!m.end)

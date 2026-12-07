@@ -119,9 +119,7 @@ async function routeRisk(aSys, bSys, flag, value) {
   return { path, kills, worst, minSec, lvl, txt, why };
 }
 const riskCell = r =>
-  r == null
-    ? '<span class="mute">—</span>'
-    : `<span class="risk ${r.lvl}" title="${esc(r.why)}">${esc(r.txt)}</span>`;
+  r == null ? '<span class="mute">—</span>' : `<span class="risk ${r.lvl}" title="${esc(r.why)}">${esc(r.txt)}</span>`;
 const secTxt = s => {
   const v = Math.max(0, Math.round(s * 10) / 10);
   return `<span style="color:${v >= 0.5 ? 'var(--buy)' : v > 0 ? 'var(--warn)' : 'var(--sell)'}">${v.toFixed(1)}</span>`;
