@@ -518,7 +518,8 @@ async function scHaul(list, my) {
   bar.style.width = '0';
   $('#scMsg').textContent = 'Working out jumps between hubs…';
   for (const a of hubs)
-    for (const b of hubs) if (a !== b && a.sys && b.sys) J.set(a.k + b.k, await routeLen(a.sys, b.sys, flag).catch(() => null));
+    for (const b of hubs)
+      if (a !== b && a.sys && b.sys) J.set(a.k + b.k, await routeLen(a.sys, b.sys, flag).catch(() => null));
   let done = 0,
     fails = 0;
   await pool(list, 4, async it => {
@@ -563,13 +564,15 @@ async function scHaul(list, my) {
     done++;
     if (my === SC.tok) {
       bar.style.width = (100 * done) / list.length + '%';
-      $('#scMsg').textContent = `Checked ${done} of ${list.length} across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}…`;
+      $('#scMsg').textContent =
+        `Checked ${done} of ${list.length} across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}…`;
       if (done % 10 === 0 || done === list.length) renderHaulScan();
     }
   });
   if (my !== SC.tok) return;
   $('#scGo').disabled = false;
-  $('#scMsg').textContent = `Checked ${list.length} items across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}, ${isFinite(cap) ? int(cap) + ' m³ cargo' : 'no cargo limit'}.`;
+  $('#scMsg').textContent =
+    `Checked ${list.length} items across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}, ${isFinite(cap) ? int(cap) + ' m³ cargo' : 'no cargo limit'}.`;
   renderHaulScan();
 }
 function renderHaulScan() {
