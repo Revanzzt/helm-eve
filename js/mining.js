@@ -12,14 +12,19 @@ const MINING_SCOPE = 'esi-industry.read_character_mining.v1';
 MN.miners.forEach(m => {
   if (m.hold == null && +MN.hold) m.hold = MN.hold;
   if (!m.uid) m.uid = Math.random().toString(36).slice(2, 10);
+  // every mining module starts at a 1% critical success chance and 200% bonus yield
+  if (m.cc == null) m.cc = 1;
+  if (m.cb == null) m.cb = 200;
 });
 
 // m³ per minute of one miner, as the game shows it (before boost, uptime and trips)
+// … plus the average extra from critical successes: chance × bonus yield (both as the module's Show Info has them)
+const mnCrit = m => 1 + (Math.max(0, +m.cc || 0) / 100) * (Math.max(0, +m.cb || 0) / 100);
 const mnRate = m => {
   const a = +m.amt || 0,
     c = +m.cyc || 0,
     k = +m.k || 0;
-  return a > 0 && c > 0 && k > 0 ? (a * k * 60) / c : 0;
+  return a > 0 && c > 0 && k > 0 ? ((a * k * 60) / c) * mnCrit(m) : 0;
 };
 const mnCut = () => Math.min(90, Math.max(0, +MN.boost || 0)) / 100;
 const mnUp = () => Math.min(100, Math.max(1, +MN.up || 85)) / 100;
@@ -67,7 +72,7 @@ function mnDefaults() {
     .filter(Boolean);
   MN.miners = (names.length ? names : ['Miner 1']).map(n => mnNew(n));
 }
-const mnNew = n => ({ uid: Math.random().toString(36).slice(2, 10), n, amt: '', cyc: '', k: 2, hold: '' });
+const mnNew = n => ({ uid: Math.random().toString(36).slice(2, 10), n, amt: '', cyc: '', k: 2, cc: 1, cb: 200, hold: '' });
 const mnRateTxt = m => (mnRate(m) ? (+mnRate(m).toFixed(1)).toLocaleString('en-US') : '—');
 function mnTimerCell(m) {
   if (!m.end)
@@ -83,6 +88,7 @@ function renderMiners() {
       <td class="num"><input class="inp" data-f="amt" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(m.amt)}" aria-label="Mining amount in m³ for ${esc(m.n)}" style="width:96px"></td>
       <td class="num"><input class="inp" data-f="cyc" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(m.cyc)}" aria-label="Activation time in seconds for ${esc(m.n)}" style="width:96px"></td>
       <td class="num"><input class="inp" data-f="k" type="number" min="0" max="8" step="1" inputmode="numeric" value="${esc(m.k)}" aria-label="Modules fitted on ${esc(m.n)}" style="width:60px"></td>
+      <td class="num nowrap"><input class="inp" data-f="cc" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${esc(m.cc)}" aria-label="Critical success chance % for ${esc(m.n)}" style="width:66px"> <input class="inp" data-f="cb" type="number" min="0" step="1" inputmode="numeric" value="${esc(m.cb)}" aria-label="Critical success bonus yield % for ${esc(m.n)}" style="width:72px"></td>
       <td class="num" data-rate>${mnRateTxt(m)}</td>
       <td class="num"><input class="inp" data-f="hold" type="number" min="0" step="1000" inputmode="numeric" value="${esc(m.hold)}" aria-label="Ore hold in m³ for ${esc(m.n)}" style="width:100px"></td>
       <td class="num" data-fill>${mnDur(mnFill(m))}</td>

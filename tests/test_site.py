@@ -409,8 +409,8 @@ def test_mining_prices_ores_and_compares_a_booster(page, base_url, esi):
     assert num(cells[5]) == round(950 * (1 - st))
     assert cells[1] == "Compressed" and num(cells[2]) == num(cells[5])
     assert num(cells[6]) < num(cells[4])  # refined Tritanium at 4.75 ISK is worth less here
-    # two miners at 200 m³/min, 100% uptime → 24,000 m³/h shown in the stats
-    assert "24,000" in page.inner_text("#mnStats")
+    # two miners at 200 m³/min plus the default critical successes (1% × 200% = +2%), 100% uptime → 24,480 m³/h
+    assert "24,480" in page.inner_text("#mnStats")
     assert "Enter the boost" in page.inner_text("#mnCmp")
     page.fill("#mnBoost", "50")  # halves the cycle: the booster adds as much as both miners mine
     page.select_option("#mnPick", label=page.locator("#mnPick option", has_text="Veldspar —").first.inner_text())
@@ -521,3 +521,11 @@ def test_mining_ledger_check(page, base_url, esi):
     assert cells[0] == "Revan Heathen" and cells[1] == "1,500" and cells[2] == "2" and cells[3] == "750"
     assert cells[7] == "Scordite"
     assert cells[8].startswith("+") and "on " in cells[8]  # a better ore than Scordite is on the list
+
+
+def test_mining_critical_successes_add_chance_times_bonus(page, base_url):
+    page.goto(base_url + "#mine")
+    r = page.evaluate("()=>[mnRate({amt:100,cyc:60,k:2}), mnRate({amt:100,cyc:60,k:2,cc:1.5,cb:250})]")
+    assert r[0] == 200 and abs(r[1] - 207.5) < 1e-9  # max skills: 1.5% × 250% = 3.75% more ore on average
+    assert page.input_value("#mnMiners tr:first-child [data-f=cc]") == "1"
+    assert page.input_value("#mnMiners tr:first-child [data-f=cb]") == "200"
