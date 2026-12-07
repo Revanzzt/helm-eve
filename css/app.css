@@ -1550,3 +1550,9 @@ textarea:focus {
   padding-left: 20px;
   line-height: 1.7;
 }
+
+/* scanner: a spread that can't be traded */
+.warnc {
+  color: var(--warn);
+  cursor: help;
+}

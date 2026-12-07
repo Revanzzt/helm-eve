@@ -443,7 +443,7 @@ $('#scGo').onclick = async () => {
         l30 = hist.slice(-30),
         vol = l30.length ? l30.reduce((a, p) => a + p.volume, 0) / 30 : 0,
         avgP = l30.length ? l30.reduce((a, p) => a + p.average, 0) / l30.length : 0;
-      SC.rows.push({ id: it.id, n: it.name, buy: b.buy, sell: b.sell, vol, isk: vol * avgP });
+      SC.rows.push({ id: it.id, n: it.name, buy: b.buy, sell: b.sell, vol, isk: vol * avgP, odd: scOdd(b, tradedBand(hist)) });
     } catch (e) {
       fails++;
     }
@@ -459,8 +459,30 @@ $('#scGo').onclick = async () => {
   $('#scMsg').textContent = `Scanned ${list.length} items at ${h.n} station${fails ? ` · ${fails} failed` : ''}.`;
   renderScan();
 };
+// Why a spread can't be traded: the top buy order sits far below anything that has actually sold in the last two
+// weeks (no one will sell into it), or the cheapest sell order sits far above anything that has bought.
+const SC_LO = 0.75,
+  SC_HI = 1.33;
+function scOdd(b, band) {
+  if (!band) return null;
+  if (b.buy != null && band.lo && b.buy < band.lo * SC_LO)
+    return `The top buy order (${short(b.buy)}) is far below anything that traded in the last two weeks (daily lows around ${short(band.lo)}), so nobody will sell into it.`;
+  if (b.sell != null && band.hi && b.sell > band.hi * SC_HI)
+    return `The cheapest sell order (${short(b.sell)}) is far above anything that traded in the last two weeks (daily highs around ${short(band.hi)}), so it won't sell at that price.`;
+  return null;
+}
+$('#scOdd').checked = store.get('scOdd', false);
+$('#scOdd').addEventListener('change', () => {
+  store.set('scOdd', $('#scOdd').checked);
+  renderScan();
+});
 function renderScan() {
   if (!SC.rows.length) return;
+  const showOdd = $('#scOdd').checked,
+    nOdd = SC.rows.filter(r => r.odd).length;
+  $('#scOddMsg').textContent = nOdd
+    ? `${nOdd} item${nOdd > 1 ? 's have' : ' has'} a buy or sell order priced far from any recent trade, so the margin isn't real — ${showOdd ? 'shown with ⚠' : 'hidden'}.`
+    : '';
   const minV = +$('#scVol').value || 0,
     minP = (+$('#scPct').value || 0) / 100;
   const rows = SC.rows
@@ -472,7 +494,7 @@ function renderScan() {
         score: m.net != null && m.net > 0 ? m.net * r.vol : m.net == null ? null : 0,
       });
     })
-    .filter(r => r.vol >= minV && (r.pct ?? -Infinity) >= minP);
+    .filter(r => r.vol >= minV && (r.pct ?? -Infinity) >= minP && (showOdd || !r.odd));
   const k = SC.sort,
     d = SC.dir;
   rows.sort(byKey(k, d));
@@ -480,7 +502,7 @@ function renderScan() {
     ? rows
         .map(
           r =>
-            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net > 0 ? 'up' : 'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct > 0 ? 'up' : 'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`
+            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span>${r.odd ? `<span class="warnc" title="${esc(r.odd)}" aria-label="${esc(r.odd)}">⚠</span>` : ''}</a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net > 0 ? 'up' : 'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct > 0 ? 'up' : 'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`
         )
         .join('')
     : `<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;

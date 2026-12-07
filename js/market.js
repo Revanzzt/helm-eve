@@ -342,6 +342,17 @@ function walkBook(list, qty) {
   const units = qty - left;
   return { units, gross, avg: units ? gross / units : null, last, short: left > 0 };
 }
+// What an item has really traded at: medians of CCP's daily lowest / highest / average over the last two weeks of
+// trading. Used to spot orders priced far from any real trade (a 1 ISK bid on a skill injector never fills).
+const median = a => {
+  const s = a.filter(x => x > 0).sort((x, y) => x - y);
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
+};
+function tradedBand(hist) {
+  const d = (hist || []).filter(p => p.volume > 0).slice(-14);
+  if (d.length < 3) return null;
+  return { lo: median(d.map(p => p.lowest)), hi: median(d.map(p => p.highest)), avg: median(d.map(p => p.average)) };
+}
 const best = (orders, h, stationOnly) => {
   const f = orders.filter(o => o._g || (stationOnly ? o.location_id === h.s : inScope(o, h)));
   const s = f.filter(o => !o.is_buy_order).sort((a, b) => a.price - b.price),
@@ -920,7 +931,10 @@ function drawDepth() {
     DC = null;
     return;
   }
-  const mid = b.sell && b.buy ? (b.sell + b.buy) / 2 : b.sell || b.buy,
+  // A huge gap (stray lowball bids, say) puts the halfway price where nothing trades; centre on recent trades then.
+  const band = b.sell && b.buy && b.sell / b.buy > 1.5 ? tradedBand(state.hist) : null,
+    mid = band && band.avg ? band.avg : b.sell && b.buy ? (b.sell + b.buy) / 2 : b.sell || b.buy,
+    midTxt = band && band.avg ? 'recent trades' : 'mid',
     r = state.depthR,
     lo = mid * (1 - r),
     hi = mid * (1 + r);
@@ -963,7 +977,7 @@ function drawDepth() {
     <path d="${step(bu, -1)}" fill="rgba(92,196,147,.22)" stroke="#5cc493" stroke-width="1.5"/>
     <path d="${step(se, 1)}" fill="rgba(232,121,95,.22)" stroke="#e8795f" stroke-width="1.5"/>
     <line x1="${X(mid)}" x2="${X(mid)}" y1="${pt}" y2="${y1}" stroke="#e2b04a" stroke-dasharray="4 4"/>
-    <text x="${Math.min(X(mid) + 6, x1 - 60)}" y="${pt + 12}" fill="#e2b04a" font-size="12">mid ${short(mid)}</text>
+    <text x="${Math.min(X(mid) + 6, x1 - 60)}" y="${pt + 12}" fill="#e2b04a" font-size="12">${midTxt} ${short(mid)}</text>
     ${xt.map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" fill="${SVGC.mute}" font-size="12">${short(v)}</text>`).join('')}
     <line id="dcx" y1="${pt}" y2="${y1}" stroke="${SVGC.mute}" stroke-dasharray="3 3" visibility="hidden"/>`;
   DC = { bu, se, X, lo, hi, x0, x1, mid };

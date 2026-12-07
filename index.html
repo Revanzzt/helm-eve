@@ -160,12 +160,14 @@
       <label>Item set<select id="scSet"></select></label>
       <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
       <label>Min. net margin %<input class="inp" id="scPct" type="number" step="0.5" value="5" style="width:130px"></label>
+      <label class="chk-label"><input class="chk" type="checkbox" id="scOdd"> Show spreads that won’t fill</label>
       <label>&nbsp;<button type="button" class="btn pri" id="scGo">Run scan</button></label>
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
+    <div class="sub" id="scOddMsg" role="status"></div>
     <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="Highest buy order — you place your buy order here">You buy at</th><th class="num" data-k="sell" title="Lowest sell order — you place your sell order here">You sell at</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
-    <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
+    <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide. Items are hidden when their top buy order is under 75% of the typical daily low over the last two weeks of trading (nobody sells that cheap, so it never fills), or their cheapest sell order is over 133% of the typical daily high; tick Show spreads that won’t fill to see them, marked ⚠.</div>
   </section>
 
   <section id="v-mine" class="card tool" hidden>

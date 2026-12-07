@@ -414,3 +414,37 @@ def test_mining_prices_ores_and_compares_a_booster(page, base_url, esi):
     page.select_option("#mnPick", label=page.locator("#mnPick option", has_text="Veldspar —").first.inner_text())
     t = page.inner_text("#mnCmp")
     assert "The booster earns more" in t and "Veldspar" in t
+
+
+# ---- scanner: spreads that can't be traded (the Large Skill Injector at Rens) ----
+def _injector(esi):
+    o = lambda i, buy, price, q: dict(order_id=9000 + i, is_buy_order=buy, price=price, volume_remain=q, min_volume=1,
+                                      location_id=60003760, system_id=30000142, type_id=40520,
+                                      issued="2026-12-01T00:00:00Z", duration=90, range="region")
+    esi.extra["orders/?order_type=all&type_id=40520"] = [o(1, True, 775600, 4), o(2, True, 758300, 1),
+                                                         o(3, False, 748.9e6, 13), o(4, False, 753e6, 1)]
+    esi.extra["history/?type_id=40520"] = [{"date": f"2026-11-{d:02d}", "average": 750e6, "highest": 760e6,
+                                            "lowest": 740e6, "volume": 27, "order_count": 40} for d in range(1, 29)]
+
+
+def test_scanner_hides_spreads_that_wont_fill(page, base_url, esi):
+    _injector(esi)
+    page.goto(base_url + "#scan")
+    page.select_option("#scSet", "custom")
+    page.fill("#scCustom", "Large Skill Injector\nMerlin")  # Merlin: mock orders and history agree
+    page.fill("#scPct", "0")
+    page.click("#scGo")
+    page.locator("#scMsg", has_text="Scanned 2 items").wait_for(timeout=10000)
+    assert "Large Skill Injector" not in page.inner_text("#scT")
+    assert "1 item has a buy or sell order priced far from any recent trade" in page.inner_text("#scOddMsg")
+    page.check("#scOdd")
+    row = page.locator("#scT tr", has_text="Large Skill Injector")
+    assert "nobody will sell into it" in row.locator(".warnc").get_attribute("title")
+
+
+def test_depth_chart_centres_on_recent_trades_when_the_gap_is_huge(page, base_url, esi):
+    _injector(esi)
+    page.goto(base_url + "#40520")
+    t = page.locator("#depth text").filter(has_text="recent trades")
+    t.wait_for(state="attached", timeout=10000)
+    assert t.text_content() == "recent trades 750m"
