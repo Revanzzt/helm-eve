@@ -52,6 +52,76 @@ const brJumps = (a, b, hs) => {
   const v = bfs(a, hs).get(b);
   return v == null ? Infinity : v;
 };
+// The systems on a shortest route (walking back along the breadth-first distances), or null if there is none.
+function brPath(a, b, hs) {
+  const d = bfs(a, hs);
+  if (!d.has(b)) return null;
+  const S = BR.map.sys,
+    path = [b];
+  let cur = b;
+  while (cur !== a) {
+    const n = (S[cur] ? S[cur][3] : []).find(x => d.get(x) === d.get(cur) - 1);
+    if (n == null) return null;
+    path.push(n);
+    cur = n;
+  }
+  return path.reverse();
+}
+// Ship and pod kills per system in the last hour (CCP updates this hourly; NPC kills are left out).
+async function sysKills() {
+  const r = await esi('/universe/system_kills/', { ttl: 3600e3 });
+  return new Map((r.data || []).map(x => [x.system_id, (x.ship_kills || 0) + (x.pod_kills || 0)]));
+}
+// How dangerous a hauling route looks right now: low-sec on the way, or systems with recent ship and pod kills.
+// value (ISK carried) makes kills count for more: gankers pick fat haulers.
+const RISK_HOT = 5;
+async function routeRisk(aSys, bSys, flag, value) {
+  await brMap();
+  const hs = flag === 'secure' && brHigh(aSys),
+    path = brPath(aSys, bSys, hs);
+  if (!path) return null;
+  let K = new Map();
+  try {
+    K = await sysKills();
+  } catch (e) {}
+  const S = BR.map.sys,
+    secs = path.map(id => (S[id] ? S[id][2] : 1)),
+    minSec = Math.min(...secs),
+    low = path.filter(id => S[id] && S[id][2] < 0.45),
+    hits = path.map(id => ({ id, n: S[id] ? S[id][0] : String(id), k: K.get(id) || 0 })).filter(x => x.k > 0),
+    kills = hits.reduce((a, x) => a + x.k, 0),
+    worst = hits.sort((x, y) => y.k - x.k)[0] || null,
+    big = value >= 1e9;
+  let lvl, txt;
+  if (low.length) {
+    lvl = 'low';
+    txt = `Low-sec (${Math.max(0, minSec).toFixed(1)})`;
+  } else if (worst && (worst.k >= RISK_HOT || (big && worst.k >= 2))) {
+    lvl = 'hot';
+    txt = `${worst.k} kills in ${worst.n}`;
+  } else if (kills) {
+    lvl = 'some';
+    txt = `${kills} kill${kills > 1 ? 's' : ''} on route`;
+  } else {
+    lvl = 'quiet';
+    txt = 'Quiet';
+  }
+  const why =
+    `${path.length - 1} jumps, lowest security ${Math.max(0, minSec).toFixed(1)}. ` +
+    (kills
+      ? `Ship and pod kills in the last hour: ${hits
+          .slice(0, 5)
+          .map(x => `${x.n} ${x.k}`)
+          .join(', ')}${hits.length > 5 ? ', …' : ''}.`
+      : 'No ship or pod kills on the route in the last hour.') +
+    (big && kills ? ` You'd be carrying ${short(value)} ISK — worth a gank.` : '') +
+    (low.length ? ` Passes ${low.length} low/null-sec system${low.length > 1 ? 's' : ''}.` : '');
+  return { path, kills, worst, minSec, lvl, txt, why };
+}
+const riskCell = r =>
+  r == null
+    ? '<span class="mute">—</span>'
+    : `<span class="risk ${r.lvl}" title="${esc(r.why)}">${esc(r.txt)}</span>`;
 const secTxt = s => {
   const v = Math.max(0, Math.round(s * 10) / 10);
   return `<span style="color:${v >= 0.5 ? 'var(--buy)' : v > 0 ? 'var(--warn)' : 'var(--sell)'}">${v.toFixed(1)}</span>`;

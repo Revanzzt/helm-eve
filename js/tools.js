@@ -539,7 +539,10 @@ async function scHaul(list, my) {
       if (top) {
         const { a, b, r } = top,
           j = J.get(a.k + b.k);
+        const risk = j == null ? null : await routeRisk(a.sys, b.sys, flag, r.cost).catch(() => null);
         SCH.rows.push({
+          risk,
+          kills: risk ? (risk.lvl === 'low' ? 1e6 : 0) + (risk.worst ? risk.worst.k * 1000 : 0) + risk.kills : null,
           id: it.id,
           n: it.name,
           a,
@@ -583,10 +586,10 @@ function renderHaulScan() {
     ? rows
         .map(
           r =>
-            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td>${esc(r.from)}</td><td class="num" title="${isk(r.pb)}">${short(r.pb)}</td><td>${esc(r.to)}</td><td class="num" title="${isk(r.ps)}">${short(r.ps)}</td><td class="num" title="${r.full ? 'Cargo is the limit' : 'The order books run out first'}">${int(r.units)}${r.full ? ' <span class="mute">(full)</span>' : ''}</td><td class="num">${short(r.cost)}</td><td class="num up"><b>+${short(r.profit)}</b></td><td class="num up">${pct(r.pct)}</td><td class="num">${r.j == null ? '—' : int(r.j)}${wpBtn([r.a.s, r.b.s], `a route: buy in ${r.from}, then sell in ${r.to}`)}</td><td class="num">${r.pj == null ? '—' : short(r.pj)}</td></tr>`
+            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td>${esc(r.from)}</td><td class="num" title="${isk(r.pb)}">${short(r.pb)}</td><td>${esc(r.to)}</td><td class="num" title="${isk(r.ps)}">${short(r.ps)}</td><td class="num" title="${r.full ? 'Cargo is the limit' : 'The order books run out first'}">${int(r.units)}${r.full ? ' <span class="mute">(full)</span>' : ''}</td><td class="num">${short(r.cost)}</td><td class="num up"><b>+${short(r.profit)}</b></td><td class="num up">${pct(r.pct)}</td><td class="num">${r.j == null ? '—' : int(r.j)}${wpBtn([r.a.s, r.b.s], `a route: buy in ${r.from}, then sell in ${r.to}`)}</td><td>${riskCell(r.risk)}</td><td class="num">${r.pj == null ? '—' : short(r.pj)}</td></tr>`
         )
         .join('')
-    : `<tr><td colspan="11" class="empty">${SCH.rows.length ? 'No trades pass the filters — lower the minimum profit or margin.' : SC.tok ? 'No hub pays more in buy orders than another hub charges in sell orders for these items right now.' : 'Pick an item set and run a scan.'}</td></tr>`;
+    : `<tr><td colspan="12" class="empty">${SCH.rows.length ? 'No trades pass the filters — lower the minimum profit or margin.' : SC.tok ? 'No hub pays more in buy orders than another hub charges in sell orders for these items right now.' : 'Pick an item set and run a scan.'}</td></tr>`;
 }
 // Why a spread can't be traded: the top buy order sits far below anything that has actually sold in the last two
 // weeks (no one will sell into it), or the cheapest sell order sits far above anything that has bought.

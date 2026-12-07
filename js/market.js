@@ -839,7 +839,7 @@ function paintHubs() {
     for (const b of done) {
       if (a === b) continue;
       const r = haul(res[a.k], res[b.k], cap, vol, f.st);
-      if (r.profit > 0) routes.push({ a, b, r, j: jumps(a, b) });
+      if (r.profit > 0) routes.push({ a, b, r, j: jumps(a, b), risk: hubRisk(a, b, r.cost) });
     }
   const pj = x => (x.j > 0 ? x.r.profit / x.j : null);
   routes.sort((x, y) =>
@@ -850,12 +850,12 @@ function paintHubs() {
     .slice(0, 8)
     .map(
       (x, i) =>
-        `<tr class="${i === 0 ? 'best' : ''}"><td class="n">${esc(x.a.n)} → ${esc(x.b.n)}${wpBtn([x.a.s, x.b.s], `a route: buy in ${x.a.n}, then sell in ${x.b.n}`)}</td><td class="num">${x.j === undefined ? '…' : x.j == null ? '—' : x.j}</td><td class="num">${int(x.r.units)}</td><td class="num">${short(x.r.cost)}</td><td class="num up">+${short(x.r.profit)}</td><td class="num">${pct(x.r.profit / x.r.cost)}</td><td class="num">${pj(x) == null ? '—' : short(pj(x))}</td><td class="num mute">${vol ? short(x.r.profit / Math.max(x.r.m3, 1e-9)) : '—'}</td></tr>`
+        `<tr class="${i === 0 ? 'best' : ''}"><td class="n">${esc(x.a.n)} → ${esc(x.b.n)}${wpBtn([x.a.s, x.b.s], `a route: buy in ${x.a.n}, then sell in ${x.b.n}`)}</td><td class="num">${x.j === undefined ? '…' : x.j == null ? '—' : x.j}</td><td>${x.risk === undefined ? '<span class="mute">…</span>' : riskCell(x.risk)}</td><td class="num">${int(x.r.units)}</td><td class="num">${short(x.r.cost)}</td><td class="num up">+${short(x.r.profit)}</td><td class="num">${pct(x.r.profit / x.r.cost)}</td><td class="num">${pj(x) == null ? '—' : short(pj(x))}</td><td class="num mute">${vol ? short(x.r.profit / Math.max(x.r.m3, 1e-9)) : '—'}</td></tr>`
     )
     .join('');
   if (routes.length) {
-    const { a, b, r, j } = routes[0];
-    arb.innerHTML = `${a.s && b.s ? `<button type="button" class="btn sm" style="float:right;margin-left:10px" data-wp="${a.s},${b.s}" title="Set ${esc(a.n)} then ${esc(b.n)} as autopilot waypoints">Route this haul</button>` : ''}<b class="up">Best haul${rank === 'jump' ? ' per jump' : ''}: ${esc(a.n)} → ${esc(b.n)}${j > 0 ? `, ${j} jumps${secure ? ' (high-sec)' : ''}` : ''}.</b> Buy ${int(r.units)} units for ${short(r.cost)} ISK, sell into buy orders for ${short(r.rev)} ISK after tax — <b class="up">+${short(r.profit)} ISK (${pct(r.profit / r.cost)})${j > 0 ? ` · ${short(r.profit / j)} per jump` : ''}</b>.<br><span class="mute">${vol ? `${int(r.m3)} m³ of your ${int(cap)} m³${r.full ? ' — cargo is the limit' : ' — the order books run out first'}. ${short(r.profit / Math.max(r.m3, 1e-9))} ISK per m³.` : 'Item volume unknown, so cargo is not counted.'}</span>`;
+    const { a, b, r, j, risk } = routes[0];
+    arb.innerHTML = `${a.s && b.s ? `<button type="button" class="btn sm" style="float:right;margin-left:10px" data-wp="${a.s},${b.s}" title="Set ${esc(a.n)} then ${esc(b.n)} as autopilot waypoints">Route this haul</button>` : ''}<b class="up">Best haul${rank === 'jump' ? ' per jump' : ''}: ${esc(a.n)} → ${esc(b.n)}${j > 0 ? `, ${j} jumps${secure ? ' (high-sec)' : ''}` : ''}.</b> Buy ${int(r.units)} units for ${short(r.cost)} ISK, sell into buy orders for ${short(r.rev)} ISK after tax — <b class="up">+${short(r.profit)} ISK (${pct(r.profit / r.cost)})${j > 0 ? ` · ${short(r.profit / j)} per jump` : ''}</b>.<br><span class="mute">${vol ? `${int(r.m3)} m³ of your ${int(cap)} m³${r.full ? ' — cargo is the limit' : ' — the order books run out first'}. ${short(r.profit / Math.max(r.m3, 1e-9))} ISK per m³.` : 'Item volume unknown, so cargo is not counted.'}</span>${risk ? `<br><span class="mute">Route danger:</span> ${riskCell(risk)} <span class="mute">${esc(risk.why)}</span>` : ''}`;
   } else if (lo)
     arb.innerHTML = `Cheapest in <b>${esc(lo.n)}</b> at ${short(res[lo.k].sell)} ISK. No hub's buy orders pay more than another hub's sell orders after ${(f.st * 100).toFixed(2)}% sales tax, so there is no instant haul right now.`;
   else arb.textContent = 'No hub has sell orders for this item at its main station.';
@@ -877,6 +877,25 @@ function jumps(a, b) {
       });
   }
   return undefined;
+}
+// route danger for the hauling table, filled in as it arrives (same pattern as jumps)
+const RISKS = new Map(),
+  RP = new Set();
+function hubRisk(a, b, value) {
+  const f = $('#routeF').value,
+    k = `${a.sys}-${b.sys}-${f}-${value >= 1e9 ? 'big' : ''}`;
+  if (RISKS.has(k)) return RISKS.get(k);
+  if (!RP.has(k) && a.sys && b.sys) {
+    RP.add(k);
+    routeRisk(a.sys, b.sys, f, value)
+      .then(r => RISKS.set(k, r))
+      .catch(() => RISKS.set(k, null))
+      .finally(() => {
+        RP.delete(k);
+        paintHubs();
+      });
+  }
+  return a.sys && b.sys ? undefined : null;
 }
 $('#routeF').value = store.get('routeF', 'shortest');
 $('#haulRank').value = store.get('haulRank', 'profit');

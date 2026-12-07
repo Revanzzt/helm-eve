@@ -1571,3 +1571,21 @@ textarea:focus {
 .nowrap {
   white-space: nowrap;
 }
+/* route danger */
+.risk {
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+.risk.quiet {
+  color: var(--buy);
+}
+.risk.some {
+  color: var(--mute);
+}
+.risk.hot {
+  color: var(--warn);
+}
+.risk.low {
+  color: var(--sell);
+}

@@ -529,3 +529,46 @@ def test_mining_critical_successes_add_chance_times_bonus(page, base_url):
     assert r[0] == 200 and abs(r[1] - 207.5) < 1e-9  # max skills: 1.5% × 250% = 3.75% more ore on average
     assert page.input_value("#mnMiners tr:first-child [data-f=cc]") == "1"
     assert page.input_value("#mnMiners tr:first-child [data-f=cb]") == "200"
+
+
+# ---- route danger ----
+def _mid_system(page, a=30000142, b=30002187):
+    return page.evaluate(f"async()=>{{await brMap();const p=brPath({a},{b},true);return [p[Math.floor(p.length/2)], BR.map.sys[p[Math.floor(p.length/2)]][0], p.length-1]}}")
+
+
+def test_route_danger_flags_kills_and_low_sec(page, base_url, esi):
+    page.goto(base_url)
+    mid, name, j = _mid_system(page)
+    assert j > 5
+    esi.extra["/universe/system_kills/"] = [{"system_id": mid, "ship_kills": 5, "pod_kills": 1, "npc_kills": 40}]
+    r = page.evaluate("()=>routeRisk(30000142,30002187,'secure',1e6)")
+    assert r["lvl"] == "hot" and r["txt"] == f"6 kills in {name}" and r["kills"] == 6  # NPC kills don't count
+    t = page.evaluate("()=>routeRisk(30000142,30002813,'shortest',1e6)")  # Tama is 0.3 low-sec
+    assert t["lvl"] == "low" and t["txt"].startswith("Low-sec")
+
+
+def test_route_danger_counts_less_when_the_cargo_is_cheap(page, base_url, esi):
+    page.goto(base_url)
+    mid, name, _ = _mid_system(page)
+    esi.extra["/universe/system_kills/"] = [{"system_id": mid, "ship_kills": 2, "pod_kills": 0, "npc_kills": 0}]
+    cheap = page.evaluate("()=>routeRisk(30000142,30002187,'secure',5e7)")
+    rich = page.evaluate("()=>routeRisk(30000142,30002187,'secure',2e9)")
+    assert cheap["lvl"] == "some" and rich["lvl"] == "hot" and "worth a gank" in rich["why"]
+
+
+def test_hub_to_hub_scanner_shows_route_danger(page, base_url, esi):
+    esi.mode["amarr_markup"] = 1.5
+    page.goto(base_url + "#scan")
+    mid, name, _ = _mid_system(page)
+    esi.extra["/universe/system_kills/"] = [{"system_id": mid, "ship_kills": 9, "pod_kills": 3, "npc_kills": 0}]
+    page.click("#scModes [data-m=haul]")
+    page.select_option("#scSet", "custom")
+    page.fill("#scCustom", "Merlin")
+    page.fill("#scMinP", "0")
+    page.fill("#scPct", "0")
+    page.select_option("#scRoute", "secure")
+    page.click("#scGo")
+    page.locator("#scMsg", has_text="Checked 1 items").wait_for(timeout=10000)
+    row = page.locator("#scHT tr").first
+    assert row.locator("td").nth(1).inner_text() == "Jita"  # equal mock prices everywhere but Amarr: first hub wins
+    assert row.locator(".risk").inner_text() == f"12 kills in {name}"
