@@ -30,7 +30,13 @@ function mnFleet() {
   const rates = MN.miners.map(mnRate).filter(r => r > 0);
   const base = rates.reduce((a, r) => a + mnHour(r, false), 0),
     boosted = rates.reduce((a, r) => a + mnHour(r, true), 0);
-  return { n: rates.length, base, boosted, avg: rates.length ? base / rates.length : 0, now: +MN.boost ? boosted : base };
+  return {
+    n: rates.length,
+    base,
+    boosted,
+    avg: rates.length ? base / rates.length : 0,
+    now: +MN.boost ? boosted : base,
+  };
 }
 
 // ---------- miners table ----------
@@ -261,7 +267,15 @@ function mnLast(row, m3h) {
   return Math.min(...lim.map(l => (l.per > 0 ? l.have / (l.per * unitsH) : Infinity)));
 }
 const mnHrs = h =>
-  h == null ? '—' : !isFinite(h) ? '—' : h >= 100 ? '100+ h' : h >= 1 ? h.toFixed(h < 10 ? 1 : 0) + ' h' : Math.round(h * 60) + ' min';
+  h == null
+    ? '—'
+    : !isFinite(h)
+      ? '—'
+      : h >= 100
+        ? '100+ h'
+        : h >= 1
+          ? h.toFixed(h < 10 ? 1 : 0) + ' h'
+          : Math.round(h * 60) + ' min';
 function renderMn() {
   const F = mnFleet();
   const top = MNX.rows.length ? MNX.rows.reduce((a, r) => (r.best > a.best ? r : a)) : null;
@@ -282,14 +296,16 @@ function renderMn() {
     rows = MNX.rows.slice().sort((a, b) => {
       const x = a[k],
         y = b[k];
-      if (typeof x === 'string' || typeof y === 'string') return MNX.dir * String(x || '').localeCompare(String(y || ''));
+      if (typeof x === 'string' || typeof y === 'string')
+        return MNX.dir * String(x || '').localeCompare(String(y || ''));
       return MNX.dir * ((x == null ? -Infinity : x) - (y == null ? -Infinity : y));
     });
   const cell = (v, on) => `<td class="num${on ? ' hi' : ''}">${v == null ? '—' : int(v)}</td>`;
   $('#mnT').innerHTML = rows.length
     ? rows
         .map(
-          r => `<tr><td><a class="il" href="#${r.id}">${esc(r.n)}</a></td><td>${esc(r.via)}</td><td class="num"><b>${int(r.best)}</b></td><td class="num">${r.hr == null ? '<span class="mute" title="Set your miners’ yield above">—</span>' : short(r.hr)}</td>${cell(r.raw, r.key === 'raw')}${cell(r.comp, r.key === 'comp')}${cell(r.ref, r.key === 'ref')}<td class="num">${mnHrs(r.last)}</td></tr>`
+          r =>
+            `<tr><td><a class="il" href="#${r.id}">${esc(r.n)}</a></td><td>${esc(r.via)}</td><td class="num"><b>${int(r.best)}</b></td><td class="num">${r.hr == null ? '<span class="mute" title="Set your miners’ yield above">—</span>' : short(r.hr)}</td>${cell(r.raw, r.key === 'raw')}${cell(r.comp, r.key === 'comp')}${cell(r.ref, r.key === 'ref')}<td class="num">${mnHrs(r.last)}</td></tr>`
         )
         .join('')
     : `<tr><td colspan="8" class="empty">${MNX.busy ? 'Pricing…' : MNX.tok ? 'No prices found at this hub.' : 'Press Price ores.'}</td></tr>`;
