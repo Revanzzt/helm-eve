@@ -377,14 +377,15 @@ $('#scCustom').addEventListener('input', () => store.set('scCustom', $('#scCusto
   $('#' + id).addEventListener('input', () => {
     store.set(id, +$('#' + id).value || 0);
     renderScan();
+    if (typeof renderHaulScan === 'function') renderHaulScan();
   })
 );
-document.querySelectorAll('#v-scan th[data-k]').forEach(th =>
+document.querySelectorAll('#scStation th[data-k]').forEach(th =>
   th.addEventListener('click', () => {
     const k = th.dataset.k;
     SC.dir = SC.sort === k ? -SC.dir : k === 'n' ? 1 : -1;
     SC.sort = k;
-    document.querySelectorAll('#v-scan th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
+    document.querySelectorAll('#scStation th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
     th.setAttribute('aria-sort', SC.dir > 0 ? 'ascending' : 'descending');
     renderScan();
   })
@@ -427,6 +428,7 @@ $('#scGo').onclick = async () => {
     $('#scProgRow').hidden = false;
     return;
   }
+  if (SC.mode === 'haul') return scHaul(list, my);
   SC.rows = [];
   SC.hub = h;
   $('#scProgRow').hidden = false;
@@ -467,6 +469,122 @@ $('#scGo').onclick = async () => {
   $('#scMsg').textContent = `Scanned ${list.length} items at ${h.n} station${fails ? ` · ${fails} failed` : ''}.`;
   renderScan();
 };
+// ---------- hub to hub: buy now from sell orders at one hub, sell now into buy orders at another ----------
+const SCH = { rows: [], sort: 'profit', dir: -1 };
+SC.mode = store.get('scMode', 'haul');
+function scMode(m) {
+  SC.mode = m;
+  store.set('scMode', m);
+  document.querySelectorAll('#scModes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  document.querySelectorAll('#v-scan [data-sc]').forEach(el => (el.hidden = el.dataset.sc !== m));
+  $('#scIntroH').hidden = m !== 'haul';
+  $('#scIntroS').hidden = m !== 'station';
+  $('#scHaul').hidden = m !== 'haul';
+  $('#scStation').hidden = m !== 'station';
+}
+document.querySelectorAll('#scModes button').forEach(b => (b.onclick = () => scMode(b.dataset.m)));
+$('#scCargo').value = store.get('scCargo', store.get('cargo', 60000));
+$('#scRoute').value = store.get('scRoute', 'secure');
+$('#scMinP').value = store.get('scMinP', 1000000);
+['scCargo', 'scMinP'].forEach(id =>
+  $('#' + id).addEventListener('input', () => {
+    store.set(id, +$('#' + id).value || 0);
+    if (id === 'scMinP') renderHaulScan();
+  })
+);
+$('#scRoute').addEventListener('change', () => store.set('scRoute', $('#scRoute').value));
+scMode(SC.mode);
+document.querySelectorAll('#scHaul th[data-k]').forEach(th =>
+  th.addEventListener('click', () => {
+    const k = th.dataset.k;
+    SCH.dir = SCH.sort === k ? -SCH.dir : ['n', 'from', 'to', 'j'].includes(k) ? 1 : -1;
+    SCH.sort = k;
+    document.querySelectorAll('#scHaul th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
+    th.setAttribute('aria-sort', SCH.dir > 0 ? 'ascending' : 'descending');
+    renderHaulScan();
+  })
+);
+async function scHaul(list, my) {
+  const hubs = HUBS.filter(h => h.s),
+    cap = +$('#scCargo').value || Infinity, // empty box: no cargo limit
+    flag = $('#scRoute').value,
+    st = fees().st,
+    bar = $('#scProg').firstElementChild,
+    J = new Map();
+  SCH.rows = [];
+  SCH.cap = cap;
+  $('#scProgRow').hidden = false;
+  $('#scGo').disabled = true;
+  bar.style.width = '0';
+  $('#scMsg').textContent = 'Working out jumps between hubs…';
+  for (const a of hubs)
+    for (const b of hubs) if (a !== b && a.sys && b.sys) J.set(a.k + b.k, await routeLen(a.sys, b.sys, flag).catch(() => null));
+  let done = 0,
+    fails = 0;
+  await pool(list, 4, async it => {
+    if (my !== SC.tok) return;
+    try {
+      if (isGlobal(it.id)) throw new Error('global market');
+      const vol = await volOf(it.id).catch(() => 0),
+        book = {};
+      await Promise.all(hubs.map(async h => (book[h.k] = best(await getOrders(h.r, it.id), h, true))));
+      let top = null;
+      for (const a of hubs)
+        for (const b of hubs) {
+          if (a === b || !book[a.k].s.length || !book[b.k].b.length) continue;
+          const r = haul(book[a.k], book[b.k], cap, vol, st);
+          if (r.units > 0 && r.profit > 0 && (!top || r.profit > top.r.profit)) top = { a, b, r };
+        }
+      if (top) {
+        const { a, b, r } = top,
+          j = J.get(a.k + b.k);
+        SCH.rows.push({
+          id: it.id,
+          n: it.name,
+          a,
+          b,
+          from: a.n,
+          to: b.n,
+          units: r.units,
+          cost: r.cost,
+          profit: r.profit,
+          pct: r.profit / r.cost,
+          pb: r.cost / r.units,
+          ps: r.rev / r.units,
+          full: r.full,
+          m3: r.m3,
+          j: j == null ? null : j,
+          pj: j > 0 ? r.profit / j : null,
+        });
+      }
+    } catch (e) {
+      if (!/global market/.test(e.message)) fails++;
+    }
+    done++;
+    if (my === SC.tok) {
+      bar.style.width = (100 * done) / list.length + '%';
+      $('#scMsg').textContent = `Checked ${done} of ${list.length} across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}…`;
+      if (done % 10 === 0 || done === list.length) renderHaulScan();
+    }
+  });
+  if (my !== SC.tok) return;
+  $('#scGo').disabled = false;
+  $('#scMsg').textContent = `Checked ${list.length} items across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}, ${isFinite(cap) ? int(cap) + ' m³ cargo' : 'no cargo limit'}.`;
+  renderHaulScan();
+}
+function renderHaulScan() {
+  const minP = +$('#scMinP').value || 0,
+    minPct = (+$('#scPct').value || 0) / 100;
+  const rows = SCH.rows.filter(r => r.profit >= minP && r.pct >= minPct).sort(byKey(SCH.sort, SCH.dir));
+  $('#scHT').innerHTML = rows.length
+    ? rows
+        .map(
+          r =>
+            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td>${esc(r.from)}</td><td class="num" title="${isk(r.pb)}">${short(r.pb)}</td><td>${esc(r.to)}</td><td class="num" title="${isk(r.ps)}">${short(r.ps)}</td><td class="num" title="${r.full ? 'Cargo is the limit' : 'The order books run out first'}">${int(r.units)}${r.full ? ' <span class="mute">(full)</span>' : ''}</td><td class="num">${short(r.cost)}</td><td class="num up"><b>+${short(r.profit)}</b></td><td class="num up">${pct(r.pct)}</td><td class="num">${r.j == null ? '—' : int(r.j)}${wpBtn([r.a.s, r.b.s], `a route: buy in ${r.from}, then sell in ${r.to}`)}</td><td class="num">${r.pj == null ? '—' : short(r.pj)}</td></tr>`
+        )
+        .join('')
+    : `<tr><td colspan="11" class="empty">${SCH.rows.length ? 'No trades pass the filters — lower the minimum profit or margin.' : SC.tok ? 'No hub pays more in buy orders than another hub charges in sell orders for these items right now.' : 'Pick an item set and run a scan.'}</td></tr>`;
+}
 // Why a spread can't be traded: the top buy order sits far below anything that has actually sold in the last two
 // weeks (no one will sell into it), or the cheapest sell order sits far above anything that has bought.
 const SC_LO = 0.75,

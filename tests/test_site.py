@@ -327,7 +327,9 @@ def test_scanner_buys_at_buy_orders_and_sells_at_sell_orders(page, base_url):
     m = page.evaluate("()=>{FS.acc=5;FS.br=5;FS.fs=0;FS.cs=0;FS.ov='';return netMargin(100,120)}")
     # buy order at 100 (+1.5% broker), sell order at 120 (−1.5% broker −3.375% tax)
     assert abs(m["net"] - (120 * (1 - 0.015 - 0.075 * 0.45) - 101.5)) < 1e-9
-    assert "You buy at" in page.inner_text("#v-scan thead")
+    page.goto(base_url + "#scan")
+    page.click("#scModes [data-m=station]")
+    assert "Your buy order" in page.inner_text("#scStation thead")
 
 
 def test_npc_broker_fee_never_below_one_percent(page, base_url):
@@ -430,6 +432,7 @@ def _injector(esi):
 def test_scanner_hides_spreads_that_wont_fill(page, base_url, esi):
     _injector(esi)
     page.goto(base_url + "#scan")
+    page.click("#scModes [data-m=station]")
     page.select_option("#scSet", "custom")
     page.fill("#scCustom", "Large Skill Injector\nMerlin")  # Merlin: mock orders and history agree
     page.fill("#scPct", "0")
@@ -448,3 +451,28 @@ def test_depth_chart_centres_on_recent_trades_when_the_gap_is_huge(page, base_ur
     t = page.locator("#depth text").filter(has_text="recent trades")
     t.wait_for(state="attached", timeout=10000)
     assert t.text_content() == "recent trades 750m"
+
+
+# ---- scanner: hub to hub (buy now from sell orders, haul, sell now into buy orders) ----
+def test_scanner_hub_to_hub_buys_from_sell_orders_and_sells_into_buy_orders(page, base_url, esi):
+    esi.mode["amarr_markup"] = 1.5  # Amarr prices 50% above every other hub
+    page.goto(base_url + "#scan")
+    page.click("#scModes [data-m=haul]")
+    page.select_option("#scSet", "custom")
+    page.fill("#scCustom", "Merlin")
+    page.fill("#scCargo", "")  # no cargo limit
+    page.fill("#scMinP", "0")
+    page.fill("#scPct", "0")
+    page.click("#scGo")
+    page.locator("#scMsg", has_text="Checked 1 items").wait_for(timeout=10000)
+    cells = page.locator("#scHT tr").first.locator("td").all_inner_texts()
+    # mock books: sell orders at 105, buy orders at 95 (×1.5 in Amarr = 142.5), 2 × 100,000 units each side
+    st = 0.075 * (1 - 0.11 * 4)
+    assert cells[1] == "Amarr" or cells[3] == "Amarr"
+    assert cells[3] == "Amarr" and cells[1] != "Amarr"  # buy cheap elsewhere, sell into Amarr's buy orders
+    assert cells[2] == "105" and cells[5].startswith("200,000")
+    profit = 200000 * (142.5 * (1 - st) - 105)
+    assert cells[7] == "+" + page.evaluate("short", profit)
+    # station trading keeps the place-orders maths, under clearer column names
+    page.click("#scModes [data-m=station]")
+    assert "Your buy order" in page.inner_text("#scStation thead") and page.is_hidden("#scHaul")

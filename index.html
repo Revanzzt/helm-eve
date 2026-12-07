@@ -154,20 +154,31 @@
   </section>
 
   <section id="v-scan" class="card tool" hidden>
-    <h1>Station trading scanner</h1>
-    <p>Station trading: you place a buy order at the top buy price and wait for sellers to fill it, then list the items with a sell order at the lowest sell price and wait for buyers. Net / unit is the sell price minus broker fee and sales tax, less the buy price plus broker fee. Buying from sell orders and dumping into buy orders straight away always loses at one station, which is why the scanner works the other way round. One scan requests two pages from ESI per item, so large sets take a minute.</p>
+    <h1>Trading scanner</h1>
+    <div class="seg jstart" role="group" aria-label="Kind of trade" id="scModes"><button type="button" data-m="haul">Hub to hub (buy now, sell now)</button><button type="button" data-m="station">Station trading (place orders)</button></div>
+    <p id="scIntroH">Buy now from the cheapest sell orders at one hub, haul, and sell now into the highest buy orders at another. It works down both order books until the margin runs out or your cargo is full, after sales tax at the hub you sell in. No broker fees, because you never place an order. One scan reads every hub's orders for each item, so large sets take a minute or two.</p>
+    <p id="scIntroS" hidden>Station trading at one station: place a buy order just above the top buy order and wait for sellers to fill it, then list the items just under the lowest sell order and wait for buyers. Net / unit is your sell order less broker fee and sales tax, minus your buy order plus broker fee. Buying from sell orders and selling into buy orders at the same station always loses (the cheapest sell order is above the highest buy order), so for buy-now, sell-now trades use Hub to hub.</p>
     <div class="row">
       <label>Item set<select id="scSet"></select></label>
-      <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
+      <label data-sc="haul">Cargo space (m³)<input class="inp" id="scCargo" type="number" min="1" step="1000" inputmode="numeric" style="width:130px"></label>
+      <label data-sc="haul">Route<select id="scRoute"><option value="secure">Safer (high-sec)</option><option value="shortest">Shortest</option></select></label>
+      <label data-sc="haul">Min. profit per trip (ISK)<input class="inp" id="scMinP" type="number" min="0" step="100000" inputmode="numeric" style="width:150px"></label>
+      <label data-sc="station" hidden>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
       <label>Min. net margin %<input class="inp" id="scPct" type="number" step="0.5" value="5" style="width:130px"></label>
-      <label class="chk-label"><input class="chk" type="checkbox" id="scOdd"> Show spreads that won’t fill</label>
+      <label class="chk-label" data-sc="station" hidden><input class="chk" type="checkbox" id="scOdd"> Show spreads that won’t fill</label>
       <label>&nbsp;<button type="button" class="btn pri" id="scGo">Run scan</button></label>
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
-    <div class="sub" id="scOddMsg" role="status"></div>
-    <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="Highest buy order — you place your buy order here">You buy at</th><th class="num" data-k="sell" title="Lowest sell order — you place your sell order here">You sell at</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
-    <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide. Items are hidden when their top buy order is under 75% of the typical daily low over the last two weeks of trading (nobody sells that cheap, so it never fills), or their cheapest sell order is over 133% of the typical daily high; tick Show spreads that won’t fill to see them, marked ⚠.</div>
+    <div id="scHaul">
+      <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th data-k="from">Buy in</th><th class="num" data-k="pb" title="Average price paid across the sell orders you buy from">Avg. buy</th><th data-k="to">Sell in</th><th class="num" data-k="ps" title="Average price received from the buy orders you sell into, after sales tax">Avg. sell after tax</th><th class="num" data-k="units">Units</th><th class="num" data-k="cost">Cost</th><th class="num" data-k="profit" aria-sort="descending">Profit</th><th class="num" data-k="pct">Margin</th><th class="num" data-k="j">Jumps</th><th class="num" data-k="pj">Profit / jump</th></tr></thead><tbody id="scHT"><tr><td colspan="11" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+      <div class="note">For each item, the best pair of hubs by profit for one trip. Only orders at each hub's main station count. Units stop where the next sell order costs more than the next buy order pays, or where your cargo is full; buy orders whose minimum quantity you can't meet are skipped. Prices move while you fly — check the order books before you undock. ➜ sets the buy station then the sell station as autopilot waypoints.</div>
+    </div>
+    <div id="scStation" hidden>
+      <div class="sub" id="scOddMsg" role="status"></div>
+      <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="The top buy order. You place your buy order here and wait for sellers.">Your buy order</th><th class="num" data-k="sell" title="The lowest sell order. You list your sell order here and wait for buyers.">Your sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+      <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide. Items are hidden when their top buy order is under 75% of the typical daily low over the last two weeks of trading (nobody sells that cheap, so it never fills), or their cheapest sell order is over 133% of the typical daily high; tick Show spreads that won’t fill to see them, marked ⚠.</div>
+    </div>
   </section>
 
   <section id="v-mine" class="card tool" hidden>
