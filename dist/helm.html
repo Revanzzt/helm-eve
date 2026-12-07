@@ -1611,6 +1611,21 @@ textarea:focus {
   color: var(--warn);
   cursor: help;
 }
+.mntm {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  display: inline-block;
+  min-width: 52px;
+}
+.mntm.full {
+  color: var(--acc);
+}
+.mnsp {
+  vertical-align: middle;
+}
+.nowrap {
+  white-space: nowrap;
+}
 </style>
 </head>
 <body>
@@ -1754,36 +1769,46 @@ textarea:focus {
   </section>
 
   <section id="v-scan" class="card tool" hidden>
-    <h1>Station trading scanner</h1>
-    <p>Station trading: you place a buy order at the top buy price and wait for sellers to fill it, then list the items with a sell order at the lowest sell price and wait for buyers. Net / unit is the sell price minus broker fee and sales tax, less the buy price plus broker fee. Buying from sell orders and dumping into buy orders straight away always loses at one station, which is why the scanner works the other way round. One scan requests two pages from ESI per item, so large sets take a minute.</p>
+    <h1>Trading scanner</h1>
+    <div class="seg jstart" role="group" aria-label="Kind of trade" id="scModes"><button type="button" data-m="haul">Hub to hub (buy now, sell now)</button><button type="button" data-m="station">Station trading (place orders)</button></div>
+    <p id="scIntroH">Buy now from the cheapest sell orders at one hub, haul, and sell now into the highest buy orders at another. It works down both order books until the margin runs out or your cargo is full, after sales tax at the hub you sell in. No broker fees, because you never place an order. One scan reads every hub's orders for each item, so large sets take a minute or two.</p>
+    <p id="scIntroS" hidden>Station trading at one station: place a buy order just above the top buy order and wait for sellers to fill it, then list the items just under the lowest sell order and wait for buyers. Net / unit is your sell order less broker fee and sales tax, minus your buy order plus broker fee. Buying from sell orders and selling into buy orders at the same station always loses (the cheapest sell order is above the highest buy order), so for buy-now, sell-now trades use Hub to hub.</p>
     <div class="row">
       <label>Item set<select id="scSet"></select></label>
-      <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
+      <label data-sc="haul">Cargo space (m³)<input class="inp" id="scCargo" type="number" min="1" step="1000" inputmode="numeric" style="width:130px"></label>
+      <label data-sc="haul">Route<select id="scRoute"><option value="secure">Safer (high-sec)</option><option value="shortest">Shortest</option></select></label>
+      <label data-sc="haul">Min. profit per trip (ISK)<input class="inp" id="scMinP" type="number" min="0" step="100000" inputmode="numeric" style="width:150px"></label>
+      <label data-sc="station" hidden>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
       <label>Min. net margin %<input class="inp" id="scPct" type="number" step="0.5" value="5" style="width:130px"></label>
-      <label class="chk-label"><input class="chk" type="checkbox" id="scOdd"> Show spreads that won’t fill</label>
+      <label class="chk-label" data-sc="station" hidden><input class="chk" type="checkbox" id="scOdd"> Show spreads that won’t fill</label>
       <label>&nbsp;<button type="button" class="btn pri" id="scGo">Run scan</button></label>
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
-    <div class="sub" id="scOddMsg" role="status"></div>
-    <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="Highest buy order — you place your buy order here">You buy at</th><th class="num" data-k="sell" title="Lowest sell order — you place your sell order here">You sell at</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
-    <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide. Items are hidden when their top buy order is under 75% of the typical daily low over the last two weeks of trading (nobody sells that cheap, so it never fills), or their cheapest sell order is over 133% of the typical daily high; tick Show spreads that won’t fill to see them, marked ⚠.</div>
+    <div id="scHaul">
+      <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th data-k="from">Buy in</th><th class="num" data-k="pb" title="Average price paid across the sell orders you buy from">Avg. buy</th><th data-k="to">Sell in</th><th class="num" data-k="ps" title="Average price received from the buy orders you sell into, after sales tax">Avg. sell after tax</th><th class="num" data-k="units">Units</th><th class="num" data-k="cost">Cost</th><th class="num" data-k="profit" aria-sort="descending">Profit</th><th class="num" data-k="pct">Margin</th><th class="num" data-k="j">Jumps</th><th class="num" data-k="pj">Profit / jump</th></tr></thead><tbody id="scHT"><tr><td colspan="11" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+      <div class="note">For each item, the best pair of hubs by profit for one trip. Only orders at each hub's main station count. Units stop where the next sell order costs more than the next buy order pays, or where your cargo is full; buy orders whose minimum quantity you can't meet are skipped. Prices move while you fly — check the order books before you undock. ➜ sets the buy station then the sell station as autopilot waypoints.</div>
+    </div>
+    <div id="scStation" hidden>
+      <div class="sub" id="scOddMsg" role="status"></div>
+      <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="The top buy order. You place your buy order here and wait for sellers.">Your buy order</th><th class="num" data-k="sell" title="The lowest sell order. You list your sell order here and wait for buyers.">Your sell order</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
+      <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide. Items are hidden when their top buy order is under 75% of the typical daily low over the last two weeks of trading (nobody sells that cheap, so it never fills), or their cheapest sell order is over 133% of the typical daily high; tick Show spreads that won’t fill to see them, marked ⚠.</div>
+    </div>
   </section>
 
   <section id="v-mine" class="card tool" hidden>
     <h1>Mining</h1>
     <p>Which ore is worth mining: ISK per m³ and per hour for your miners, sold raw, compressed or refined into a hub's buy orders.</p>
     <h3 class="h3s">Your miners</h3>
-    <div class="scroll"><table><thead><tr><th>Miner</th><th class="num">Mining amount (m³)</th><th class="num">Activation time (s)</th><th class="num">Modules</th><th class="num">m³ / minute</th><th aria-label="Remove"></th></tr></thead><tbody id="mnMiners"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Miner</th><th class="num">Mining amount (m³)</th><th class="num">Activation time (s)</th><th class="num">Modules</th><th class="num">m³ / minute</th><th class="num">Ore hold (m³)</th><th class="num" title="Time to fill an empty ore hold at this rate, with boost and uptime">Hold full in</th><th>Hold timer</th><th aria-label="Remove"></th></tr></thead><tbody id="mnMiners"></tbody></table></div>
     <div class="row"><button type="button" class="btn" id="mnAdd">Add miner</button></div>
-    <div class="note">Where to find these in game: right-click a fitted strip miner or mining laser → Show Info → Attributes, and copy <b>Mining amount</b> and <b>Activation time</b>. Those already include your skills, ship, rigs, implants and crystals. Modules is how many you fit.</div>
+    <div class="note">Where to find these in game: right-click a fitted strip miner or mining laser → Show Info → Attributes, and copy <b>Mining amount</b> and <b>Activation time</b>. Those already include your skills, ship, rigs, implants and crystals. Modules is how many you fit. Ore hold is the ship's ore hold capacity (Show Info on the ship, or the hold's size in your inventory). Press <b>Start</b> when you begin with an empty hold: the timer counts down to when it should be full and alerts you, with a sound and a desktop notification if you allowed them under Alerts. Timers keep running while this page is open, also in a background tab.</div>
     <div class="row">
       <label>Uptime %<input class="inp" id="mnUp" type="number" min="1" max="100" step="1" inputmode="numeric" style="width:100px"></label>
-      <label>Ore hold (m³)<input class="inp" id="mnHold" type="number" min="0" step="1000" inputmode="numeric" style="width:130px"></label>
       <label>Unload trip (minutes)<input class="inp" id="mnTrip" type="number" min="0" step="1" inputmode="decimal" style="width:120px"></label>
       <label>Boost: cycle time cut %<input class="inp" id="mnBoost" type="number" min="0" max="90" step="0.5" inputmode="decimal" style="width:120px"></label>
     </div>
-    <div class="note">Uptime is the share of time your lasers actually run (moving between rocks, waiting for a new belt). Leave the unload trip at 0 if a hauler, Orca or Porpoise takes your ore. For a fleet boost, compare a module's Activation time with and without the boost: (1 − boosted ÷ unboosted) × 100.</div>
+    <div class="note">Uptime is the share of time your lasers actually run (moving between rocks, waiting for a new belt). The unload trip is how long a full hold takes to empty and get back to mining; leave it at 0 if a hauler, Orca or Porpoise takes your ore. For a fleet boost, compare a module's Activation time with and without the boost: (1 − boosted ÷ unboosted) × 100.</div>
     <div class="stats" id="mnStats"></div>
     <h3 class="h3s">What the ore is worth</h3>
     <div class="row">
@@ -1793,11 +1818,15 @@ textarea:focus {
       <button type="button" class="btn pri" id="mnGo">Price ores</button>
     </div>
     <div class="row" id="mnProgRow" hidden><div class="prog" id="mnProg"><i></i></div><span class="mute" id="mnMsg" role="status"></span></div>
-    <div class="scroll" style="max-height:70vh;margin-top:12px"><table><thead><tr><th data-k="n">Ore</th><th data-k="via">Best sold as</th><th class="num" data-k="best" aria-sort="descending">ISK / m³</th><th class="num" data-k="hr">ISK / hour</th><th class="num" data-k="raw">Raw</th><th class="num" data-k="comp">Compressed</th><th class="num" data-k="ref">Refined</th><th class="num" data-k="last" title="How long the buy orders within 10% of the top price could take your fleet's ore">Buy orders last</th></tr></thead><tbody id="mnT"><tr><td colspan="8" class="empty">Press Price ores.</td></tr></tbody></table></div>
-    <div class="note">Values are ISK per m³ of ore as you mine it, sold into the hub station's buy orders (sell now) after your sales tax. Compressed needs an Orca, Rorqual or a structure with a compressor. Refined uses the Refining setup on the Ore seller tab. ISK / hour is for your whole fleet. Critical mining successes and residue aren't included.</div>
+    <div class="scroll" style="max-height:70vh;margin-top:12px"><table><thead><tr><th data-k="n">Ore</th><th data-k="via">Best sold as</th><th class="num" data-k="best" aria-sort="descending">ISK / m³</th><th class="num" data-k="hr">ISK / hour</th><th class="num" data-k="raw">Raw</th><th class="num" data-k="comp">Compressed</th><th class="num" data-k="ref">Refined</th><th class="num" data-k="last" title="How long the buy orders within 10% of the top price could take your fleet's ore">Buy orders last</th><th class="num" data-k="trend" title="Last 7 days' average traded price against the 23 days before, for the way it sells best">30-day trend</th></tr></thead><tbody id="mnT"><tr><td colspan="9" class="empty">Press Price ores.</td></tr></tbody></table></div>
+    <div class="note">Values are ISK per m³ of ore as you mine it, sold into the hub station's buy orders (sell now) after your sales tax. Compressed needs an Orca, Rorqual or a structure with a compressor. Refined uses the Refining setup on the Ore seller tab. ISK / hour is for your whole fleet. Critical mining successes and residue aren't included. The 30-day trend uses CCP's daily average traded prices in the hub's region (for refined ore, the minerals it gives), so it shows where the price is heading rather than today's orders.</div>
     <h3 class="h3s">Booster or another miner?</h3>
     <div class="row"><label>Ore you'll mine<select id="mnPick"><option value="">Price ores first</option></select></label></div>
     <div id="mnCmp" class="sub"></div>
+    <h3 class="h3s">Your mining, last 30 days</h3>
+    <p class="sub">From each logged-in character's mining ledger, valued at today's prices with the same settings as the table above, and compared with the best ore on it.</p>
+    <div class="row"><button type="button" class="btn" id="mnLedGo">Check my mining ledger</button><span class="mute" id="mnLedMsg" role="status"></span></div>
+    <div class="scroll"><table><thead><tr><th>Character</th><th class="num">Mined (m³)</th><th class="num">Days mined</th><th class="num">m³ per mining day</th><th class="num" title="At your miner's rate above, if a row has the same name">≈ Hours at your rate</th><th class="num">Worth today</th><th class="num">ISK / m³</th><th>Mostly</th><th class="num" title="The same m³ of the best ore in the table above, minus what yours is worth">On the best ore</th></tr></thead><tbody id="mnLed"><tr><td colspan="9" class="empty">Log in under My pilot, then press Check my mining ledger.</td></tr></tbody></table></div>
   </section>
 
   <section id="v-ore" class="card tool" hidden>
@@ -4615,14 +4644,15 @@ $('#scCustom').addEventListener('input', () => store.set('scCustom', $('#scCusto
   $('#' + id).addEventListener('input', () => {
     store.set(id, +$('#' + id).value || 0);
     renderScan();
+    if (typeof renderHaulScan === 'function') renderHaulScan();
   })
 );
-document.querySelectorAll('#v-scan th[data-k]').forEach(th =>
+document.querySelectorAll('#scStation th[data-k]').forEach(th =>
   th.addEventListener('click', () => {
     const k = th.dataset.k;
     SC.dir = SC.sort === k ? -SC.dir : k === 'n' ? 1 : -1;
     SC.sort = k;
-    document.querySelectorAll('#v-scan th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
+    document.querySelectorAll('#scStation th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
     th.setAttribute('aria-sort', SC.dir > 0 ? 'ascending' : 'descending');
     renderScan();
   })
@@ -4665,6 +4695,7 @@ $('#scGo').onclick = async () => {
     $('#scProgRow').hidden = false;
     return;
   }
+  if (SC.mode === 'haul') return scHaul(list, my);
   SC.rows = [];
   SC.hub = h;
   $('#scProgRow').hidden = false;
@@ -4705,6 +4736,125 @@ $('#scGo').onclick = async () => {
   $('#scMsg').textContent = `Scanned ${list.length} items at ${h.n} station${fails ? ` · ${fails} failed` : ''}.`;
   renderScan();
 };
+// ---------- hub to hub: buy now from sell orders at one hub, sell now into buy orders at another ----------
+const SCH = { rows: [], sort: 'profit', dir: -1 };
+SC.mode = store.get('scMode', 'haul');
+function scMode(m) {
+  SC.mode = m;
+  store.set('scMode', m);
+  document.querySelectorAll('#scModes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  document.querySelectorAll('#v-scan [data-sc]').forEach(el => (el.hidden = el.dataset.sc !== m));
+  $('#scIntroH').hidden = m !== 'haul';
+  $('#scIntroS').hidden = m !== 'station';
+  $('#scHaul').hidden = m !== 'haul';
+  $('#scStation').hidden = m !== 'station';
+}
+document.querySelectorAll('#scModes button').forEach(b => (b.onclick = () => scMode(b.dataset.m)));
+$('#scCargo').value = store.get('scCargo', store.get('cargo', 60000));
+$('#scRoute').value = store.get('scRoute', 'secure');
+$('#scMinP').value = store.get('scMinP', 1000000);
+['scCargo', 'scMinP'].forEach(id =>
+  $('#' + id).addEventListener('input', () => {
+    store.set(id, +$('#' + id).value || 0);
+    if (id === 'scMinP') renderHaulScan();
+  })
+);
+$('#scRoute').addEventListener('change', () => store.set('scRoute', $('#scRoute').value));
+scMode(SC.mode);
+document.querySelectorAll('#scHaul th[data-k]').forEach(th =>
+  th.addEventListener('click', () => {
+    const k = th.dataset.k;
+    SCH.dir = SCH.sort === k ? -SCH.dir : ['n', 'from', 'to', 'j'].includes(k) ? 1 : -1;
+    SCH.sort = k;
+    document.querySelectorAll('#scHaul th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
+    th.setAttribute('aria-sort', SCH.dir > 0 ? 'ascending' : 'descending');
+    renderHaulScan();
+  })
+);
+async function scHaul(list, my) {
+  const hubs = HUBS.filter(h => h.s),
+    cap = +$('#scCargo').value || Infinity, // empty box: no cargo limit
+    flag = $('#scRoute').value,
+    st = fees().st,
+    bar = $('#scProg').firstElementChild,
+    J = new Map();
+  SCH.rows = [];
+  SCH.cap = cap;
+  $('#scProgRow').hidden = false;
+  $('#scGo').disabled = true;
+  bar.style.width = '0';
+  $('#scMsg').textContent = 'Working out jumps between hubs…';
+  for (const a of hubs)
+    for (const b of hubs)
+      if (a !== b && a.sys && b.sys) J.set(a.k + b.k, await routeLen(a.sys, b.sys, flag).catch(() => null));
+  let done = 0,
+    fails = 0;
+  await pool(list, 4, async it => {
+    if (my !== SC.tok) return;
+    try {
+      if (isGlobal(it.id)) throw new Error('global market');
+      const vol = await volOf(it.id).catch(() => 0),
+        book = {};
+      await Promise.all(hubs.map(async h => (book[h.k] = best(await getOrders(h.r, it.id), h, true))));
+      let top = null;
+      for (const a of hubs)
+        for (const b of hubs) {
+          if (a === b || !book[a.k].s.length || !book[b.k].b.length) continue;
+          const r = haul(book[a.k], book[b.k], cap, vol, st);
+          if (r.units > 0 && r.profit > 0 && (!top || r.profit > top.r.profit)) top = { a, b, r };
+        }
+      if (top) {
+        const { a, b, r } = top,
+          j = J.get(a.k + b.k);
+        SCH.rows.push({
+          id: it.id,
+          n: it.name,
+          a,
+          b,
+          from: a.n,
+          to: b.n,
+          units: r.units,
+          cost: r.cost,
+          profit: r.profit,
+          pct: r.profit / r.cost,
+          pb: r.cost / r.units,
+          ps: r.rev / r.units,
+          full: r.full,
+          m3: r.m3,
+          j: j == null ? null : j,
+          pj: j > 0 ? r.profit / j : null,
+        });
+      }
+    } catch (e) {
+      if (!/global market/.test(e.message)) fails++;
+    }
+    done++;
+    if (my === SC.tok) {
+      bar.style.width = (100 * done) / list.length + '%';
+      $('#scMsg').textContent =
+        `Checked ${done} of ${list.length} across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}…`;
+      if (done % 10 === 0 || done === list.length) renderHaulScan();
+    }
+  });
+  if (my !== SC.tok) return;
+  $('#scGo').disabled = false;
+  $('#scMsg').textContent =
+    `Checked ${list.length} items across ${hubs.length} hubs${fails ? ` · ${fails} failed` : ''}, ${isFinite(cap) ? int(cap) + ' m³ cargo' : 'no cargo limit'}.`;
+  renderHaulScan();
+}
+function renderHaulScan() {
+  const minP = +$('#scMinP').value || 0,
+    minPct = (+$('#scPct').value || 0) / 100;
+  const rows = SCH.rows.filter(r => r.profit >= minP && r.pct >= minPct).sort(byKey(SCH.sort, SCH.dir));
+  $('#scHT').innerHTML = rows.length
+    ? rows
+        .map(
+          r =>
+            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td>${esc(r.from)}</td><td class="num" title="${isk(r.pb)}">${short(r.pb)}</td><td>${esc(r.to)}</td><td class="num" title="${isk(r.ps)}">${short(r.ps)}</td><td class="num" title="${r.full ? 'Cargo is the limit' : 'The order books run out first'}">${int(r.units)}${r.full ? ' <span class="mute">(full)</span>' : ''}</td><td class="num">${short(r.cost)}</td><td class="num up"><b>+${short(r.profit)}</b></td><td class="num up">${pct(r.pct)}</td><td class="num">${r.j == null ? '—' : int(r.j)}${wpBtn([r.a.s, r.b.s], `a route: buy in ${r.from}, then sell in ${r.to}`)}</td><td class="num">${r.pj == null ? '—' : short(r.pj)}</td></tr>`
+        )
+        .join('')
+    : `<tr><td colspan="11" class="empty">${SCH.rows.length ? 'No trades pass the filters — lower the minimum profit or margin.' : SC.tok ? 'No hub pays more in buy orders than another hub charges in sell orders for these items right now.' : 'Pick an item set and run a scan.'}</td></tr>`;
+}
 // Why a spread can't be traded: the top buy order sits far below anything that has actually sold in the last two
 // weeks (no one will sell into it), or the cheapest sell order sits far above anything that has bought.
 const SC_LO = 0.75,
@@ -9592,9 +9742,15 @@ async function openBuyback(sub) {
 // Values reuse the Ore seller's pieces: oreInfo/netYield (refining), minBest (mineral buy orders), fees (sales tax).
 const MN_DEF = { miners: [], up: 85, hold: 0, trip: 0, boost: 0, hub: '', cat: 'ore', variants: false };
 const MN = Object.assign({}, MN_DEF, store.get('mining', {}));
-const MNX = { rows: [], sort: 'best', dir: -1, tok: 0, pick: '', busy: false };
+const MNX = { rows: [], sort: 'best', dir: -1, tok: 0, pick: '', busy: false, priced: new Map() };
 const mnSave = () => store.set('mining', MN);
 const LAST_BAND = 0.9; // "Buy orders last" counts buy orders within 10% of the top price
+const MINING_SCOPE = 'esi-industry.read_character_mining.v1';
+// the ore hold used to be one setting for the whole fleet; it now belongs to each miner
+MN.miners.forEach(m => {
+  if (m.hold == null && +MN.hold) m.hold = MN.hold;
+  if (!m.uid) m.uid = Math.random().toString(36).slice(2, 10);
+});
 
 // m³ per minute of one miner, as the game shows it (before boost, uptime and trips)
 const mnRate = m => {
@@ -9603,29 +9759,43 @@ const mnRate = m => {
     k = +m.k || 0;
   return a > 0 && c > 0 && k > 0 ? (a * k * 60) / c : 0;
 };
-// m³ per hour actually mined: boost shortens the cycle, uptime trims it, unload trips pause it
-function mnHour(rate, boosted) {
+const mnCut = () => Math.min(90, Math.max(0, +MN.boost || 0)) / 100;
+const mnUp = () => Math.min(100, Math.max(1, +MN.up || 85)) / 100;
+// m³ per minute while mining: the boost shortens the cycle, uptime trims it
+const mnLive = (rate, boosted) => (boosted && mnCut() ? rate / (1 - mnCut()) : rate) * mnUp();
+// m³ per hour over a session: fill the hold at the live rate, then spend the unload trip away from the rocks
+function mnHour(rate, boosted, hold) {
   if (!rate) return 0;
-  const cut = Math.min(90, Math.max(0, +MN.boost || 0)) / 100,
-    r = boosted && cut ? rate / (1 - cut) : rate,
-    hold = +MN.hold || 0,
-    trip = +MN.trip || 0,
-    // time to fill the hold, then the trip; per minute that leaves r × fill / (fill + trip)
-    eff = hold > 0 && trip > 0 ? r * (hold / r / (hold / r + trip)) : r;
-  return eff * 60 * (Math.min(100, Math.max(1, +MN.up || 85)) / 100);
+  const r = mnLive(rate, boosted),
+    h = hold === undefined ? +MN.hold || 0 : +hold || 0,
+    trip = +MN.trip || 0;
+  return h > 0 && trip > 0 ? (60 * h) / (h / r + trip) : 60 * r;
 }
+// minutes to fill an empty ore hold, with the boost if one is set
+const mnFill = m => {
+  const r = mnRate(m),
+    h = +m.hold || 0;
+  return r && h ? h / mnLive(r, !!mnCut()) : null;
+};
 function mnFleet() {
-  const rates = MN.miners.map(mnRate).filter(r => r > 0);
-  const base = rates.reduce((a, r) => a + mnHour(r, false), 0),
-    boosted = rates.reduce((a, r) => a + mnHour(r, true), 0);
-  return {
-    n: rates.length,
-    base,
-    boosted,
-    avg: rates.length ? base / rates.length : 0,
-    now: +MN.boost ? boosted : base,
-  };
+  const ms = MN.miners.filter(m => mnRate(m) > 0);
+  const base = ms.reduce((a, m) => a + mnHour(mnRate(m), false, m.hold), 0),
+    boosted = ms.reduce((a, m) => a + mnHour(mnRate(m), true, m.hold), 0);
+  return { n: ms.length, base, boosted, avg: ms.length ? base / ms.length : 0, now: mnCut() ? boosted : base };
 }
+const mnDur = min =>
+  min == null || !isFinite(min)
+    ? '—'
+    : min < 60
+      ? Math.max(1, Math.round(min)) + ' min'
+      : Math.floor(min / 60) + ' h ' + String(Math.round(min % 60)).padStart(2, '0') + ' min';
+const mnClock = ms => {
+  const s = Math.max(0, Math.round(ms / 1000)),
+    h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60),
+    x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+};
 
 // ---------- miners table ----------
 function mnDefaults() {
@@ -9633,7 +9803,15 @@ function mnDefaults() {
   const names = Object.values(chars())
     .map(c => c.name)
     .filter(Boolean);
-  MN.miners = (names.length ? names : ['Miner 1']).map(n => ({ n, amt: '', cyc: '', k: 2 }));
+  MN.miners = (names.length ? names : ['Miner 1']).map(n => mnNew(n));
+}
+const mnNew = n => ({ uid: Math.random().toString(36).slice(2, 10), n, amt: '', cyc: '', k: 2, hold: '' });
+const mnRateTxt = m => (mnRate(m) ? (+mnRate(m).toFixed(1)).toLocaleString('en-US') : '—');
+function mnTimerCell(m) {
+  if (!m.end)
+    return `<button type="button" class="btn sm" data-start ${mnFill(m) ? '' : 'disabled title="Set yield and ore hold first"'} aria-label="Start ${esc(m.n)}'s hold timer">Start</button>`;
+  const left = m.end - Date.now();
+  return `<span class="mntm${left <= 0 ? ' full' : ''}" data-left>${left <= 0 ? 'Full' : mnClock(left)}</span> <button type="button" class="btn sm" data-stop aria-label="${left <= 0 ? 'Restart' : 'Stop'} ${esc(m.n)}'s hold timer">${left <= 0 ? 'Restart' : 'Stop'}</button>`;
 }
 function renderMiners() {
   $('#mnMiners').innerHTML = MN.miners
@@ -9643,10 +9821,14 @@ function renderMiners() {
       <td class="num"><input class="inp" data-f="amt" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(m.amt)}" aria-label="Mining amount in m³ for ${esc(m.n)}" style="width:96px"></td>
       <td class="num"><input class="inp" data-f="cyc" type="number" min="0" step="0.1" inputmode="decimal" value="${esc(m.cyc)}" aria-label="Activation time in seconds for ${esc(m.n)}" style="width:96px"></td>
       <td class="num"><input class="inp" data-f="k" type="number" min="0" max="8" step="1" inputmode="numeric" value="${esc(m.k)}" aria-label="Modules fitted on ${esc(m.n)}" style="width:60px"></td>
-      <td class="num" data-rate>${mnRate(m) ? (+mnRate(m).toFixed(1)).toLocaleString('en-US') : '—'}</td>
+      <td class="num" data-rate>${mnRateTxt(m)}</td>
+      <td class="num"><input class="inp" data-f="hold" type="number" min="0" step="1000" inputmode="numeric" value="${esc(m.hold)}" aria-label="Ore hold in m³ for ${esc(m.n)}" style="width:100px"></td>
+      <td class="num" data-fill>${mnDur(mnFill(m))}</td>
+      <td class="nowrap" data-timer>${mnTimerCell(m)}</td>
       <td><button type="button" class="btn sm" data-del aria-label="Remove ${esc(m.n)}">Remove</button></td></tr>`
     )
     .join('');
+  mnTick();
 }
 $('#mnMiners').addEventListener('input', e => {
   const tr = e.target.closest('tr'),
@@ -9654,19 +9836,78 @@ $('#mnMiners').addEventListener('input', e => {
   if (!tr || !f) return;
   const m = MN.miners[+tr.dataset.i];
   m[f] = e.target.value;
-  tr.querySelector('[data-rate]').textContent = mnRate(m) ? (+mnRate(m).toFixed(1)).toLocaleString('en-US') : '—';
+  tr.querySelector('[data-rate]').textContent = mnRateTxt(m);
+  tr.querySelector('[data-fill]').textContent = mnDur(mnFill(m));
+  if (!m.end) tr.querySelector('[data-timer]').innerHTML = mnTimerCell(m);
   mnSave();
   renderMn();
 });
 $('#mnMiners').addEventListener('click', e => {
-  if (!e.target.closest('[data-del]')) return;
-  MN.miners.splice(+e.target.closest('tr').dataset.i, 1);
+  const tr = e.target.closest('tr');
+  if (!tr) return;
+  const m = MN.miners[+tr.dataset.i];
+  if (e.target.closest('[data-del]')) {
+    MN.miners.splice(+tr.dataset.i, 1);
+    mnSave();
+    renderMiners();
+    renderMn();
+    return;
+  }
+  if (e.target.closest('[data-start]')) mnStart(m);
+  else if (e.target.closest('[data-stop]')) {
+    const full = m.end && m.end <= Date.now();
+    m.end = null;
+    m.told = false;
+    if (full) mnStart(m);
+  } else return;
   mnSave();
-  renderMiners();
-  renderMn();
+  tr.querySelector('[data-timer]').innerHTML = mnTimerCell(m);
+  mnTick();
 });
+function mnStart(m) {
+  const min = mnFill(m);
+  if (!min) return;
+  m.end = Date.now() + min * 60e3;
+  m.told = false;
+  // ask once for desktop notifications, so a full hold can alert from a background tab
+  try {
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  } catch (e) {}
+}
+// one ticker for every running hold timer; it stops itself when none are running
+let mnTickT = null;
+function mnTick() {
+  const running = () => MN.miners.some(m => m.end && !m.told);
+  if (mnTickT || !running()) return;
+  mnTickT = setInterval(() => {
+    const now = Date.now(),
+      full = [];
+    MN.miners.forEach((m, i) => {
+      if (!m.end) return;
+      const tr = $('#mnMiners').querySelector(`tr[data-i="${i}"]`),
+        cell = tr && tr.querySelector('[data-left]');
+      if (cell) cell.textContent = m.end - now <= 0 ? 'Full' : mnClock(m.end - now);
+      if (m.end <= now && !m.told) {
+        m.told = true;
+        full.push(m);
+        if (tr) tr.querySelector('[data-timer]').innerHTML = mnTimerCell(m);
+      }
+    });
+    if (full.length) {
+      mnSave();
+      attention(
+        full.map(m => ({ title: `${m.n}: ore hold full`, body: 'Time to unload, or swap to the next rock.' })),
+        full.length > 1 ? 'Ore holds full' : full[0].n + ': hold full'
+      );
+    }
+    if (!running()) {
+      clearInterval(mnTickT);
+      mnTickT = null;
+    }
+  }, 1000);
+}
 $('#mnAdd').onclick = () => {
-  MN.miners.push({ n: 'Miner ' + (MN.miners.length + 1), amt: '', cyc: '', k: 2 });
+  MN.miners.push(mnNew('Miner ' + (MN.miners.length + 1)));
   mnSave();
   renderMiners();
   const ins = $('#mnMiners').querySelectorAll('tr:last-child input');
@@ -9675,13 +9916,16 @@ $('#mnAdd').onclick = () => {
 };
 [
   ['mnUp', 'up'],
-  ['mnHold', 'hold'],
   ['mnTrip', 'trip'],
   ['mnBoost', 'boost'],
 ].forEach(([id, k]) =>
   $('#' + id).addEventListener('input', () => {
     MN[k] = +$('#' + id).value || 0;
     mnSave();
+    document.querySelectorAll('#mnMiners tr').forEach(tr => {
+      const m = MN.miners[+tr.dataset.i];
+      tr.querySelector('[data-fill]').textContent = mnDur(mnFill(m));
+    });
     renderMn();
   })
 );
@@ -9750,11 +9994,99 @@ const mnDepth = b => {
   return b.b.filter(o => o.price >= floor).reduce((a, o) => a + o.volume_remain, 0);
 };
 
+// ---------- pricing one ore ----------
+// Daily per-m³ value series from CCP's history (region-wide average traded price): parts = [{id, per}] where per is
+// how many units of that item one raw unit of ore turns into (1 for raw or compressed, the mineral yield for refined).
+async function mnSeries(h, parts, vol) {
+  const hs = await Promise.all(parts.map(p => getHistory(h.r, p.id).catch(() => [])));
+  const by = hs.map(list => new Map(list.map(d => [d.date, d.average])));
+  const days = [...by[0].keys()].sort().slice(-30);
+  return days
+    .filter(d => by.every(m => m.has(d)))
+    .map(d => parts.reduce((a, p, i) => a + p.per * by[i].get(d), 0) / vol);
+}
+// last 7 days' average against the days before them in the 30
+function mnTrend(series) {
+  if (!series || series.length < 14) return null;
+  const last = series.slice(-7),
+    prev = series.slice(0, -7),
+    avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  if (!(avg(prev) > 0)) return null;
+  const t = avg(last) / avg(prev) - 1;
+  return Math.abs(t) < 5e-4 ? 0 : t; // under 0.05% counts as flat
+}
+async function mnPriceOne(o, h, st) {
+  const [vol, ro, co] = await Promise.all([
+    volOf(o.id),
+    getOrders(h.r, o.id),
+    o.cid ? getOrders(h.r, o.cid) : Promise.resolve([]),
+  ]);
+  if (!(vol > 0)) return null;
+  const R = best(ro, h, true),
+    C = best(co, h, true),
+    row = { id: o.id, n: o.n, vol, raw: null, comp: null, ref: null, lim: {}, parts: {} };
+  if (R.buy != null) {
+    row.raw = (R.buy / vol) * (1 - st);
+    row.lim.raw = [{ have: mnDepth(R), per: 1 }];
+    row.parts.raw = [{ id: o.id, per: 1 }];
+  }
+  // one compressed unit holds one raw unit's ore (since CCP's 2022 compression change)
+  if (C.buy != null) {
+    row.comp = (C.buy / vol) * (1 - st);
+    row.lim.comp = [{ have: mnDepth(C), per: 1 }];
+    row.parts.comp = [{ id: o.cid, per: 1 }];
+  }
+  const inf = oreInfo(o.n);
+  if (inf) {
+    const y = netYield(inf.cat),
+      P = inf.portion || 100;
+    let v = 0,
+      ok = true;
+    const lim = [],
+      parts = [];
+    for (const [m, q] of Object.entries(inf.mins)) {
+      const b = await minBest(h, m),
+        per = (Math.round(q * inf.mult) * y) / P; // mineral units from one raw unit
+      if (b.buy == null) {
+        ok = false;
+        break;
+      }
+      v += per * b.buy;
+      lim.push({ have: mnDepth(b), per });
+      parts.push({ id: await matId(m), per });
+    }
+    if (ok && v > 0) {
+      row.ref = (v / vol) * (1 - st);
+      row.lim.ref = lim;
+      row.parts.ref = parts.filter(p => p.id);
+    }
+  }
+  const opts = [
+    ['Raw', row.raw, 'raw'],
+    ['Compressed', row.comp, 'comp'],
+    ['Refined', row.ref, 'ref'],
+  ].filter(x => x[1] != null);
+  if (!opts.length) return null;
+  const top = opts.reduce((a, x) => (x[1] > a[1] ? x : a));
+  row.via = top[0];
+  row.best = top[1];
+  row.key = top[2];
+  try {
+    const parts = row.parts[row.key];
+    row.spark = parts && parts.length ? await mnSeries(h, parts, vol) : null;
+  } catch (e) {
+    row.spark = null;
+  }
+  row.trend = mnTrend(row.spark);
+  return row;
+}
+
 // ---------- pricing ----------
+const mnHubNow = () => HUBS.find(x => x.k === MN.hub) || hub();
 $('#mnGo').onclick = async () => {
   await sdeReady();
   const my = ++MNX.tok,
-    h = HUBS.find(x => x.k === MN.hub) || hub(),
+    h = mnHubNow(),
     st = fees(h).st,
     btn = $('#mnGo'),
     bar = $('#mnProg').firstElementChild,
@@ -9769,61 +10101,15 @@ $('#mnGo').onclick = async () => {
     const list = await mnIds(mnOres(MN.cat, MN.variants));
     MNX.rows = [];
     MNX.hub = h;
+    MNX.priced = new Map();
     let done = 0;
     await pool(list, 4, async o => {
       if (my !== MNX.tok) return;
       try {
-        const [vol, ro, co] = await Promise.all([
-          volOf(o.id),
-          getOrders(h.r, o.id),
-          o.cid ? getOrders(h.r, o.cid) : Promise.resolve([]),
-        ]);
-        if (!(vol > 0)) throw new Error('no volume');
-        const R = best(ro, h, true),
-          C = best(co, h, true),
-          row = { id: o.id, n: o.n, vol, raw: null, comp: null, ref: null, lim: {} };
-        if (R.buy != null) {
-          row.raw = (R.buy / vol) * (1 - st);
-          row.lim.raw = [{ have: mnDepth(R), per: 1 }];
-        }
-        // one compressed unit holds one raw unit's ore (since CCP's 2022 compression change)
-        if (C.buy != null) {
-          row.comp = (C.buy / vol) * (1 - st);
-          row.lim.comp = [{ have: mnDepth(C), per: 1 }];
-        }
-        const inf = oreInfo(o.n);
-        if (inf) {
-          const y = netYield(inf.cat),
-            P = inf.portion || 100;
-          let v = 0,
-            ok = true;
-          const lim = [];
-          for (const [m, q] of Object.entries(inf.mins)) {
-            const b = await minBest(h, m),
-              per = (Math.round(q * inf.mult) * y) / P; // mineral units from one raw unit
-            if (b.buy == null) {
-              ok = false;
-              break;
-            }
-            v += per * b.buy;
-            lim.push({ have: mnDepth(b), per });
-          }
-          if (ok && v > 0) {
-            row.ref = (v / vol) * (1 - st);
-            row.lim.ref = lim;
-          }
-        }
-        const opts = [
-          ['Raw', row.raw, 'raw'],
-          ['Compressed', row.comp, 'comp'],
-          ['Refined', row.ref, 'ref'],
-        ].filter(x => x[1] != null);
-        if (opts.length) {
-          const top = opts.reduce((a, x) => (x[1] > a[1] ? x : a));
-          row.via = top[0];
-          row.best = top[1];
-          row.key = top[2];
+        const row = await mnPriceOne(o, h, st);
+        if (row) {
           MNX.rows.push(row);
+          MNX.priced.set(row.id, row);
         }
       } catch (e) {}
       done++;
@@ -9836,7 +10122,6 @@ $('#mnGo').onclick = async () => {
     if (my !== MNX.tok) return;
     msg.textContent = `${MNX.rows.length} ores priced at ${h.n} station. Market orders are cached for up to 5 minutes.`;
     bar.style.width = '100%';
-    renderMn();
   } catch (e) {
     err(e.message);
     msg.textContent = '';
@@ -9864,12 +10149,27 @@ const mnHrs = h =>
         : h >= 1
           ? h.toFixed(h < 10 ? 1 : 0) + ' h'
           : Math.round(h * 60) + ' min';
+// a 30-day line, rising green or falling red
+function mnSpark(s, t) {
+  if (!s || s.length < 2) return '';
+  const lo = Math.min(...s),
+    hi = Math.max(...s),
+    W = 70,
+    H = 18,
+    pts = s
+      .map(
+        (v, i) =>
+          `${((i / (s.length - 1)) * W).toFixed(1)},${(H - 1 - ((v - lo) / (hi - lo || 1)) * (H - 2)).toFixed(1)}`
+      )
+      .join(' ');
+  return `<svg class="mnsp" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${t > 0 ? 'var(--buy)' : t < 0 ? 'var(--sell)' : 'var(--mute)'}" stroke-width="1.5"/></svg>`;
+}
 function renderMn() {
   const F = mnFleet();
   const top = MNX.rows.length ? MNX.rows.reduce((a, r) => (r.best > a.best ? r : a)) : null;
   $('#mnStats').innerHTML = [
     [int(F.now), 'm³ mined per hour, whole fleet'],
-    [F.n, F.n === 1 ? 'miner with yield set' : 'miners with yield set'],
+    [int(F.n), F.n === 1 ? 'miner with yield set' : 'miners with yield set'],
     [top && F.now ? short(top.best * F.now) : '—', top ? 'ISK / hour on ' + esc(top.n) : 'ISK / hour on the best ore'],
     [top ? int(top.best) : '—', 'best ISK per m³'],
   ]
@@ -9893,10 +10193,10 @@ function renderMn() {
     ? rows
         .map(
           r =>
-            `<tr><td><a class="il" href="#${r.id}">${esc(r.n)}</a></td><td>${esc(r.via)}</td><td class="num"><b>${int(r.best)}</b></td><td class="num">${r.hr == null ? '<span class="mute" title="Set your miners’ yield above">—</span>' : short(r.hr)}</td>${cell(r.raw, r.key === 'raw')}${cell(r.comp, r.key === 'comp')}${cell(r.ref, r.key === 'ref')}<td class="num">${mnHrs(r.last)}</td></tr>`
+            `<tr><td><a class="il" href="#${r.id}">${esc(r.n)}</a></td><td>${esc(r.via)}</td><td class="num"><b>${int(r.best)}</b></td><td class="num">${r.hr == null ? '<span class="mute" title="Set your miners’ yield above">—</span>' : short(r.hr)}</td>${cell(r.raw, r.key === 'raw')}${cell(r.comp, r.key === 'comp')}${cell(r.ref, r.key === 'ref')}<td class="num">${mnHrs(r.last)}</td><td class="num nowrap">${mnSpark(r.spark, r.trend)} <span class="${r.trend > 0 ? 'up' : r.trend < 0 ? 'dn' : 'mute'}">${pct(r.trend)}</span></td></tr>`
         )
         .join('')
-    : `<tr><td colspan="8" class="empty">${MNX.busy ? 'Pricing…' : MNX.tok ? 'No prices found at this hub.' : 'Press Price ores.'}</td></tr>`;
+    : `<tr><td colspan="9" class="empty">${MNX.busy ? 'Pricing…' : MNX.tok ? 'No prices found at this hub.' : 'Press Price ores.'}</td></tr>`;
   const sel = $('#mnPick'),
     keep = MNX.pick && MNX.rows.some(r => String(r.id) === MNX.pick) ? MNX.pick : top ? String(top.id) : '';
   sel.innerHTML = MNX.rows.length
@@ -9909,6 +10209,7 @@ function renderMn() {
   sel.value = keep;
   MNX.pick = keep;
   renderCmp();
+  if (MNX.led) renderLedger();
 }
 // Does a booster pay? Compare the fleet boosted vs. unboosted, and vs. the booster character mining instead.
 function renderCmp() {
@@ -9940,6 +10241,92 @@ function renderCmp() {
     </ul>
     <b>${win ? 'The booster earns more' : 'Another miner earns more'}</b> by about ${short(Math.abs(gainBoost - gainMiner))} ISK/hour. ${F.n < 2 ? 'Boosts pay off more as the fleet grows, because one booster speeds up every miner.' : ''}`;
 }
+
+// ---------- your mining ledger ----------
+// Every logged-in character's last 30 days, valued with the same hub, fees and refining as the table above.
+$('#mnLedGo').onclick = async () => {
+  await sdeReady();
+  const cs = Object.values(chars()),
+    msg = $('#mnLedMsg'),
+    btn = $('#mnLedGo'),
+    h = mnHubNow(),
+    st = fees(h).st;
+  if (!cs.length) {
+    msg.textContent = 'Log in under My pilot first.';
+    return;
+  }
+  btn.disabled = true;
+  const out = [];
+  try {
+    for (const c of cs) {
+      if (!hasScope(c, MINING_SCOPE)) {
+        out.push({ c, err: 'No mining ledger permission — log in again under My pilot to allow it.' });
+        continue;
+      }
+      msg.textContent = `Reading ${c.name}'s ledger…`;
+      try {
+        const led = await authPages(c, `/characters/${c.id}/mining/`, 600e3);
+        out.push({ c, led });
+      } catch (e) {
+        out.push({ c, err: e.message });
+      }
+    }
+    // price every ore type anyone mined, reusing the table's prices when they're for the same hub
+    const ids = [...new Set(out.flatMap(x => (x.led || []).map(m => m.type_id)))];
+    let n = 0;
+    await pool(ids, 4, async id => {
+      msg.textContent = `Pricing ${++n} of ${ids.length} ores mined…`;
+      if (MNX.priced.has(id) && MNX.hub === h) return;
+      try {
+        const name = sdName(id),
+          cid = (SD.byName && SD.byName.get('compressed ' + name.toLowerCase())) || null,
+          row = await mnPriceOne({ id, n: name, cid }, h, st);
+        if (row) MNX.priced.set(id, row);
+      } catch (e) {}
+    });
+    MNX.led = { out, h };
+    msg.textContent = `${out.length} character${out.length > 1 ? 's' : ''}, valued at ${h.n}.`;
+    renderLedger();
+  } catch (e) {
+    msg.textContent = e.message;
+  }
+  btn.disabled = false;
+};
+function renderLedger() {
+  const { out } = MNX.led,
+    top = MNX.rows.length ? MNX.rows.reduce((a, r) => (r.best > a.best ? r : a)) : null;
+  $('#mnLed').innerHTML = out
+    .map(({ c, led, err: e }) => {
+      if (e) return `<tr><td>${esc(c.name)}</td><td colspan="8" class="mute">${esc(e)}</td></tr>`;
+      if (!led.length)
+        return `<tr><td>${esc(c.name)}</td><td colspan="8" class="mute">Nothing mined in the last 30 days.</td></tr>`;
+      let m3 = 0,
+        isk = 0,
+        known = 0;
+      const days = new Set(),
+        byType = new Map();
+      led.forEach(x => {
+        const r = MNX.priced.get(x.type_id),
+          vol = r ? r.vol : (SD.t && SD.t[x.type_id] && +SD.t[x.type_id][5]) || 0,
+          v = x.quantity * vol;
+        m3 += v;
+        days.add(x.date);
+        byType.set(x.type_id, (byType.get(x.type_id) || 0) + v);
+        if (r) {
+          isk += v * r.best;
+          known += v;
+        }
+      });
+      const mostly = [...byType.entries()].sort((a, b) => b[1] - a[1])[0],
+        perM3 = known ? isk / known : null,
+        miner = MN.miners.find(m => m.n.trim().toLowerCase() === c.name.toLowerCase() && mnRate(m)),
+        hours = miner ? m3 / mnHour(mnRate(miner), !!mnCut(), miner.hold) : null,
+        gain = top && perM3 != null ? (top.best - perM3) * known : null;
+      return `<tr><td>${esc(c.name)}</td><td class="num">${int(m3)}</td><td class="num">${int(days.size)}</td><td class="num">${int(m3 / Math.max(1, days.size))}</td><td class="num">${hours == null ? '<span class="mute" title="Add a miner row with this character’s name">—</span>' : int(hours)}</td><td class="num up">${short(isk)}${known < m3 * 0.999 ? ' <span class="mute" title="Some ore couldn’t be priced at this hub">*</span>' : ''}</td><td class="num">${int(perM3)}</td><td>${mostly ? esc(sdName(mostly[0])) : '—'}</td><td class="num">${gain == null ? '<span class="mute" title="Press Price ores above">—</span>' : gain > 0 ? `<span class="up">+${short(gain)}</span> <span class="mute">on ${esc(top.n)}</span>` : '<span class="up">Already the best</span>'}</td></tr>`;
+    })
+    .join('');
+}
+
 document.querySelectorAll('#v-mine th[data-k]').forEach(th =>
   th.addEventListener('click', () => {
     const k = th.dataset.k;
@@ -9957,12 +10344,17 @@ function openMine() {
   $('#mnCat').value = MN.cat;
   $('#mnVar').checked = !!MN.variants;
   $('#mnUp').value = MN.up;
-  $('#mnHold').value = MN.hold || '';
   $('#mnTrip').value = MN.trip || '';
   $('#mnBoost').value = MN.boost || '';
   renderMiners();
   renderMn();
 }
+// a hold timer started earlier keeps counting (and alerts) even if the Mining tab isn't open; one that ran out more
+// than five minutes ago, while the page was closed, just shows Full without a late alert
+MN.miners.forEach(m => {
+  if (m.end && m.end < Date.now() - 300e3) m.told = true;
+});
+mnTick();
 </script>
 <script>
 // HELM (Heathen EVE Logistics & Markets) — App: order helper, price alerts, backup, watchlist, routing and start-up. Loaded last.
