@@ -1605,6 +1605,12 @@ textarea:focus {
   padding-left: 20px;
   line-height: 1.7;
 }
+
+/* scanner: a spread that can't be traded */
+.warnc {
+  color: var(--warn);
+  cursor: help;
+}
 </style>
 </head>
 <body>
@@ -1754,12 +1760,14 @@ textarea:focus {
       <label>Item set<select id="scSet"></select></label>
       <label>Min. daily volume<input class="inp" id="scVol" type="number" min="0" value="10" style="width:130px"></label>
       <label>Min. net margin %<input class="inp" id="scPct" type="number" step="0.5" value="5" style="width:130px"></label>
+      <label class="chk-label"><input class="chk" type="checkbox" id="scOdd"> Show spreads that won’t fill</label>
       <label>&nbsp;<button type="button" class="btn pri" id="scGo">Run scan</button></label>
     </div>
     <textarea id="scCustom" hidden placeholder="One item name per line, exactly as in game" style="min-height:120px"></textarea>
     <div class="row" id="scProgRow" hidden><div class="prog" id="scProg"><i></i></div><span class="mute" id="scMsg" role="status"></span></div>
+    <div class="sub" id="scOddMsg" role="status"></div>
     <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="buy" title="Highest buy order — you place your buy order here">You buy at</th><th class="num" data-k="sell" title="Lowest sell order — you place your sell order here">You sell at</th><th class="num" data-k="net">Net / unit</th><th class="num" data-k="pct">Net %</th><th class="num" data-k="vol">Daily vol. (30d)</th><th class="num" data-k="isk">Daily ISK traded</th><th class="num" data-k="score" aria-sort="descending">Margin × volume</th></tr></thead><tbody id="scT"><tr><td colspan="8" class="empty">Pick an item set and run a scan.</td></tr></tbody></table></div>
-    <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide.</div>
+    <div class="note">“Margin × volume” is the most you could earn per day if you captured all of an item's daily trade — useful for ranking, not a forecast. Daily volume is region-wide. Items are hidden when their top buy order is under 75% of the typical daily low over the last two weeks of trading (nobody sells that cheap, so it never fills), or their cheapest sell order is over 133% of the typical daily high; tick Show spreads that won’t fill to see them, marked ⚠.</div>
   </section>
 
   <section id="v-mine" class="card tool" hidden>
@@ -2991,6 +2999,17 @@ function walkBook(list, qty) {
   const units = qty - left;
   return { units, gross, avg: units ? gross / units : null, last, short: left > 0 };
 }
+// What an item has really traded at: medians of CCP's daily lowest / highest / average over the last two weeks of
+// trading. Used to spot orders priced far from any real trade (a 1 ISK bid on a skill injector never fills).
+const median = a => {
+  const s = a.filter(x => x > 0).sort((x, y) => x - y);
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null;
+};
+function tradedBand(hist) {
+  const d = (hist || []).filter(p => p.volume > 0).slice(-14);
+  if (d.length < 3) return null;
+  return { lo: median(d.map(p => p.lowest)), hi: median(d.map(p => p.highest)), avg: median(d.map(p => p.average)) };
+}
 const best = (orders, h, stationOnly) => {
   const f = orders.filter(o => o._g || (stationOnly ? o.location_id === h.s : inScope(o, h)));
   const s = f.filter(o => !o.is_buy_order).sort((a, b) => a.price - b.price),
@@ -3569,7 +3588,10 @@ function drawDepth() {
     DC = null;
     return;
   }
-  const mid = b.sell && b.buy ? (b.sell + b.buy) / 2 : b.sell || b.buy,
+  // A huge gap (stray lowball bids, say) puts the halfway price where nothing trades; centre on recent trades then.
+  const band = b.sell && b.buy && b.sell / b.buy > 1.5 ? tradedBand(state.hist) : null,
+    mid = band && band.avg ? band.avg : b.sell && b.buy ? (b.sell + b.buy) / 2 : b.sell || b.buy,
+    midTxt = band && band.avg ? 'recent trades' : 'mid',
     r = state.depthR,
     lo = mid * (1 - r),
     hi = mid * (1 + r);
@@ -3612,7 +3634,7 @@ function drawDepth() {
     <path d="${step(bu, -1)}" fill="rgba(92,196,147,.22)" stroke="#5cc493" stroke-width="1.5"/>
     <path d="${step(se, 1)}" fill="rgba(232,121,95,.22)" stroke="#e8795f" stroke-width="1.5"/>
     <line x1="${X(mid)}" x2="${X(mid)}" y1="${pt}" y2="${y1}" stroke="#e2b04a" stroke-dasharray="4 4"/>
-    <text x="${Math.min(X(mid) + 6, x1 - 60)}" y="${pt + 12}" fill="#e2b04a" font-size="12">mid ${short(mid)}</text>
+    <text x="${Math.min(X(mid) + 6, x1 - 60)}" y="${pt + 12}" fill="#e2b04a" font-size="12">${midTxt} ${short(mid)}</text>
     ${xt.map(v => `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" fill="${SVGC.mute}" font-size="12">${short(v)}</text>`).join('')}
     <line id="dcx" y1="${pt}" y2="${y1}" stroke="${SVGC.mute}" stroke-dasharray="3 3" visibility="hidden"/>`;
   DC = { bu, se, X, lo, hi, x0, x1, mid };
@@ -4659,7 +4681,15 @@ $('#scGo').onclick = async () => {
         l30 = hist.slice(-30),
         vol = l30.length ? l30.reduce((a, p) => a + p.volume, 0) / 30 : 0,
         avgP = l30.length ? l30.reduce((a, p) => a + p.average, 0) / l30.length : 0;
-      SC.rows.push({ id: it.id, n: it.name, buy: b.buy, sell: b.sell, vol, isk: vol * avgP });
+      SC.rows.push({
+        id: it.id,
+        n: it.name,
+        buy: b.buy,
+        sell: b.sell,
+        vol,
+        isk: vol * avgP,
+        odd: scOdd(b, tradedBand(hist)),
+      });
     } catch (e) {
       fails++;
     }
@@ -4675,8 +4705,30 @@ $('#scGo').onclick = async () => {
   $('#scMsg').textContent = `Scanned ${list.length} items at ${h.n} station${fails ? ` · ${fails} failed` : ''}.`;
   renderScan();
 };
+// Why a spread can't be traded: the top buy order sits far below anything that has actually sold in the last two
+// weeks (no one will sell into it), or the cheapest sell order sits far above anything that has bought.
+const SC_LO = 0.75,
+  SC_HI = 1.33;
+function scOdd(b, band) {
+  if (!band) return null;
+  if (b.buy != null && band.lo && b.buy < band.lo * SC_LO)
+    return `The top buy order (${short(b.buy)}) is far below anything that traded in the last two weeks (daily lows around ${short(band.lo)}), so nobody will sell into it.`;
+  if (b.sell != null && band.hi && b.sell > band.hi * SC_HI)
+    return `The cheapest sell order (${short(b.sell)}) is far above anything that traded in the last two weeks (daily highs around ${short(band.hi)}), so it won't sell at that price.`;
+  return null;
+}
+$('#scOdd').checked = store.get('scOdd', false);
+$('#scOdd').addEventListener('change', () => {
+  store.set('scOdd', $('#scOdd').checked);
+  renderScan();
+});
 function renderScan() {
   if (!SC.rows.length) return;
+  const showOdd = $('#scOdd').checked,
+    nOdd = SC.rows.filter(r => r.odd).length;
+  $('#scOddMsg').textContent = nOdd
+    ? `${nOdd} item${nOdd > 1 ? 's have' : ' has'} a buy or sell order priced far from any recent trade, so the margin isn't real — ${showOdd ? 'shown with ⚠' : 'hidden'}.`
+    : '';
   const minV = +$('#scVol').value || 0,
     minP = (+$('#scPct').value || 0) / 100;
   const rows = SC.rows
@@ -4688,7 +4740,7 @@ function renderScan() {
         score: m.net != null && m.net > 0 ? m.net * r.vol : m.net == null ? null : 0,
       });
     })
-    .filter(r => r.vol >= minV && (r.pct ?? -Infinity) >= minP);
+    .filter(r => r.vol >= minV && (r.pct ?? -Infinity) >= minP && (showOdd || !r.odd));
   const k = SC.sort,
     d = SC.dir;
   rows.sort(byKey(k, d));
@@ -4696,7 +4748,7 @@ function renderScan() {
     ? rows
         .map(
           r =>
-            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span></a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net > 0 ? 'up' : 'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct > 0 ? 'up' : 'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`
+            `<tr><td><a class="il nm" href="#${r.id}"><img src="${IMG(r.id)}" alt=""><span>${esc(r.n)}</span>${r.odd ? `<span class="warnc" title="${esc(r.odd)}" aria-label="${esc(r.odd)}">⚠</span>` : ''}</a></td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num ${r.net > 0 ? 'up' : 'dn'}" title="${isk(r.net)}">${short(r.net)}</td><td class="num ${r.pct > 0 ? 'up' : 'dn'}">${pct(r.pct)}</td><td class="num">${int(r.vol)}</td><td class="num mute">${short(r.isk)}</td><td class="num"><b>${short(r.score)}</b></td></tr>`
         )
         .join('')
     : `<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;
