@@ -1589,3 +1589,68 @@ textarea:focus {
 .risk.low {
   color: var(--sell);
 }
+/* home: command center */
+#dash {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(13, 20, 29, 0.6);
+  padding: 16px 18px 18px;
+  margin: 4px 0 8px;
+}
+.dhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dhead h2 {
+  margin: 0;
+  margin-right: auto;
+}
+#dash .stats {
+  margin-top: 12px;
+}
+.dact {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.dact li {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+}
+.dact li.urgent {
+  border-left-color: var(--acc);
+}
+.dchars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.dchar {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.dchar img {
+  border-radius: 8px;
+  flex: none;
+}
+.dbest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#dash h3 {
+  margin: 18px 0 8px;
+}

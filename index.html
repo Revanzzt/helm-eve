@@ -57,9 +57,19 @@
   <section class="hero card" id="v-home">
     <img class="banner" src="assets/helm-banner.jpg" alt="HELM — Heathen EVE Logistics &amp; Markets: the gold knot emblem beside a space station and ships" width="1600" height="533">
     <div class="pillars" aria-label="What HELM covers">Markets · Mining · Logistics · Industry · Intelligence</div>
+    <div id="dash" hidden>
+      <div class="dhead"><h2>Command center</h2><span class="mute" id="dashMsg" role="status"></span><button type="button" class="btn sm" id="dashRef">Refresh</button></div>
+      <div class="stats" id="dashStats"></div>
+      <h3>Needs attention</h3>
+      <ul class="dact" id="dashAct"></ul>
+      <h3>Characters</h3>
+      <div class="dchars" id="dashChars"></div>
+      <h3>Best right now</h3>
+      <div class="dbest" id="dashBest"></div>
+    </div>
     <h1>Take command of your EVE economy</h1>
     <p>Search any market item for its price history, live order books and a five-hub comparison with hauling profit. Data comes straight from CCP's public ESI API: order books refresh every five minutes, history once a day after downtime. Margins use the skills and standings you set under Fees.</p>
-    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#scan">Find station-trading margins</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a><a class="chip t" href="#buyback">Sell to the corp (draft)</a></div></div>
+    <div><h3>Tools</h3><div class="chips"><a class="chip t" href="#appraise">Appraise a cargo hold or fitting</a><a class="chip t" href="#mine">What to mine</a><a class="chip t" href="#scan">Find trades between hubs</a><a class="chip t" href="#ore">Plan a bulk ore sale</a><a class="chip t" href="#industry">Blueprint library</a><a class="chip t" href="#pi">PI margins</a><a class="chip t" href="#buyback">Sell to the corp (draft)</a></div></div>
     <div><h3>Popular</h3><div class="chips" id="popular"></div></div>
     <p class="note" id="idxHero" hidden></p>
     <div id="recentWrap" hidden><h3>Recently viewed</h3><div class="chips" id="recent"></div></div>
@@ -554,6 +564,7 @@
 <script src="js/pi.js"></script>
 <script src="js/buyback.js"></script>
 <script src="js/mining.js"></script>
+<script src="js/home.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

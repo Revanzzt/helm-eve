@@ -402,6 +402,7 @@ function view(v) {
   if (v === 'industry') openIndustry();
   if (v === 'pi') openPi();
   if (v === 'mine') openMine();
+  if (v === 'home' && typeof openHome === 'function') openHome();
   if (v === 'item') requestAnimationFrame(drawChart);
 }
 

@@ -572,3 +572,32 @@ def test_hub_to_hub_scanner_shows_route_danger(page, base_url, esi):
     row = page.locator("#scHT tr").first
     assert row.locator("td").nth(1).inner_text() == "Jita"  # equal mock prices everywhere but Amarr: first hub wins
     assert row.locator(".risk").inner_text() == f"12 kills in {name}"
+
+
+# ---- home: command center ----
+def test_home_command_center(page, base_url, esi):
+    esi.extra["/industry/jobs/"] = [{
+        "job_id": 77, "activity_id": 1, "blueprint_type_id": 950, "product_type_id": 603, "runs": 5,
+        "status": "active", "end_date": "2026-01-01T00:00:00Z", "start_date": "2025-12-31T00:00:00Z",
+        "facility_id": 60003760, "station_id": 60003760, "installer_id": 90001, "duration": 3600,
+        "blueprint_id": 1, "blueprint_location_id": 60003760, "output_location_id": 60003760}]
+    login(page, base_url, ["esi-wallet.read_character_wallet.v1", "esi-industry.read_character_jobs.v1"])
+    page.evaluate("""()=>localStorage.setItem('emt.mining', JSON.stringify({miners:[
+      {uid:'a',n:'Revan Heathen',amt:100,cyc:60,k:2,hold:5000,end:Date.now()+600e3}]}))""")
+    page.goto(base_url + "#")
+    page.reload()
+    page.locator("#dashMsg", has_text="Updated").wait_for(timeout=15000)
+    assert page.is_visible("#dash")
+    stats = page.inner_text("#dashStats")
+    assert "1.23m" in stats and "ISK in wallets" in stats
+    act = page.inner_text("#dashAct")
+    assert "Revan Heathen: 1 industry job ready to deliver" in act
+    assert "Revan Heathen: ore hold full in 10 min" in act
+    card = page.inner_text("#dashChars")
+    assert "1 ready" in card and "1.23m ISK" in card and "no permission" in card  # PI and orders not granted
+
+
+def test_home_has_no_command_center_for_guests(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    assert page.is_hidden("#dash")
