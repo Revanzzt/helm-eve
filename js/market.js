@@ -233,7 +233,8 @@ $('#snapClear').onclick = () => {
   });
   clearArm = 0;
   snapNote();
-  $('#snapNote').textContent = `Cleared ${int(n)} recorded price${n === 1 ? '' : 's'} for ${int(ks.length)} item–hub pair${ks.length === 1 ? '' : 's'}. Recording starts again for watchlist items while this page is open.`;
+  $('#snapNote').textContent =
+    `Cleared ${int(n)} recorded price${n === 1 ? '' : 's'} for ${int(ks.length)} item–hub pair${ks.length === 1 ? '' : 's'}. Recording starts again for watchlist items while this page is open.`;
   renderWatch(false);
   drawChart();
 };
