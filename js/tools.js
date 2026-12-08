@@ -1474,12 +1474,12 @@ const rsLevel = (cat, sk) =>
   sk === 0
     ? 0
     : sk && RS.ps && RS.ps[sk] != null
-    ? +RS.ps[sk] || 0
-    : cat === 'moon'
-      ? +RS.mop || 0
-      : cat === 'ice'
-        ? +RS.iop || 0
-        : +RS.op || 0;
+      ? +RS.ps[sk] || 0
+      : cat === 'moon'
+        ? +RS.mop || 0
+        : cat === 'ice'
+          ? +RS.iop || 0
+          : +RS.op || 0;
 function refineYield(cat, sk) {
   const rig = +RS.rig,
     pl = rsLevel(cat, sk),
