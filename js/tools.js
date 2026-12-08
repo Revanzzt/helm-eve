@@ -1025,8 +1025,7 @@ function orTrain(rows) {
       flips = R.filter(x => x.r.net < x.s.net && x.r.net * f(x) >= x.s.net).map(x => x.o.base);
     return { sk, gain: mix(f) - now, flips };
   });
-  const allV =
-    mix(x => skills.filter(sk => sk.hit(x)).reduce((a, sk) => a * toV(sk.k, sk.L), 1)) - now;
+  const allV = mix(x => skills.filter(sk => sk.hit(x)).reduce((a, sk) => a * toV(sk.k, sk.L), 1)) - now;
   const trs = out
     .sort((a, b) => b.gain - a.gain || a.sk.n.localeCompare(b.sk.n))
     .map(
@@ -1453,12 +1452,32 @@ function oreInfo(name) {
 }
 // ps: level of each ore processing skill (skill typeID -> 0–5); op/mop/iop are the fallbacks when CCP's ore → skill
 // list isn't loaded. man: the user set these by hand, so a pilot sync leaves them alone (see rsSrc).
-const RS_DEF = { fac: 'npc', rig: '0', sec: 'high', r: 5, re: 5, op: 4, mop: 0, iop: 0, sm: 0, imp: '0', tax: 0, ps: {}, man: false };
+const RS_DEF = {
+  fac: 'npc',
+  rig: '0',
+  sec: 'high',
+  r: 5,
+  re: 5,
+  op: 4,
+  mop: 0,
+  iop: 0,
+  sm: 0,
+  imp: '0',
+  tax: 0,
+  ps: {},
+  man: false,
+};
 let RS = Object.assign({}, RS_DEF, store.get('refine', {}));
 const FACN = { npc: 'NPC station', cit: 'Citadel / EC', ath: 'Athanor', tat: 'Tatara' };
 // the level that refines this ore better: its own processing skill if known, else the old per-kind setting
 const rsLevel = (cat, sk) =>
-  sk && RS.ps && RS.ps[sk] != null ? +RS.ps[sk] || 0 : cat === 'moon' ? +RS.mop || 0 : cat === 'ice' ? +RS.iop || 0 : +RS.op || 0;
+  sk && RS.ps && RS.ps[sk] != null
+    ? +RS.ps[sk] || 0
+    : cat === 'moon'
+      ? +RS.mop || 0
+      : cat === 'ice'
+        ? +RS.iop || 0
+        : +RS.op || 0;
 function refineYield(cat, sk) {
   const rig = +RS.rig,
     pl = rsLevel(cat, sk),
@@ -1535,11 +1554,14 @@ function showPs() {
   RS.ps = RS.ps || {};
   // first time: start each family from the old catch-all level for its kind of ore
   L.forEach(k => {
-    if (RS.ps[k.id] == null) RS.ps[k.id] = k.cat === 'moon' ? +RS.mop || 0 : k.cat === 'ice' ? +RS.iop || 0 : +RS.op || 0;
+    if (RS.ps[k.id] == null)
+      RS.ps[k.id] = k.cat === 'moon' ? +RS.mop || 0 : k.cat === 'ice' ? +RS.iop || 0 : +RS.op || 0;
   });
   box.innerHTML = `<div class="sub" style="margin:6px 0">Ore processing skills — each one raises the yield of the ores it lists:</div><div class="row">${L.map(
     k =>
-      `<label title="${esc([...k.ores].join(', '))}">${esc(k.n.replace(/ Processing$/, ''))}<select data-ps="${k.id}">${[0, 1, 2, 3, 4, 5]
+      `<label title="${esc([...k.ores].join(', '))}">${esc(k.n.replace(/ Processing$/, ''))}<select data-ps="${k.id}">${[
+        0, 1, 2, 3, 4, 5,
+      ]
         .map(l => `<option value="${l}" ${+RS.ps[k.id] === l ? 'selected' : ''}>Level ${LVL[l]}</option>`)
         .join('')}</select></label>`
   ).join('')}</div>`;
