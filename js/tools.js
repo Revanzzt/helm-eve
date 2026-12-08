@@ -208,7 +208,7 @@ async function reproInfo(id) {
   return {
     mats,
     portion: (SD.t[id] && SD.t[id][6]) || 1,
-    y: ore ? netYield(cat, SD.sk && SD.sk[id]) : scrapYield(),
+    y: ore ? netYield(cat, SD.sk ? SD.sk[id] || 0 : undefined) : scrapYield(),
     kind: cat,
   };
 }
@@ -1015,7 +1015,7 @@ function orTrain(rows) {
   const seen = new Set();
   R.forEach(x => {
     const id = fam(x);
-    if (seen.has(id)) return;
+    if (x.inf.sk === 0 || seen.has(id)) return; // no processing skill exists for this ore
     seen.add(id);
     skills.push({ n: famName(x), L: rsLevel(x.inf.cat, x.inf.sk), k: 0.02, hit: y => y.inf && fam(y) === id });
   });
@@ -1421,7 +1421,7 @@ function oreInfoSde(name) {
     cat,
     portion: SD.t[id][6] || (cat === 'ice' ? 1 : 100),
     id,
-    sk: SD.sk ? SD.sk[id] : undefined,
+    sk: SD.sk ? SD.sk[id] || 0 : undefined, // 0: CCP lists no processing skill for this ore
     src: 'sde',
   };
 }
@@ -1471,7 +1471,9 @@ let RS = Object.assign({}, RS_DEF, store.get('refine', {}));
 const FACN = { npc: 'NPC station', cit: 'Citadel / EC', ath: 'Athanor', tat: 'Tatara' };
 // the level that refines this ore better: its own processing skill if known, else the old per-kind setting
 const rsLevel = (cat, sk) =>
-  sk && RS.ps && RS.ps[sk] != null
+  sk === 0
+    ? 0
+    : sk && RS.ps && RS.ps[sk] != null
     ? +RS.ps[sk] || 0
     : cat === 'moon'
       ? +RS.mop || 0
