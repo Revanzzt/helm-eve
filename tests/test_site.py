@@ -629,3 +629,72 @@ def test_clear_recorded_prices_is_disabled_when_empty_and_reports_what_it_cleare
     page.click("#snapClear")
     assert "Cleared 4 recorded prices for 2 item–hub pairs" in page.inner_text("#snapNote")
     assert page.is_disabled("#snapClear")
+
+
+# ---- refining: one level per ore processing skill, from the character unless set by hand ----
+ORESKILL = {"1230": 60377, "1228": 60377, "62516": 60377, "20": 60378}  # Veldspar/Scordite: Simple; Kernite: Coherent
+
+
+def _oreskill(page):
+    page.route("**/data/oreskill.json", lambda r: r.fulfill(status=200, body=__import__("json").dumps(ORESKILL),
+                                                             headers={"content-type": "application/json"}))
+
+
+def test_refining_uses_each_ores_own_processing_skill(page, base_url):
+    _oreskill(page)
+    page.goto(base_url + "#ore")
+    page.click("#refset summary")
+    page.locator("#rsPs select[data-ps='60377']").wait_for(timeout=10000)
+    assert page.is_hidden("#rsOp")  # the catch-all ore setting gives way to the per-family ones
+    page.select_option("#rsFac", "npc")
+    page.select_option("#rsR", "5"); page.select_option("#rsRe", "5"); page.select_option("#rsImp", "0")
+    page.fill("#rsTax", "0")
+    page.select_option("#rsPs select[data-ps='60377']", "5")
+    page.select_option("#rsPs select[data-ps='60378']", "2")
+    y = page.evaluate("()=>[netYield('ore', oreInfo('Veldspar').sk), netYield('ore', oreInfo('Kernite').sk)]")
+    assert abs(y[0] - 0.5 * 1.15 * 1.10 * 1.10) < 1e-9 and abs(y[1] - 0.5 * 1.15 * 1.10 * 1.04) < 1e-9
+    assert "Your own skill levels" in page.inner_text("#rsSrc") or "Log in" in page.inner_text("#rsSrc")
+
+
+def test_refining_skills_come_from_the_character_unless_set_by_hand(page, base_url, esi):
+    _oreskill(page)
+    esi.extra["/skills/"] = {"skills": [
+        {"skill_id": 3385, "trained_skill_level": 4, "active_skill_level": 4},
+        {"skill_id": 3389, "trained_skill_level": 3, "active_skill_level": 3},
+        {"skill_id": 60377, "trained_skill_level": 5, "active_skill_level": 5},
+        {"skill_id": 60378, "trained_skill_level": 1, "active_skill_level": 1}]}
+    login(page, base_url, ["esi-skills.read_skills.v1"])
+    page.goto(base_url + "#ore")
+    page.reload()
+    page.click("#refset summary")
+    page.locator("#rsSrc", has_text="Skills from Revan").wait_for(timeout=10000)
+    assert page.input_value("#rsR") == "4" and page.input_value("#rsRe") == "3"
+    assert page.input_value("#rsPs select[data-ps='60377']") == "5"
+    assert page.input_value("#rsPs select[data-ps='60378']") == "1"
+    page.select_option("#rsPs select[data-ps='60378']", "4")
+    assert "Your own skill levels" in page.inner_text("#rsSrc")
+    page.evaluate("syncPilot()")
+    page.wait_for_timeout(800)
+    assert page.input_value("#rsPs select[data-ps='60378']") == "4"  # a sync keeps the user's own level
+    page.click("#rsUseApi")
+    assert page.input_value("#rsPs select[data-ps='60378']") == "1" and "Skills from Revan" in page.inner_text("#rsSrc")
+
+
+def test_training_value_counts_only_where_refining_wins(page, base_url):
+    _oreskill(page)
+    page.goto(base_url + "#ore")
+    page.click("#refset summary")
+    page.locator("#rsPs select[data-ps='60377']").wait_for(timeout=10000)
+    html = page.evaluate("""()=>{Object.assign(RS,{r:5,re:5,ps:{60377:4,60378:4}});
+      const row=(n,s,r)=>({o:{base:n},s:{net:s},r:{net:r},inf:oreInfo(n)});
+      return orTrain([row('Veldspar',100,120), row('Scordite',100,99), row('Kernite',100,50)])}""")
+    # Simple Ore Processing IV→V: ×1.10/1.08. Veldspar refines anyway: +120×0.0185 = 2.22;
+    # Scordite flips from selling (100) to refining (99×1.0185 = 100.83): +0.83. Kernite (Coherent) stays sold.
+    assert "Simple Ore Processing" in html and "makes refining Scordite better than selling" in html
+    gain = page.evaluate("""()=>{const row=(n,s,r)=>({o:{base:n},s:{net:s},r:{net:r},inf:oreInfo(n)});
+      const rows=[row('Veldspar',100,120),row('Scordite',100,99),row('Kernite',100,50)];
+      const f=1.10/1.08; return rows.reduce((a,x)=>a+Math.max(x.s.net, x.inf.sk===60377? x.r.net*f : x.r.net),0)
+        - rows.reduce((a,x)=>a+Math.max(x.s.net,x.r.net),0)}""")
+    assert abs(gain - (120 * (1.10 / 1.08 - 1) + (99 * 1.10 / 1.08 - 100))) < 1e-9
+    assert "Coherent Ore Processing" in html and "you’d sell these ores anyway" in html
+    assert "Reprocessing" in html and "trained" in html  # Reprocessing V: nothing left to train

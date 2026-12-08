@@ -205,7 +205,12 @@ async function reproInfo(id) {
   const c = sdCat(id),
     ore = c && c.cat === 25,
     cat = ore ? (/\bice\b/i.test(c.group) ? 'ice' : /moon/i.test(c.group) ? 'moon' : 'ore') : 'scrap';
-  return { mats, portion: (SD.t[id] && SD.t[id][6]) || 1, y: ore ? netYield(cat) : scrapYield(), kind: cat };
+  return {
+    mats,
+    portion: (SD.t[id] && SD.t[id][6]) || 1,
+    y: ore ? netYield(cat, SD.sk && SD.sk[id]) : scrapYield(),
+    kind: cat,
+  };
 }
 async function reproValue(id, qty, h) {
   const inf = await reproInfo(id);
@@ -984,6 +989,56 @@ $('#orGo').onclick = async () => {
     $('#orProgRow').hidden = !$('#orMsg').textContent;
   }, 0);
 };
+// What one more level of each refining skill would add to this sale. Refined output grows in proportion to yield,
+// so each ore's refined value is scaled by the yield change (about right: more minerals walk a little further down
+// the buy orders). A skill only earns where refining beats selling, so the gain is best mix after minus before.
+function orTrain(rows) {
+  const R = rows.filter(x => x.r && x.inf);
+  if (!R.length) return '';
+  const fam = x => (x.inf.sk && SD.sk ? 'sk' + x.inf.sk : 'cat' + x.inf.cat),
+    famName = x =>
+      x.inf.sk && SD.sk
+        ? sdName(x.inf.sk)
+        : x.inf.cat === 'moon'
+          ? 'Moon ore processing'
+          : x.inf.cat === 'ice'
+            ? 'Ice Processing'
+            : 'Ore processing',
+    step = (k, L) => (1 + k * Math.min(5, L + 1)) / (1 + k * L),
+    toV = (k, L) => (1 + k * 5) / (1 + k * L),
+    mix = f => rows.reduce((a, x) => a + Math.max(x.s.net, x.r && x.inf ? x.r.net * f(x) : 0), 0),
+    now = mix(() => 1);
+  const skills = [
+    { n: 'Reprocessing', L: +RS.r || 0, k: 0.03, hit: () => true },
+    { n: 'Reprocessing Efficiency', L: +RS.re || 0, k: 0.02, hit: () => true },
+  ];
+  const seen = new Set();
+  R.forEach(x => {
+    const id = fam(x);
+    if (seen.has(id)) return;
+    seen.add(id);
+    skills.push({ n: famName(x), L: rsLevel(x.inf.cat, x.inf.sk), k: 0.02, hit: y => y.inf && fam(y) === id });
+  });
+  const out = skills.map(sk => {
+    if (sk.L >= 5) return { sk, gain: 0, max: true, flips: [] };
+    const f = x => (sk.hit(x) ? step(sk.k, sk.L) : 1),
+      flips = R.filter(x => x.r.net < x.s.net && x.r.net * f(x) >= x.s.net).map(x => x.o.base);
+    return { sk, gain: mix(f) - now, flips };
+  });
+  const allV =
+    mix(x => skills.filter(sk => sk.hit(x)).reduce((a, sk) => a * toV(sk.k, sk.L), 1)) - now;
+  const trs = out
+    .sort((a, b) => b.gain - a.gain || a.sk.n.localeCompare(b.sk.n))
+    .map(
+      ({ sk, gain, max, flips }) =>
+        `<tr><td>${esc(sk.n)}</td><td class="num">${LVL[sk.L]}</td><td class="num">${max ? '<span class="mute">trained</span>' : gain > 0.5 ? `<b class="up">+${short(gain)}</b> <span class="mute">at ${LVL[sk.L + 1]}</span>` : '<span class="mute">nothing on this sale</span>'}</td><td class="mute" style="font-size:13px">${flips.length ? `makes refining ${esc(flips.join(', '))} better than selling` : !max && gain <= 0.5 ? 'you’d sell these ores anyway' : ''}</td></tr>`
+    )
+    .join('');
+  return `<h3 style="margin-top:16px">What training would add to this sale</h3>
+    <div class="scroll" style="max-height:none"><table><thead><tr><th>Skill</th><th class="num">Your level</th><th class="num">One more level adds</th><th></th></tr></thead><tbody>${trs}
+    <tr class="best"><td><b>All refining skills at V</b></td><td></td><td class="num">${allV > 0.5 ? `<b class="up">+${short(allV)}</b>` : '<span class="mute">nothing more</span>'}</td><td></td></tr></tbody></table></div>
+    <div class="note">About, for this sale at today's prices: refined output grows with yield, so each ore's refined value is scaled up. Reprocessing adds 3% yield per level and Reprocessing Efficiency and each ore processing skill 2%. Only ores where refining beats selling count. Change a level in Refining setup and press Plan sale to see the exact numbers.</div>`;
+}
 function renderOreCmp(out) {
   const rows = out.map(({ o, opts, splits, rsplit }) => {
     const sale = opts.filter(x => x.form !== 'Refined').sort((a, b) => b.net - a.net)[0],
@@ -1052,6 +1107,7 @@ function renderOreCmp(out) {
     ${rows.map(x => `<tr><td><b>${esc(x.o.base)}</b></td><td class="num">${int(x.o.qty)}</td><td class="num"><b>${short(x.s.net)}</b>${warn(x.s)}</td><td class="mute" style="font-size:13px">${esc(x.s.where)}</td><td class="num">${x.r ? `<b>${short(x.r.net)}</b>${warn(x.r)}` : '—'}</td><td class="mute" style="font-size:13px">${x.r ? `${esc(x.r.where)} · ${(x.r.y * 100).toFixed(1)}% yield${x.r.left ? ` · ${int(x.r.left)} left unrefined` : ''}` : ''}</td><td class="num ${x.diff == null ? '' : x.diff >= 0 ? 'up' : 'dn'}">${x.diff == null ? '—' : (x.diff >= 0 ? '+' : '') + short(x.diff)}</td><td>${verdict(x)}</td></tr>`).join('')}
     <tr class="best"><td><b>All ore</b></td><td></td><td class="num"><b>${short(tSell)}</b></td><td class="mute" style="font-size:13px">sell everything</td><td class="num"><b>${short(tRef)}</b></td><td class="mute" style="font-size:13px">refine everything that can be</td><td class="num ${tRef - tSell >= 0 ? 'up' : 'dn'}">${(tRef - tSell >= 0 ? '+' : '') + short(tRef - tSell)}</td><td><b class="up">Best mix ${short(tMix)}</b></td></tr>
     </tbody></table></div>
+    ${orTrain(rows)}
     <div class="note">All values after your sales tax, working down real buy orders. Refined values use your Refining setup and assume you refine before hauling; the minerals are tiny, so hauling them is cheap. “Minerals split” sells each mineral at whichever hubs pay most for it. Leftover units under one batch aren't counted in the refined value.</div></div>`;
 }
 async function renderOreRoute(home) {
@@ -1322,11 +1378,12 @@ const ALIAS = new Map();
 const SD = {};
 function sdeAll() {
   if (!SD.p)
-    SD.p = Promise.all(['types', 'groups', 'typematerials'].map(sde))
-      .then(([t, g, m]) => {
+    SD.p = Promise.all([...['types', 'groups', 'typematerials'].map(sde), sde('oreskill').catch(() => null)])
+      .then(([t, g, m, sk]) => {
         SD.t = t;
         SD.g = g;
         SD.m = m;
+        SD.sk = sk; // ore typeID -> processing skill typeID (null until the weekly data update has it)
         SD.byName = new Map();
         for (const id in t) SD.byName.set(t[id][0].toLowerCase(), +id);
         return SD;
@@ -1365,6 +1422,7 @@ function oreInfoSde(name) {
     cat,
     portion: SD.t[id][6] || (cat === 'ice' ? 1 : 100),
     id,
+    sk: SD.sk ? SD.sk[id] : undefined,
     src: 'sde',
   };
 }
@@ -1393,12 +1451,17 @@ function oreInfo(name) {
   const key = Object.keys(ORE).find(k => k.toLowerCase() === n.toLowerCase());
   return key ? { base: key, mult, mins: ORE[key], cat: 'ore', portion: 100 } : null;
 }
-const RS_DEF = { fac: 'npc', rig: '0', sec: 'high', r: 5, re: 5, op: 4, mop: 0, iop: 0, sm: 0, imp: '0', tax: 0 };
+// ps: level of each ore processing skill (skill typeID -> 0–5); op/mop/iop are the fallbacks when CCP's ore → skill
+// list isn't loaded. man: the user set these by hand, so a pilot sync leaves them alone (see rsSrc).
+const RS_DEF = { fac: 'npc', rig: '0', sec: 'high', r: 5, re: 5, op: 4, mop: 0, iop: 0, sm: 0, imp: '0', tax: 0, ps: {}, man: false };
 let RS = Object.assign({}, RS_DEF, store.get('refine', {}));
 const FACN = { npc: 'NPC station', cit: 'Citadel / EC', ath: 'Athanor', tat: 'Tatara' };
-function refineYield(cat) {
+// the level that refines this ore better: its own processing skill if known, else the old per-kind setting
+const rsLevel = (cat, sk) =>
+  sk && RS.ps && RS.ps[sk] != null ? +RS.ps[sk] || 0 : cat === 'moon' ? +RS.mop || 0 : cat === 'ice' ? +RS.iop || 0 : +RS.op || 0;
+function refineYield(cat, sk) {
   const rig = +RS.rig,
-    pl = cat === 'moon' ? +RS.mop || 0 : cat === 'ice' ? +RS.iop || 0 : +RS.op || 0,
+    pl = rsLevel(cat, sk),
     base =
       RS.fac === 'npc'
         ? 50
@@ -1407,9 +1470,9 @@ function refineYield(cat) {
           (1 + ({ cit: 0, ath: 0.02, tat: 0.055 }[RS.fac] || 0));
   return (base / 100) * (1 + 0.03 * RS.r) * (1 + 0.02 * RS.re) * (1 + 0.02 * pl) * (1 + (+RS.imp || 0));
 }
-const netYield = cat => refineYield(cat) * (1 - Math.min(100, Math.max(0, +RS.tax || 0)) / 100);
+const netYield = (cat, sk) => refineYield(cat, sk) * (1 - Math.min(100, Math.max(0, +RS.tax || 0)) / 100);
 function refineOut(info, qty) {
-  const y = netYield(info.cat),
+  const y = netYield(info.cat, info.sk),
     P = info.portion || 100,
     batches = Math.floor(qty / P),
     out = {};
@@ -1441,7 +1504,85 @@ async function minBest(h, m) {
       .map(l => `<option value="${l}">Level ${['0', 'I', 'II', 'III', 'IV', 'V'][l]}</option>`)
       .join(''))
 );
+// ---------- ore processing skills, one per ore family (from CCP's static data) ----------
+// skill typeID -> { n: name, cat: 'ore' | 'moon' | 'ice', ores: [base names] }
+function rsSkills() {
+  if (!SD.sk || !SD.t) return [];
+  const by = new Map();
+  for (const id in SD.sk) {
+    const sk = SD.sk[id],
+      c = sdCat(id),
+      n = SD.t[id] && SD.t[id][0];
+    if (!n || /^(batch |ancient )?compressed /i.test(n)) continue;
+    if (!by.has(sk))
+      by.set(sk, {
+        id: sk,
+        n: sdName(sk),
+        cat: c && /\bice\b/i.test(c.group) ? 'ice' : c && /moon/i.test(c.group) ? 'moon' : 'ore',
+        ores: new Set(),
+      });
+    by.get(sk).ores.add(c ? c.group : n);
+  }
+  return [...by.values()].sort((a, b) => a.n.localeCompare(b.n));
+}
+function showPs() {
+  const L = rsSkills(),
+    box = $('#rsPs');
+  // with CCP's list loaded, the per-family levels replace the three catch-all settings
+  ['rsOp', 'rsMop', 'rsIop'].forEach(id => ($('#' + id).closest('label').hidden = !!L.length));
+  box.hidden = !L.length;
+  if (!L.length) return;
+  RS.ps = RS.ps || {};
+  // first time: start each family from the old catch-all level for its kind of ore
+  L.forEach(k => {
+    if (RS.ps[k.id] == null) RS.ps[k.id] = k.cat === 'moon' ? +RS.mop || 0 : k.cat === 'ice' ? +RS.iop || 0 : +RS.op || 0;
+  });
+  box.innerHTML = `<div class="sub" style="margin:6px 0">Ore processing skills — each one raises the yield of the ores it lists:</div><div class="row">${L.map(
+    k =>
+      `<label title="${esc([...k.ores].join(', '))}">${esc(k.n.replace(/ Processing$/, ''))}<select data-ps="${k.id}">${[0, 1, 2, 3, 4, 5]
+        .map(l => `<option value="${l}" ${+RS.ps[k.id] === l ? 'selected' : ''}>Level ${LVL[l]}</option>`)
+        .join('')}</select></label>`
+  ).join('')}</div>`;
+}
+$('#rsPs').addEventListener('change', e => {
+  const sel = e.target.closest('[data-ps]');
+  if (!sel) return;
+  RS.ps[sel.dataset.ps] = +sel.value;
+  RS.man = true;
+  rsChanged();
+});
+// Where the refining skills come from: the logged-in character, or the user (like Fees & skills).
+function rsSrc() {
+  const el = $('#rsSrc'),
+    c = typeof activeChar === 'function' ? activeChar() : null,
+    api = typeof PILOT !== 'undefined' && PILOT.refApi && c && PILOT.refApi.id === c.id ? PILOT.refApi : null;
+  if (!el) return;
+  if (!c) el.textContent = 'Skills set by hand. Log in under My pilot to fill them from your character.';
+  else if (!api)
+    el.textContent = hasScope(c, 'esi-skills.read_skills.v1')
+      ? `Press Sync under My pilot to load ${c.name}'s skills.`
+      : `Skills set by hand — ${c.name}'s login doesn't include skills access.`;
+  else
+    el.innerHTML = RS.man
+      ? `Your own skill levels. <button type="button" class="btn sm" id="rsUseApi">Use ${esc(c.name)}'s skills</button>`
+      : `Skills from ${esc(c.name)}: Reprocessing ${LVL[api.r]}, Reprocessing Efficiency ${LVL[api.re]} and each ore processing skill. Changing a skill switches to your own.`;
+}
+$('#rsSrc').addEventListener('click', e => {
+  if (e.target.id !== 'rsUseApi') return;
+  RS.man = false;
+  rsApplyApi();
+  rsChanged();
+});
+// copy the character's levels into the setup (pilot.js fills PILOT.refApi when it syncs)
+function rsApplyApi() {
+  const a = typeof PILOT !== 'undefined' && PILOT.refApi;
+  if (!a) return;
+  Object.assign(RS, { r: a.r, re: a.re, sm: a.sm, op: a.op, mop: a.mop, iop: a.iop });
+  RS.ps = Object.assign({}, RS.ps, a.ps);
+}
 function showRS() {
+  showPs();
+  rsSrc();
   $('#rsSm').value = RS.sm || 0;
   $('#rsMop').value = RS.mop || 0;
   $('#rsIop').value = RS.iop || 0;
@@ -1456,12 +1597,26 @@ function showRS() {
   const up = RS.fac !== 'npc';
   $('#rsRig').disabled = !up;
   $('#rsSec').disabled = !up || +RS.rig === 0;
+  const span = cat => {
+    const L = rsSkills().filter(k => k.cat === cat),
+      ys = (L.length ? L.map(k => refineYield(cat, k.id)) : [refineYield(cat)]).map(y => (y * 100).toFixed(1)),
+      lo = Math.min(...ys),
+      hi = Math.max(...ys);
+    return lo === hi ? `${hi}%` : `${lo}–${hi}%`;
+  };
   $('#rsSum').textContent =
-    `${(refineYield('ore') * 100).toFixed(1)}% ore · ${(refineYield('moon') * 100).toFixed(1)}% moon · ${(refineYield('ice') * 100).toFixed(1)}% ice · ${(0.5 * (1 + 0.02 * (+RS.sm || 0)) * 100).toFixed(1)}% scrap${+RS.tax ? ` − ${RS.tax}% tax` : ''} · ${FACN[RS.fac]}${up && +RS.rig ? ` · T${RS.rig === '3' ? 2 : 1} rig, ${RS.sec}-sec` : ''}`;
+    `${span('ore')} ore · ${span('moon')} moon · ${span('ice')} ice · ${(0.5 * (1 + 0.02 * (+RS.sm || 0)) * 100).toFixed(1)}% scrap${+RS.tax ? ` − ${RS.tax}% tax` : ''} · ${FACN[RS.fac]}${up && +RS.rig ? ` · T${RS.rig === '3' ? 2 : 1} rig, ${RS.sec}-sec` : ''}`;
 }
+// the per-family skill list needs CCP's static data, so load it when the setup is first opened
+$('#refset').addEventListener('toggle', () => {
+  if ($('#refset').open) sdeReady().then(showRS);
+});
+const RS_SKILL = ['rsR', 'rsRe', 'rsOp', 'rsMop', 'rsIop', 'rsSm'];
 ['rsFac', 'rsRig', 'rsSec', 'rsR', 'rsRe', 'rsOp', 'rsMop', 'rsIop', 'rsSm', 'rsImp', 'rsTax'].forEach(id =>
   $('#' + id).addEventListener('input', () => {
     RS = {
+      ps: RS.ps || {},
+      man: RS.man || RS_SKILL.includes(id),
       fac: $('#rsFac').value,
       rig: $('#rsRig').value,
       sec: $('#rsSec').value,
@@ -1474,15 +1629,18 @@ function showRS() {
       imp: $('#rsImp').value,
       tax: +$('#rsTax').value || 0,
     };
-    store.set('refine', RS);
-    showRS();
-    if (state.type && state.view === 'item') renderRepCard();
-    if (AP.rows) apReprocess();
-    if (OR.res) $('#orMsg').textContent = 'Refining setup changed — press Plan sale to update.';
-    if (CP.rows.length)
-      $('#cpMsg').textContent = 'Refining setup changed — press Find profits to update the Refine column.';
+    rsChanged();
   })
 );
+function rsChanged() {
+  store.set('refine', RS);
+  showRS();
+  if (state.type && state.view === 'item') renderRepCard();
+  if (AP.rows) apReprocess();
+  if (OR.res) $('#orMsg').textContent = 'Refining setup changed — press Plan sale to update.';
+  if (CP.rows.length)
+    $('#cpMsg').textContent = 'Refining setup changed — press Find profits to update the Refine column.';
+}
 
 // ---------- compression profits ----------
 const CP = { rows: [], sort: 'tot', dir: -1, tok: 0 };
@@ -1601,7 +1759,7 @@ $('#cpGo').onclick = async () => {
         let ref = null;
         const inf = oreInfo(p.raw.name);
         if (inf) {
-          const y = netYield(inf.cat);
+          const y = netYield(inf.cat, inf.sk);
           for (const h of hubs) {
             let v = 0,
               ok = true;

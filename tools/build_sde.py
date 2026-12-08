@@ -14,6 +14,8 @@ compact JSON files into data/ for the site to load on demand:
   data/market.json         [[typeID, name], ...] every item sold on the market (site search)
   data/systems.json        systemID -> [name, regionID, security, [gate neighbour systemIDs]]  (k-space)
   data/regions.json        regionID -> name
+  data/oreskill.json       ore typeID -> the processing skill's typeID that raises its refining yield
+                           (dogma attribute 790, reprocessingSkillType)
 
 Only types that are published, or used by a blueprint, reprocessing output or
 PI schematic, are kept, to keep the files small.
@@ -31,6 +33,8 @@ UA = "HELM-SDE-builder/1.0 (+https://github.com/Revanzzt/helm-eve)"
 TABLES = ["types", "groups", "categories", "blueprints", "typeMaterials", "planetSchematics"]
 LOCAL = False
 MAP_TABLES = ["mapSolarSystems", "mapStargates", "mapRegions"]   # optional: the rest still builds without them
+OPT_TABLES = ["typeDogma"]   # optional: without it, last week's oreskill.json is kept
+REPROCESSING_SKILL_ATTR = 790   # dogma attribute reprocessingSkillType: which skill refines this ore better
 
 
 def fetch(url, tries=4):
@@ -82,7 +86,7 @@ def read_jsonl(text):
 def load_tables(source):
     data, release = {}, {}
     if source:
-        for t in TABLES + MAP_TABLES:
+        for t in TABLES + MAP_TABLES + OPT_TABLES:
             p = pathlib.Path(source) / f"{t}.jsonl"
             if p.exists() or t in TABLES:
                 data[t] = list(read_jsonl(p.read_text(encoding="utf-8")))
@@ -96,7 +100,7 @@ def load_tables(source):
         missing = [t for t in TABLES if t not in urls]
         if missing:
             raise SystemExit(f"Release index is missing tables: {missing}. Found: {sorted(urls)[:40]}")
-        for t in TABLES + [m for m in MAP_TABLES if m in urls]:
+        for t in TABLES + [m for m in MAP_TABLES + OPT_TABLES if m in urls]:
             u = urls[t]
             if not u.startswith("http"):
                 u = final.rstrip("/") + "/" + u.lstrip("/")
@@ -187,6 +191,24 @@ def build(data):
             "schematics": sch, "market": market}
 
 
+def build_oreskill(data, types, groups):
+    """Ore (category 25: asteroid, moon ore, ice) -> the processing skill that refines it better."""
+    out = {}
+    for r in data["typeDogma"]:
+        tid = key(r, "typeID")
+        t = types.get(tid)
+        if not t or (groups.get(t[1]) or [None, None])[1] != 25:
+            continue
+        for a in r.get("dogmaAttributes") or []:
+            if a.get("attributeID") == REPROCESSING_SKILL_ATTR and a.get("value"):
+                out[tid] = int(a["value"])
+    names = {types[s][0] for s in set(out.values()) if s in types}
+    if len(out) < 50 or not names or not all("Processing" in n for n in names):
+        raise ValueError(f"oreskill looks wrong: {len(out)} ores, skills {sorted(names)[:8]}")
+    print(f"  ore processing skills: {sorted(names)}")
+    return out
+
+
 def build_map(data):
     """Star map for route planning: k-space systems, security and stargate links."""
     systems = {}
@@ -255,6 +277,14 @@ def main():
                         print(f"Sample {t}: {json.dumps(data[t][0])[:600]}", file=sys.stderr)
         else:
             print("Map tables not in this release; keeping existing systems.json", file=sys.stderr)
+        if data.get("typeDogma"):
+            try:
+                files["oreskill"] = build_oreskill(data, files["types"], files["groups"])
+            except Exception as e:  # keep last week's file rather than failing the whole build
+                print(f"Ore skills skipped: {e!r}", file=sys.stderr)
+                print(f"Sample typeDogma: {json.dumps(data['typeDogma'][0])[:600]}", file=sys.stderr)
+        else:
+            print("typeDogma not in this release; keeping existing oreskill.json", file=sys.stderr)
     except Exception:
         for t, rows in data.items():  # show one record per table to make schema changes easy to diagnose
             if rows:

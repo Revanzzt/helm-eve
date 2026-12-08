@@ -315,7 +315,7 @@ async function mnPriceOne(o, h, st) {
   }
   const inf = oreInfo(o.n);
   if (inf) {
-    const y = netYield(inf.cat),
+    const y = netYield(inf.cat, inf.sk),
       P = inf.portion || 100;
     let v = 0,
       ok = true;

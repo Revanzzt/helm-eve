@@ -334,6 +334,7 @@ async function syncPilot() {
   if (!c || PILOT.busy) return;
   PILOT.busy = true;
   if (PILOT.feeApi && PILOT.feeApi.id !== c.id) PILOT.feeApi = PILOT.standApi = null;
+  if (PILOT.refApi && PILOT.refApi.id !== c.id) PILOT.refApi = null;
   PILOT.msg = 'Syncing…';
   renderPilotCard();
   err('');
@@ -371,18 +372,29 @@ async function syncPilot() {
         Object.entries(SK).forEach(([n, k]) => {
           const v = lv[n] || 0;
           if (k in FS && !FS.man) FS[k] = v;
-          if (k in RS) RS[k] = v;
         });
-        const op = Object.entries(lv)
-          .filter(([n]) => / Ore Processing$/.test(n) && !/Moon|Ice|Gas/i.test(n))
-          .map(([, v]) => v);
-        RS.op = op.length ? Math.min(...op) : 0;
-        const mop = Object.entries(lv)
-          .filter(([n]) => /Moon Ore Processing$/.test(n))
-          .map(([, v]) => v);
-        RS.mop = mop.length ? Math.min(...mop) : 0;
-        RS.iop = lv['Ice Processing'] || 0;
-        RS.sm = lv['Scrapmetal Processing'] || 0;
+        // Refining: the exact level of every ore processing skill (CCP's static data says which ore each one
+        // refines); the catch-all op/mop/iop keep the lowest level of each kind for when that list isn't loaded.
+        const lowest = re => {
+          const v = Object.entries(lv)
+            .filter(([n]) => re.test(n))
+            .map(([, x]) => x);
+          return v.length ? Math.min(...v) : 0;
+        };
+        await sdeReady();
+        const ps = {};
+        (typeof rsSkills === 'function' ? rsSkills() : []).forEach(k => (ps[k.id] = lv[k.n] || 0));
+        PILOT.refApi = {
+          id: c.id,
+          r: lv.Reprocessing || 0,
+          re: lv['Reprocessing Efficiency'] || 0,
+          sm: lv['Scrapmetal Processing'] || 0,
+          op: lowest(/(?<!Moon) Ore Processing$/),
+          mop: lowest(/Moon Ore Processing$/),
+          iop: lv['Ice Processing'] || 0,
+          ps,
+        };
+        if (!RS.man) rsApplyApi();
         if (typeof MF !== 'undefined') {
           MF.ind = lv['Industry'] || 0;
           MF.adv = lv['Advanced Industry'] || 0;
@@ -437,6 +449,7 @@ async function syncPilot() {
 }
 function renderPilotCard() {
   feeSrc();
+  if (typeof rsSrc === 'function') rsSrc();
   const box = $('#pilotCard'),
     all = Object.values(chars()),
     c = activeChar(),
