@@ -601,3 +601,31 @@ def test_home_has_no_command_center_for_guests(page, base_url):
     page.goto(base_url)
     page.wait_for_timeout(500)
     assert page.is_hidden("#dash")
+
+
+# ---- Data panel buttons say what they did ----
+def test_rebuild_index_shows_progress_and_result(page, base_url):
+    page.goto(base_url)
+    page.locator("#idxNote", has_text="static data").wait_for(timeout=10000)
+    page.click("#idxRebuild")
+    assert page.inner_text("#idxRebuild") == "Rebuilding…" and page.is_disabled("#idxRebuild")
+    page.locator("#idxNote", has_text="Rebuilt just now").wait_for(timeout=10000)
+    assert page.inner_text("#idxRebuild") == "Rebuild item index" and page.is_enabled("#idxRebuild")
+    note = page.inner_text("#idxNote")
+    assert "Rebuilt just now" in note and "game data of" in note and "market items" in note
+
+
+def test_clear_recorded_prices_is_disabled_when_empty_and_reports_what_it_cleared(page, base_url):
+    page.goto(base_url)
+    page.wait_for_timeout(500)
+    assert page.is_disabled("#snapClear") and page.inner_text("#snapClear") == "No recorded prices"
+    page.evaluate("""()=>{localStorage.setItem('emt.snap.jita.34', JSON.stringify([[1,5,4],[2,5,4],[3,6,4]]));
+                         localStorage.setItem('emt.snap.amarr.34', JSON.stringify([[1,5,4]]))}""")
+    page.reload()
+    page.wait_for_timeout(500)
+    assert page.is_enabled("#snapClear")
+    page.click("#snapClear")
+    assert page.inner_text("#snapClear") == "Click again to clear"
+    page.click("#snapClear")
+    assert "Cleared 4 recorded prices for 2 item–hub pairs" in page.inner_text("#snapNote")
+    assert page.is_disabled("#snapClear")

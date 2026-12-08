@@ -26,7 +26,7 @@ function idxNote() {
     ? 'Building the full item index from ESI — one-time, about 30 seconds. Search uses the built-in list until it finishes.'
     : IDX.list
       ? IDX.src === 'sde'
-        ? `Item index: ${int(IDX.list.length)} market items from CCP's static data. Search covers all of them.`
+        ? `Item index: ${int(IDX.list.length)} market items from CCP's static data${IDX.rel ? ` (game data of ${IDX.rel})` : ''}. Search covers all of them.${IDX.rebuilt ? ` Rebuilt ${ago(IDX.rebuilt)}.` : ''}`
         : `Item index: ${int(IDX.list.length)} items traded in The Forge, updated ${ago(m && m.t)}. Search covers all of them.`
       : 'Item index not built yet — search uses the built-in list.';
   $('#idxNote').textContent = t;
@@ -114,10 +114,28 @@ function initIndexEsi() {
   if (!raw || !m || Date.now() - m.t > 7 * 864e5) buildIndex();
   else idxNote();
 }
-$('#idxRebuild').onclick = () => {
+// The static-data index reloads in a blink, so the button says what it's doing and what it got.
+$('#idxRebuild').onclick = async () => {
   if (IDX.src === 'sde') {
+    const b = $('#idxRebuild'),
+      t0 = Date.now();
+    b.disabled = true;
+    b.textContent = 'Rebuilding…';
     delete SDE.p.market;
-    initIndex();
+    delete SDE.p.meta;
+    try {
+      await initIndex();
+      const m = await sde('meta').catch(() => null),
+        d = m && m.source && Date.parse(m.source.releaseDate);
+      IDX.rel = d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      IDX.rebuilt = Date.now();
+    } catch (e) {
+      err('Rebuilding the item index failed: ' + e.message);
+    }
+    await sleep(Math.max(0, 600 - (Date.now() - t0))); // long enough to see it happen
+    b.disabled = false;
+    b.textContent = 'Rebuild item index';
+    idxNote();
     return;
   }
   cache.forEach((v, k) => {
@@ -185,6 +203,10 @@ function snapNote() {
       n += JSON.parse(localStorage.getItem(k)).length;
     } catch (e) {}
   });
+  const cb = $('#snapClear');
+  cb.disabled = !ks.length;
+  if (!clearArm) cb.textContent = ks.length ? 'Clear recorded prices' : 'No recorded prices';
+  cb.title = ks.length ? '' : 'Nothing to clear yet: prices are recorded for watchlist items while this page is open.';
   $('#snapNote').textContent = ks.length
     ? `Recorded prices: ${int(n)} snapshots across ${ks.length} item–hub pairs. Recording runs every 5 minutes while this page is open, for watchlist items.`
     : 'Recorded prices: none yet. Watch items and keep this page open to start recording every 5 minutes.';
@@ -195,17 +217,23 @@ $('#snapClear').onclick = () => {
   if (Date.now() - clearArm > 4000) {
     clearArm = Date.now();
     b.textContent = 'Click again to clear';
-    setTimeout(() => (b.textContent = 'Clear recorded prices'), 4000);
+    setTimeout(() => {
+      clearArm = 0;
+      snapNote();
+    }, 4000);
     return;
   }
-  snapKeys().forEach(k => {
+  let n = 0;
+  const ks = snapKeys();
+  ks.forEach(k => {
     try {
+      n += JSON.parse(localStorage.getItem(k) || '[]').length;
       localStorage.removeItem(k);
     } catch (e) {}
   });
   clearArm = 0;
-  b.textContent = 'Clear recorded prices';
   snapNote();
+  $('#snapNote').textContent = `Cleared ${int(n)} recorded price${n === 1 ? '' : 's'} for ${int(ks.length)} item–hub pair${ks.length === 1 ? '' : 's'}. Recording starts again for watchlist items while this page is open.`;
   renderWatch(false);
   drawChart();
 };
