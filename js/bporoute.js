@@ -415,7 +415,7 @@ function renderBR() {
   $('#brOut').hidden = false;
   const name = l => locNames.get(l) || 'Station ' + l,
     sy = id => BR.map.sys[id] || ['?', 0, 0];
-  $('#brStats').innerHTML = [
+  $('#brStats').innerHTML = statTiles([
     [
       'Stops',
       int(r.stops.length),
@@ -423,9 +423,7 @@ function renderBR() {
     ],
     ['Jumps', int(r.jumps), `from ${esc(sy(brStart())[0])}${$('#brHs').checked ? ', high-sec only' : ''}`],
     ['Total cost', short(r.cost) + ' ISK', `+${short(r.cost - r.min)} over buying every one at its cheapest seller`],
-  ]
-    .map(([l, b, s]) => `<div class="stat"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#brTrade').innerHTML = BR.trade
     .map(
       t =>

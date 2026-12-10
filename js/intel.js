@@ -2,7 +2,7 @@
 // CCP publishes kills per system for the last hour only. The kills.yml workflow records that every hour on the
 // kills-data branch and keeps a 24-hour total (tools/kills.py); this tab reads it, and falls back to CCP's last
 // hour if the file can't be loaded.
-const KILLS_URL = 'https://raw.githubusercontent.com/Revanzzt/helm-eve/kills-data/kills24.json';
+const KILLS_URL = `https://raw.githubusercontent.com/${REPO}/kills-data/kills24.json`;
 const IN = { rows: [], sort: 'sp', dir: -1, k24: null, at: 0, src: '' };
 const INS = Object.assign({ sys: '', r: 5, low: true }, store.get('intel', {}));
 $('#inR').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -89,14 +89,12 @@ function renderIntel() {
   const sum = k => IN.rows.reduce((a, r) => a + r[k], 0),
     hot = IN.rows.reduce((a, r) => (r.sp > (a ? a.sp : 0) ? r : a), null),
     lbl = IN.src === '24h' ? '24h' : 'last hour';
-  $('#inStats').innerHTML = [
+  $('#inStats').innerHTML = statRow([
     [int(IN.rows.length), 'systems in range'],
     [int(sum('s')), `ship kills (${lbl})`],
     [int(sum('p')), `pod kills (${lbl})`],
     [hot ? esc(hot.n) : '—', hot ? `busiest: ${int(hot.sp)} ships + pods` : 'no ship or pod kills'],
-  ]
-    .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`)
-    .join('');
+  ]);
   const sec = v => {
     const x = Math.max(0, Math.round(v * 10) / 10);
     return `<span class="${x >= 0.45 ? 'up' : x > 0 ? 'warnc' : 'dn'}">${x.toFixed(1)}</span>`;
@@ -111,6 +109,29 @@ function renderIntel() {
     : '<tr><td colspan="10" class="empty">No systems in range.</td></tr>';
 }
 sortable('#v-intel', IN, renderIntel, ['n', 'reg', 'j']);
+// suggestions as you type: names that start with it first, then names that contain it (up to 30)
+let inNames = null;
+$('#inSys').addEventListener('input', async () => {
+  const q = $('#inSys').value.trim().toLowerCase(),
+    box = $('#inSysL');
+  if (q.length < 2) {
+    box.innerHTML = '';
+    return;
+  }
+  if (!inNames) {
+    const M = await brMap();
+    inNames = Object.values(M.sys)
+      .map(x => x[0])
+      .sort((a, b) => a.localeCompare(b));
+  }
+  const lc = n => n.toLowerCase(),
+    start = inNames.filter(n => lc(n).startsWith(q)),
+    mid = inNames.filter(n => !lc(n).startsWith(q) && lc(n).includes(q));
+  box.innerHTML = [...start, ...mid]
+    .slice(0, 30)
+    .map(n => `<option value="${esc(n)}"></option>`)
+    .join('');
+});
 $('#inGo').onclick = inShow;
 $('#inSys').addEventListener('keydown', e => {
   if (e.key === 'Enter') inShow();

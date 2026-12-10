@@ -337,7 +337,7 @@ function renderColonies() {
     (a, b) => a.e.end - b.e.end
   )[0];
   $('#pcStats').hidden = false;
-  $('#pcStats').innerHTML = [
+  $('#pcStats').innerHTML = statTiles([
     [
       '',
       'Colonies',
@@ -352,9 +352,7 @@ function renderColonies() {
       nxt ? `next: ${esc(nxt.p.name)} in ${dur((nxt.e.end - now) / 1000)}` : '',
     ],
     ['', 'In storage', short(store_) + ' ISK', 'launchpads, storage and factories'],
-  ]
-    .map(([cl, l, b, s]) => `<div class="stat ${cl}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#pcT').innerHTML =
     L.map(p => {
       const ex = p.ext.length

@@ -14,13 +14,15 @@ Usage: python3 tools/kills.py DIR [--fixture file.json]   (--fixture reads a sav
 """
 import calendar
 import json
+import os
 import pathlib
 import sys
 import time
 import urllib.request
 
 URL = "https://esi.evetech.net/universe/system_kills/"
-UA = "HELM-kills-recorder (+https://github.com/Revanzzt/helm-eve)"
+# the repo comes from GitHub Actions when it runs there, so a rename needs no change here
+UA = f"HELM-kills-recorder (+https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'Revanzzt/helm-eve')})"
 KEEP_HOURS = 24
 
 

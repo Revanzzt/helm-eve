@@ -278,14 +278,12 @@ function renderBB() {
   const c = BB.cfg;
   const Q = bbQuote(r);
   BB.q = Q;
-  $('#bbStats').innerHTML = [
+  $('#bbStats').innerHTML = statTiles([
     ['pos', 'Corp pays', int(r.total) + ' ISK', `${r.ok.length} item type${r.ok.length === 1 ? '' : 's'} accepted`],
     ['', 'Market value', short(r.value) + ' ISK', `${esc(r.h.n)} ${c.basis === 'split' ? 'split' : c.basis} prices`],
     ['', 'Effective rate', r.value ? ((100 * r.total) / r.value).toFixed(1) + '%' : '—', 'of market value'],
     ['', 'Volume', int(r.vol) + ' m³', 'packaged, accepted items'],
-  ]
-    .map(([cl, l, b, s]) => `<div class="stat ${cl}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#bbT').innerHTML =
     r.ok
       .map(

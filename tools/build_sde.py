@@ -29,7 +29,7 @@ import argparse, gzip, io, json, os, pathlib, sys, time, urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data"
 INDEX_URL = "https://sde.evetech.net/tranquility/latest/"
-UA = "HELM-SDE-builder/1.0 (+https://github.com/Revanzzt/helm-eve)"
+UA = f"HELM-SDE-builder/1.0 (+https://github.com/{os.environ.get('GITHUB_REPOSITORY', 'Revanzzt/helm-eve')})"
 TABLES = ["types", "groups", "categories", "blueprints", "typeMaterials", "planetSchematics"]
 LOCAL = False
 MAP_TABLES = ["mapSolarSystems", "mapStargates", "mapRegions"]   # optional: the rest still builds without them

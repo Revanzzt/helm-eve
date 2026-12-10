@@ -321,7 +321,7 @@ async function renderRepCard() {
   const d = instant ? per / instant - 1 : null;
   $('#repSub').textContent =
     `${(v.y * 100).toFixed(1)}% ${v.kind === 'scrap' ? 'scrapmetal' : v.kind} yield${inf.portion > 1 ? ` · materials per ${inf.portion} units (one batch)` : ' · materials per 100 units (the game rounds per stack)'}`;
-  $('#repStats').innerHTML = [
+  $('#repStats').innerHTML = statTiles([
     [
       d != null && d > 0.005 ? 'pos' : '',
       'Reprocessed, per unit',
@@ -342,9 +342,7 @@ async function renderRepCard() {
             : 'About even',
       'vs selling to a buy order',
     ],
-  ]
-    .map(([c, l, val, s]) => `<div class="stat ${c}"><span>${l}</span><b>${val}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#repT').innerHTML = v.lines
     .filter(l => l.amt > 0)
     .map(

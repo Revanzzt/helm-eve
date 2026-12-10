@@ -165,8 +165,7 @@ function renderIndustry() {
     act = $('#indActs'),
     c = activeChar();
   if (location.protocol === 'file:') {
-    act.innerHTML =
-      '<span class="mute">The Industry tab needs the hosted site: <a class="il" href="https://revanzzt.github.io/helm-eve/#industry">revanzzt.github.io/helm-eve</a></span>';
+    act.innerHTML = `<span class="mute">The Industry tab needs the hosted site: <a class="il" href="${SITE}#industry">${SITE_SHORT}</a></span>`;
     return;
   }
   const anyScope = all.some(x => hasScope(x, BP_SCOPE));
@@ -250,7 +249,7 @@ function renderLib() {
     locs.set(r.ln, L);
   });
   $('#indLibStats').hidden = false;
-  $('#indLibStats').innerHTML = [
+  $('#indLibStats').innerHTML = statTiles([
     [
       'Blueprints',
       int(orig + cp),
@@ -263,9 +262,7 @@ function renderLib() {
       int(v.filter(r => r.copy).reduce((a, r) => a + (r.runs > 0 ? r.runs : 0), 0)) + ' runs left',
     ],
     ['Locations', int(locs.size), 'stations and structures'],
-  ]
-    .map(([l, b, s]) => `<div class="stat"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   const LIM = 2000;
   let n = 0,
     html = '';
@@ -326,7 +323,7 @@ async function renderMiss() {
     unpriced = v.filter(b => !prices.get(b.id)).length;
   const scope = IND.m.cat ? t1.filter(b => b.cat === IND.m.cat) : t1,
     ownN = scope.filter(b => owned.has(b.id)).length;
-  $('#indMissStats').innerHTML = [
+  $('#indMissStats').innerHTML = statTiles([
     [
       'Missing',
       int(v.length),
@@ -342,9 +339,7 @@ async function renderMiss() {
       short(cost) + ' ISK',
       unpriced ? `${unpriced} without a CCP average price` : "from CCP's average prices",
     ],
-  ]
-    .map(([l, b, s]) => `<div class="stat"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   const LIM = 2000;
   $('#indMissT').innerHTML =
     v

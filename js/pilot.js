@@ -70,7 +70,7 @@ const wantScopes = () => {
 };
 async function login(extra = []) {
   if (location.protocol === 'file:') {
-    err('EVE login only works on the hosted site — open https://revanzzt.github.io/helm-eve/ to log in.');
+    err(`EVE login only works on the hosted site — open ${SITE} to log in.`);
     return;
   }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -463,7 +463,7 @@ function renderPilotCard() {
     $('#orHang').textContent = hasScope(c, ASSET_SCOPE) ? 'Load ore from my hangars' : 'Allow hangar access';
   if (!c) {
     box.innerHTML = `<h2>Pilot</h2><div class="sub">Log in with EVE Online for your own orders, trading profit and mining ledger. Skills and standings fill in automatically. Read-only; your login stays in this browser.</div>
-      ${location.protocol === 'file:' ? `<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="https://revanzzt.github.io/helm-eve/">revanzzt.github.io/helm-eve</a></div>` : `<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
+      ${location.protocol === 'file:' ? `<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="${SITE}">${SITE_SHORT}</a></div>` : `<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
       ${PILOT.msg ? `<div class="sub" style="margin-top:8px">${esc(PILOT.msg)}</div>` : ''}`;
     return;
   }

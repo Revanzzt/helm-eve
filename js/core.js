@@ -100,6 +100,17 @@ function sortable(root, st, render, asc = ['n']) {
     });
   });
 }
+// Stat tiles: statRow([[value, label], …]) shows the value big with its label under it; statTiles([[label, value,
+// note], …]) shows a label, the value and a small note. Values and labels are HTML the caller has already escaped.
+const statRow = items => items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+// statTiles also takes [class, label, value, note] to colour a tile (e.g. 'pos' or 'neg').
+const statTiles = items =>
+  items
+    .map(t => {
+      const [c, l, b, n] = t.length > 3 ? t : ['', ...t];
+      return `<div class="stat${c ? ' ' + c : ''}"><span>${l}</span><b>${b}</b><i class="mute">${n}</i></div>`;
+    })
+    .join('');
 const int = n => (n == null || !isFinite(n) ? '—' : Math.round(n).toLocaleString('en-US'));
 const short = n => {
   if (typeof n === 'string') n = +n;
@@ -202,7 +213,11 @@ async function pool(list, n, fn) {
 // ---------- ESI with cache ----------
 const cache = new Map();
 // ---------- ESI hardening: identify the app, time out stalled requests, respect rate and error limits ----------
-const ESI_UA = 'HELM/1.2 (+https://github.com/Revanzzt/helm-eve)';
+// Where HELM lives: the one place the GitHub repo and site address are written (they changed once already).
+const REPO = 'Revanzzt/helm-eve';
+const SITE = 'https://revanzzt.github.io/helm-eve/';
+const SITE_SHORT = SITE.replace(/^https:\/\//, '').replace(/\/$/, '');
+const ESI_UA = `HELM/1.2 (+https://github.com/${REPO})`;
 const ESI_TIMEOUT = 25000;
 // CCP asks apps to send X-Compatibility-Date (the date the code was last checked against ESI). It's sent only on requests
 // that already need a CORS preflight (logged-in and POST), so public price lookups don't gain an extra round trip each.
@@ -530,9 +545,7 @@ function sde(name) {
       .catch(e => {
         delete SDE.p[name];
         throw location.protocol === 'file:'
-          ? new Error(
-              'Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/helm-eve/'
-            )
+          ? new Error('Industry, PI and reprocessing data load from the hosted site only — open ' + SITE)
           : e;
       });
   return SDE.p[name];

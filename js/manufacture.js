@@ -299,7 +299,7 @@ function renderMf() {
     `${esc(S.t[r.bpId][0])}: ${int(J.out)} × ${esc(S.t[MF.prod][0])} from ${int(r.runs)} run${r.runs === 1 ? '' : 's'}. ${own ? `You own ${own.copy ? 'a copy' : 'the original'} (ME ${own.me}, TE ${own.te}) in ${esc(own.ln)}.` : IND.rows ? "You don't own this blueprint." : ''}`;
   const mg = r.profit != null && r.total ? r.profit / r.total : null,
     ph = r.profit != null ? r.profit / (J.time / 3600) : null;
-  $('#mfStats').innerHTML = [
+  $('#mfStats').innerHTML = statTiles([
     [
       '',
       'Materials',
@@ -333,9 +333,7 @@ function renderMf() {
       ph == null ? '—' : short(ph) + ' ISK',
       'of one manufacturing slot',
     ],
-  ]
-    .map(([c, l, b, s]) => `<div class="stat ${c}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#mfBuildH').hidden = !MF.comp;
   $('#mfMatT').innerHTML = J.mats
     .slice()

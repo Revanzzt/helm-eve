@@ -851,3 +851,18 @@ def test_kill_recorder_keeps_the_right_hours_outside_utc(tmp_path):
                    cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     roll = json.loads((tmp_path / "kills24.json").read_text())
     assert roll["hours"] == 2 and roll["sys"]["30002510"][0] == 3  # this hour + the 20-hour-old one
+
+
+def test_intel_suggests_system_names(page, base_url):
+    page.goto(base_url + "#intel")
+    page.fill("#inSys", "")
+    page.type("#inSys", "ren")
+    page.locator("#inSysL option").first.wait_for(state="attached", timeout=5000)
+    opts = page.eval_on_selector_all("#inSysL option", "els => els.map(e => e.value)")
+    assert opts[0].lower().startswith("ren") and "Rens" in opts and len(opts) <= 30
+
+
+def test_site_address_lives_in_one_place(page, base_url):
+    page.goto(base_url)
+    assert page.evaluate("[REPO, SITE, SITE_SHORT, ESI_UA.includes(REPO), KILLS_URL.includes(REPO)]") == [
+        "Revanzzt/helm-eve", "https://revanzzt.github.io/helm-eve/", "revanzzt.github.io/helm-eve", True, True]

@@ -444,14 +444,12 @@ function mnSpark(s, t) {
 function renderMn() {
   const F = mnFleet();
   const top = MNX.rows.length ? MNX.rows.reduce((a, r) => (r.best > a.best ? r : a)) : null;
-  $('#mnStats').innerHTML = [
+  $('#mnStats').innerHTML = statRow([
     [int(F.now), 'm³ mined per hour, whole fleet'],
     [int(F.n), F.n === 1 ? 'miner with yield set' : 'miners with yield set'],
     [top && F.now ? short(top.best * F.now) : '—', top ? 'ISK / hour on ' + esc(top.n) : 'ISK / hour on the best ore'],
     [top ? int(top.best) : '—', 'best ISK per m³'],
-  ]
-    .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`)
-    .join('');
+  ]);
   const m3h = F.now;
   MNX.rows.forEach(r => {
     r.hr = m3h ? r.best * m3h : null;

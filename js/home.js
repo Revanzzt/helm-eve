@@ -92,15 +92,13 @@ function renderHome() {
   // totals
   const sum = (f, ok) => D.filter(ok || (() => true)).reduce((a, d) => a + (f(d) || 0), 0),
     anyWallet = D.some(d => d.wallet != null);
-  $('#dashStats').innerHTML = [
+  $('#dashStats').innerHTML = statRow([
     [anyWallet ? short(sum(d => d.wallet)) : '—', 'ISK in wallets'],
     [int(sum(d => d.ready.length)), 'jobs ready to deliver'],
     [int(sum(d => d.running.length)), 'jobs running'],
     [int(sum(d => d.outbid)), 'orders outbid'],
     [int(sum(d => d.stopped.length)), 'extractors stopped'],
-  ]
-    .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`)
-    .join('');
+  ]);
   // action center, most urgent first
   const act = [];
   D.forEach(d => {
