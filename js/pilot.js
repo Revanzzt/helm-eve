@@ -1,5 +1,5 @@
 // HELM (Heathen EVE Logistics & Markets) — Pilot: EVE login (SSO with PKCE), My pilot tab, outbid alerts, extra markets (structures and NPC stations) and ore in hangars.
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 // ---------- EVE login (SSO with PKCE; no server) ----------
 const SSO_AUTH = 'https://login.eveonline.com/v2/oauth/authorize/',
@@ -382,7 +382,7 @@ async function syncPilot() {
           return v.length ? Math.min(...v) : 0;
         };
         // levels by skill name: matched to ore families only once CCP's item data is loaded for something else,
-        // so logging in doesn't download it (rsMapNames in tools.js)
+        // so logging in doesn't download it (rsMapNames in refining.js)
         const psN = {};
         Object.entries(lv).forEach(([n, v]) => {
           if (/ (Ore|Ice) Processing$/.test(n)) psN[n] = v;

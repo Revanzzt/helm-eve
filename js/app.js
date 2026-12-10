@@ -1,5 +1,5 @@
 // HELM (Heathen EVE Logistics & Markets) — App: order helper, price alerts, backup, watchlist, routing and start-up. Loaded last.
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 // ---------- order helper ----------
 const tick = p => Math.max(0.01, 10 ** (Math.floor(Math.log10(Math.max(p, 0.01))) - 3));

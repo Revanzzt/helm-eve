@@ -1,5 +1,5 @@
 // HELM (Heathen EVE Logistics & Markets) — Core: hubs, built-in item list, formatting helpers, storage, and the ESI client (caching, rate limits, retries).
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 const ESI = 'https://esi.evetech.net/latest';
 const IMG = id => `https://images.evetech.net/types/${id}/icon?size=64`;

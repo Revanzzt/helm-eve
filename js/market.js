@@ -1,5 +1,5 @@
 // HELM (Heathen EVE Logistics & Markets) — Market: full item index, recorded prices, fees, page state, controls, search, landing, item page, hub comparison and all price charts.
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 // ---------- full item index ----------
 const CAT = new Map(ITEMS.map(i => [i.id, i.c]));

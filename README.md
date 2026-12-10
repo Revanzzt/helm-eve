@@ -93,7 +93,11 @@ python -m pytest -q tests
 | `css/app.css` | All styles, in page order |
 | `js/core.js` | Hubs, built-in item list, helpers, storage, ESI client (cache, rate limits, retries) |
 | `js/market.js` | Item index, recorded prices, fees, search, item page, hub comparison, all charts |
-| `js/tools.js` | Appraisal, scanner, Ore seller, reprocessing tables, compression profits |
+| `js/appraisal.js` | Appraisal and the reprocessing value of any item |
+| `js/scanner.js` | Trading scanner: hub to hub and station trading |
+| `js/ore.js` | Ore seller: sale plan across hubs, sell vs refine, what training would add |
+| `js/refining.js` | Refining setup, ore data, mineral prices, ore processing skills |
+| `js/compression.js` | Compression profits |
 | `js/pilot.js` | EVE login, My pilot, outbid alerts, extra markets, ore in hangars |
 | `js/industry.js` | Industry tab: blueprint library, missing Tech 1 BPOs |
 | `js/bporoute.js` | BPO buying route planner |

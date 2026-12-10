@@ -246,7 +246,7 @@ function mnOres(kind, variants) {
     );
     return out;
   }
-  // offline copy: the hand-made tables in tools.js (base types only)
+  // offline copy: the hand-made tables in refining.js (base types only)
   return Object.keys(kind === 'ice' ? ICE : kind === 'moon' ? MOON : ORE)
     .filter(n => variants || !/-Grade$|^(Enriched|Pristine|Thick|Smooth) /.test(n))
     .map(n => ({ id: null, n, k: kind }));
