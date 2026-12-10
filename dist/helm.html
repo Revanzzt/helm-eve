@@ -2184,7 +2184,7 @@ textarea:focus {
     <h1>Nearby kills</h1>
     <p>Every system within a few jumps of you, with ship, pod and NPC kills over the last 24 hours and the last hour. Use it to see where people are dying before you undock, haul or pick a belt.</p>
     <div class="row">
-      <label>Around system<input class="inp" id="inSys" autocomplete="off" spellcheck="false" placeholder="e.g. Rens" style="width:180px"></label>
+      <label>Around system<input class="inp" id="inSys" list="inSysL" autocomplete="off" spellcheck="false" placeholder="e.g. Rens" style="width:180px"><datalist id="inSysL"></datalist></label>
       <label>&nbsp;<button type="button" class="btn" id="inHere" hidden>Use my location</button></label>
       <label>Within<select id="inR"></select></label>
       <label class="chk-label"><input class="chk" type="checkbox" id="inLow"> Low-sec and null-sec too</label>
@@ -2287,7 +2287,7 @@ textarea:focus {
 </footer>
 <script>
 // HELM (Heathen EVE Logistics & Markets) — Core: hubs, built-in item list, formatting helpers, storage, and the ESI client (caching, rate limits, retries).
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 const ESI = 'https://esi.evetech.net/latest';
 const IMG = id => `https://images.evetech.net/types/${id}/icon?size=64`;
@@ -2388,6 +2388,17 @@ function sortable(root, st, render, asc = ['n']) {
     });
   });
 }
+// Stat tiles: statRow([[value, label], …]) shows the value big with its label under it; statTiles([[label, value,
+// note], …]) shows a label, the value and a small note. Values and labels are HTML the caller has already escaped.
+const statRow = items => items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+// statTiles also takes [class, label, value, note] to colour a tile (e.g. 'pos' or 'neg').
+const statTiles = items =>
+  items
+    .map(t => {
+      const [c, l, b, n] = t.length > 3 ? t : ['', ...t];
+      return `<div class="stat${c ? ' ' + c : ''}"><span>${l}</span><b>${b}</b><i class="mute">${n}</i></div>`;
+    })
+    .join('');
 const int = n => (n == null || !isFinite(n) ? '—' : Math.round(n).toLocaleString('en-US'));
 const short = n => {
   if (typeof n === 'string') n = +n;
@@ -2490,7 +2501,11 @@ async function pool(list, n, fn) {
 // ---------- ESI with cache ----------
 const cache = new Map();
 // ---------- ESI hardening: identify the app, time out stalled requests, respect rate and error limits ----------
-const ESI_UA = 'HELM/1.2 (+https://github.com/Revanzzt/helm-eve)';
+// Where HELM lives: the one place the GitHub repo and site address are written (they changed once already).
+const REPO = 'Revanzzt/helm-eve';
+const SITE = 'https://revanzzt.github.io/helm-eve/';
+const SITE_SHORT = SITE.replace(/^https:\/\//, '').replace(/\/$/, '');
+const ESI_UA = `HELM/1.2 (+https://github.com/${REPO})`;
 const ESI_TIMEOUT = 25000;
 // CCP asks apps to send X-Compatibility-Date (the date the code was last checked against ESI). It's sent only on requests
 // that already need a CORS preflight (logged-in and POST), so public price lookups don't gain an extra round trip each.
@@ -2818,9 +2833,7 @@ function sde(name) {
       .catch(e => {
         delete SDE.p[name];
         throw location.protocol === 'file:'
-          ? new Error(
-              'Industry, PI and reprocessing data load from the hosted site only — open https://revanzzt.github.io/helm-eve/'
-            )
+          ? new Error('Industry, PI and reprocessing data load from the hosted site only — open ' + SITE)
           : e;
       });
   return SDE.p[name];
@@ -2828,7 +2841,7 @@ function sde(name) {
 </script>
 <script>
 // HELM (Heathen EVE Logistics & Markets) — Market: full item index, recorded prices, fees, page state, controls, search, landing, item page, hub comparison and all price charts.
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 // ---------- full item index ----------
 const CAT = new Map(ITEMS.map(i => [i.id, i.c]));
@@ -4477,8 +4490,8 @@ const chartRO = new ResizeObserver(() => drawChart());
 chartRO.observe(svg);
 </script>
 <script>
-// HELM (Heathen EVE Logistics & Markets) — Tools: appraisal, station-trading scanner, Ore seller, reprocessing tables and compression profits.
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// HELM (Heathen EVE Logistics & Markets) — Appraisal (paste a hold, fitting or contract) and the reprocessing value of
+// any item. Scripts share one scope and load in index.html order (core, market, appraisal, scanner, ore, refining, …).
 
 // ---------- appraisal ----------
 const AP = { rows: null, bad: [], hubName: '' };
@@ -4800,7 +4813,7 @@ async function renderRepCard() {
   const d = instant ? per / instant - 1 : null;
   $('#repSub').textContent =
     `${(v.y * 100).toFixed(1)}% ${v.kind === 'scrap' ? 'scrapmetal' : v.kind} yield${inf.portion > 1 ? ` · materials per ${inf.portion} units (one batch)` : ' · materials per 100 units (the game rounds per stack)'}`;
-  $('#repStats').innerHTML = [
+  $('#repStats').innerHTML = statTiles([
     [
       d != null && d > 0.005 ? 'pos' : '',
       'Reprocessed, per unit',
@@ -4821,9 +4834,7 @@ async function renderRepCard() {
             : 'About even',
       'vs selling to a buy order',
     ],
-  ]
-    .map(([c, l, val, s]) => `<div class="stat ${c}"><span>${l}</span><b>${val}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#repT').innerHTML = v.lines
     .filter(l => l.amt > 0)
     .map(
@@ -4836,7 +4847,10 @@ async function renderRepCard() {
       ? "Modules, ships and loot reprocess at 50% base, +2% per level of Scrapmetal Processing (set it in the Ore seller's Refining setup); structure rigs and implants don't apply. Reprocessing tax from the Refining setup is included."
       : 'Ore, moon ore and ice use your Refining setup (facility, skills, implant, tax). Values use the best buy order for each material at the selected hub.';
 }
-
+</script>
+<script>
+// HELM (Heathen EVE Logistics & Markets) — Trading scanner: hub to hub (buy now, sell now) and station trading (place orders).
+// Split out of the old tools.js; scripts share one scope and load in index.html order.
 // ---------- scanner ----------
 const SC = { rows: [], sort: 'score', dir: -1, tok: 0 };
 $('#scSet').innerHTML =
@@ -5105,7 +5119,10 @@ function renderScan() {
         .join('')
     : `<tr><td colspan="8" class="empty">No items pass the filters — lower the minimum volume or margin.</td></tr>`;
 }
-
+</script>
+<script>
+// HELM (Heathen EVE Logistics & Markets) — Ore seller: plan a sale across hubs, sell vs refine, hangar loading.
+// Split out of the old tools.js; scripts share one scope and load in index.html order.
 // ---------- ore seller ----------
 const homeCache = new Map();
 async function resolveSystem(name) {
@@ -5706,7 +5723,10 @@ function renderOre() {
       .join('') +
     `<div class="stat"><span>Volume to haul</span><b>${vComp ? int(vComp) + ' m³' : int(vRaw) + ' m³'}</b><i class="mute">${vComp && vRaw ? `compressed · raw would be ${int(vRaw)} m³` : vComp ? 'compressed' : 'raw'}</i></div>`;
 }
-
+</script>
+<script>
+// HELM (Heathen EVE Logistics & Markets) — Refining setup: yields, ore data, mineral prices, one level per ore processing skill.
+// Split out of the old tools.js; scripts share one scope and load in index.html order.
 // ---------- reprocessing ----------
 const MIN = {
   Tritanium: 34,
@@ -6136,7 +6156,10 @@ function rsChanged() {
   if (CP.rows.length)
     $('#cpMsg').textContent = 'Refining setup changed — press Find profits to update the Refine column.';
 }
-
+</script>
+<script>
+// HELM (Heathen EVE Logistics & Markets) — Compression profits: is compressing your ore worth it.
+// Split out of the old tools.js; scripts share one scope and load in index.html order.
 // ---------- compression profits ----------
 const CP = { rows: [], sort: 'tot', dir: -1, tok: 0 };
 function orMode(m) {
@@ -6355,7 +6378,7 @@ function renderCP() {
 </script>
 <script>
 // HELM (Heathen EVE Logistics & Markets) — Pilot: EVE login (SSO with PKCE), My pilot tab, outbid alerts, extra markets (structures and NPC stations) and ore in hangars.
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 // ---------- EVE login (SSO with PKCE; no server) ----------
 const SSO_AUTH = 'https://login.eveonline.com/v2/oauth/authorize/',
@@ -6426,7 +6449,7 @@ const wantScopes = () => {
 };
 async function login(extra = []) {
   if (location.protocol === 'file:') {
-    err('EVE login only works on the hosted site — open https://revanzzt.github.io/helm-eve/ to log in.');
+    err(`EVE login only works on the hosted site — open ${SITE} to log in.`);
     return;
   }
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -6738,7 +6761,7 @@ async function syncPilot() {
           return v.length ? Math.min(...v) : 0;
         };
         // levels by skill name: matched to ore families only once CCP's item data is loaded for something else,
-        // so logging in doesn't download it (rsMapNames in tools.js)
+        // so logging in doesn't download it (rsMapNames in refining.js)
         const psN = {};
         Object.entries(lv).forEach(([n, v]) => {
           if (/ (Ore|Ice) Processing$/.test(n)) psN[n] = v;
@@ -6819,7 +6842,7 @@ function renderPilotCard() {
     $('#orHang').textContent = hasScope(c, ASSET_SCOPE) ? 'Load ore from my hangars' : 'Allow hangar access';
   if (!c) {
     box.innerHTML = `<h2>Pilot</h2><div class="sub">Log in with EVE Online for your own orders, trading profit and mining ledger. Skills and standings fill in automatically. Read-only; your login stays in this browser.</div>
-      ${location.protocol === 'file:' ? `<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="https://revanzzt.github.io/helm-eve/">revanzzt.github.io/helm-eve</a></div>` : `<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
+      ${location.protocol === 'file:' ? `<div class="sub" style="color:var(--warn)">Login works on the hosted site only: <a class="il" href="${SITE}">${SITE_SHORT}</a></div>` : `<div class="row"><button class="btn pri" id="plLogin">Log in with EVE Online</button></div>`}
       ${PILOT.msg ? `<div class="sub" style="margin-top:8px">${esc(PILOT.msg)}</div>` : ''}`;
     return;
   }
@@ -7798,8 +7821,7 @@ function renderIndustry() {
     act = $('#indActs'),
     c = activeChar();
   if (location.protocol === 'file:') {
-    act.innerHTML =
-      '<span class="mute">The Industry tab needs the hosted site: <a class="il" href="https://revanzzt.github.io/helm-eve/#industry">revanzzt.github.io/helm-eve</a></span>';
+    act.innerHTML = `<span class="mute">The Industry tab needs the hosted site: <a class="il" href="${SITE}#industry">${SITE_SHORT}</a></span>`;
     return;
   }
   const anyScope = all.some(x => hasScope(x, BP_SCOPE));
@@ -7883,7 +7905,7 @@ function renderLib() {
     locs.set(r.ln, L);
   });
   $('#indLibStats').hidden = false;
-  $('#indLibStats').innerHTML = [
+  $('#indLibStats').innerHTML = statTiles([
     [
       'Blueprints',
       int(orig + cp),
@@ -7896,9 +7918,7 @@ function renderLib() {
       int(v.filter(r => r.copy).reduce((a, r) => a + (r.runs > 0 ? r.runs : 0), 0)) + ' runs left',
     ],
     ['Locations', int(locs.size), 'stations and structures'],
-  ]
-    .map(([l, b, s]) => `<div class="stat"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   const LIM = 2000;
   let n = 0,
     html = '';
@@ -7959,7 +7979,7 @@ async function renderMiss() {
     unpriced = v.filter(b => !prices.get(b.id)).length;
   const scope = IND.m.cat ? t1.filter(b => b.cat === IND.m.cat) : t1,
     ownN = scope.filter(b => owned.has(b.id)).length;
-  $('#indMissStats').innerHTML = [
+  $('#indMissStats').innerHTML = statTiles([
     [
       'Missing',
       int(v.length),
@@ -7975,9 +7995,7 @@ async function renderMiss() {
       short(cost) + ' ISK',
       unpriced ? `${unpriced} without a CCP average price` : "from CCP's average prices",
     ],
-  ]
-    .map(([l, b, s]) => `<div class="stat"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   const LIM = 2000;
   $('#indMissT').innerHTML =
     v
@@ -8453,7 +8471,7 @@ function renderBR() {
   $('#brOut').hidden = false;
   const name = l => locNames.get(l) || 'Station ' + l,
     sy = id => BR.map.sys[id] || ['?', 0, 0];
-  $('#brStats').innerHTML = [
+  $('#brStats').innerHTML = statTiles([
     [
       'Stops',
       int(r.stops.length),
@@ -8461,9 +8479,7 @@ function renderBR() {
     ],
     ['Jumps', int(r.jumps), `from ${esc(sy(brStart())[0])}${$('#brHs').checked ? ', high-sec only' : ''}`],
     ['Total cost', short(r.cost) + ' ISK', `+${short(r.cost - r.min)} over buying every one at its cheapest seller`],
-  ]
-    .map(([l, b, s]) => `<div class="stat"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#brTrade').innerHTML = BR.trade
     .map(
       t =>
@@ -8901,7 +8917,7 @@ function renderMf() {
     `${esc(S.t[r.bpId][0])}: ${int(J.out)} × ${esc(S.t[MF.prod][0])} from ${int(r.runs)} run${r.runs === 1 ? '' : 's'}. ${own ? `You own ${own.copy ? 'a copy' : 'the original'} (ME ${own.me}, TE ${own.te}) in ${esc(own.ln)}.` : IND.rows ? "You don't own this blueprint." : ''}`;
   const mg = r.profit != null && r.total ? r.profit / r.total : null,
     ph = r.profit != null ? r.profit / (J.time / 3600) : null;
-  $('#mfStats').innerHTML = [
+  $('#mfStats').innerHTML = statTiles([
     [
       '',
       'Materials',
@@ -8935,9 +8951,7 @@ function renderMf() {
       ph == null ? '—' : short(ph) + ' ISK',
       'of one manufacturing slot',
     ],
-  ]
-    .map(([c, l, b, s]) => `<div class="stat ${c}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#mfBuildH').hidden = !MF.comp;
   $('#mfMatT').innerHTML = J.mats
     .slice()
@@ -9598,7 +9612,7 @@ function renderColonies() {
     (a, b) => a.e.end - b.e.end
   )[0];
   $('#pcStats').hidden = false;
-  $('#pcStats').innerHTML = [
+  $('#pcStats').innerHTML = statTiles([
     [
       '',
       'Colonies',
@@ -9613,9 +9627,7 @@ function renderColonies() {
       nxt ? `next: ${esc(nxt.p.name)} in ${dur((nxt.e.end - now) / 1000)}` : '',
     ],
     ['', 'In storage', short(store_) + ' ISK', 'launchpads, storage and factories'],
-  ]
-    .map(([cl, l, b, s]) => `<div class="stat ${cl}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#pcT').innerHTML =
     L.map(p => {
       const ex = p.ext.length
@@ -9959,14 +9971,12 @@ function renderBB() {
   const c = BB.cfg;
   const Q = bbQuote(r);
   BB.q = Q;
-  $('#bbStats').innerHTML = [
+  $('#bbStats').innerHTML = statTiles([
     ['pos', 'Corp pays', int(r.total) + ' ISK', `${r.ok.length} item type${r.ok.length === 1 ? '' : 's'} accepted`],
     ['', 'Market value', short(r.value) + ' ISK', `${esc(r.h.n)} ${c.basis === 'split' ? 'split' : c.basis} prices`],
     ['', 'Effective rate', r.value ? ((100 * r.total) / r.value).toFixed(1) + '%' : '—', 'of market value'],
     ['', 'Volume', int(r.vol) + ' m³', 'packaged, accepted items'],
-  ]
-    .map(([cl, l, b, s]) => `<div class="stat ${cl}"><span>${l}</span><b>${b}</b><i class="mute">${s}</i></div>`)
-    .join('');
+  ]);
   $('#bbT').innerHTML =
     r.ok
       .map(
@@ -10448,7 +10458,7 @@ function mnOres(kind, variants) {
     );
     return out;
   }
-  // offline copy: the hand-made tables in tools.js (base types only)
+  // offline copy: the hand-made tables in refining.js (base types only)
   return Object.keys(kind === 'ice' ? ICE : kind === 'moon' ? MOON : ORE)
     .filter(n => variants || !/-Grade$|^(Enriched|Pristine|Thick|Smooth) /.test(n))
     .map(n => ({ id: null, n, k: kind }));
@@ -10646,14 +10656,12 @@ function mnSpark(s, t) {
 function renderMn() {
   const F = mnFleet();
   const top = MNX.rows.length ? MNX.rows.reduce((a, r) => (r.best > a.best ? r : a)) : null;
-  $('#mnStats').innerHTML = [
+  $('#mnStats').innerHTML = statRow([
     [int(F.now), 'm³ mined per hour, whole fleet'],
     [int(F.n), F.n === 1 ? 'miner with yield set' : 'miners with yield set'],
     [top && F.now ? short(top.best * F.now) : '—', top ? 'ISK / hour on ' + esc(top.n) : 'ISK / hour on the best ore'],
     [top ? int(top.best) : '—', 'best ISK per m³'],
-  ]
-    .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`)
-    .join('');
+  ]);
   const m3h = F.now;
   MNX.rows.forEach(r => {
     r.hr = m3h ? r.best * m3h : null;
@@ -10921,15 +10929,13 @@ function renderHome() {
   // totals
   const sum = (f, ok) => D.filter(ok || (() => true)).reduce((a, d) => a + (f(d) || 0), 0),
     anyWallet = D.some(d => d.wallet != null);
-  $('#dashStats').innerHTML = [
+  $('#dashStats').innerHTML = statRow([
     [anyWallet ? short(sum(d => d.wallet)) : '—', 'ISK in wallets'],
     [int(sum(d => d.ready.length)), 'jobs ready to deliver'],
     [int(sum(d => d.running.length)), 'jobs running'],
     [int(sum(d => d.outbid)), 'orders outbid'],
     [int(sum(d => d.stopped.length)), 'extractors stopped'],
-  ]
-    .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`)
-    .join('');
+  ]);
   // action center, most urgent first
   const act = [];
   D.forEach(d => {
@@ -11010,7 +11016,7 @@ function openHome() {
 // CCP publishes kills per system for the last hour only. The kills.yml workflow records that every hour on the
 // kills-data branch and keeps a 24-hour total (tools/kills.py); this tab reads it, and falls back to CCP's last
 // hour if the file can't be loaded.
-const KILLS_URL = 'https://raw.githubusercontent.com/Revanzzt/helm-eve/kills-data/kills24.json';
+const KILLS_URL = `https://raw.githubusercontent.com/${REPO}/kills-data/kills24.json`;
 const IN = { rows: [], sort: 'sp', dir: -1, k24: null, at: 0, src: '' };
 const INS = Object.assign({ sys: '', r: 5, low: true }, store.get('intel', {}));
 $('#inR').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -11097,14 +11103,12 @@ function renderIntel() {
   const sum = k => IN.rows.reduce((a, r) => a + r[k], 0),
     hot = IN.rows.reduce((a, r) => (r.sp > (a ? a.sp : 0) ? r : a), null),
     lbl = IN.src === '24h' ? '24h' : 'last hour';
-  $('#inStats').innerHTML = [
+  $('#inStats').innerHTML = statRow([
     [int(IN.rows.length), 'systems in range'],
     [int(sum('s')), `ship kills (${lbl})`],
     [int(sum('p')), `pod kills (${lbl})`],
     [hot ? esc(hot.n) : '—', hot ? `busiest: ${int(hot.sp)} ships + pods` : 'no ship or pod kills'],
-  ]
-    .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`)
-    .join('');
+  ]);
   const sec = v => {
     const x = Math.max(0, Math.round(v * 10) / 10);
     return `<span class="${x >= 0.45 ? 'up' : x > 0 ? 'warnc' : 'dn'}">${x.toFixed(1)}</span>`;
@@ -11119,6 +11123,29 @@ function renderIntel() {
     : '<tr><td colspan="10" class="empty">No systems in range.</td></tr>';
 }
 sortable('#v-intel', IN, renderIntel, ['n', 'reg', 'j']);
+// suggestions as you type: names that start with it first, then names that contain it (up to 30)
+let inNames = null;
+$('#inSys').addEventListener('input', async () => {
+  const q = $('#inSys').value.trim().toLowerCase(),
+    box = $('#inSysL');
+  if (q.length < 2) {
+    box.innerHTML = '';
+    return;
+  }
+  if (!inNames) {
+    const M = await brMap();
+    inNames = Object.values(M.sys)
+      .map(x => x[0])
+      .sort((a, b) => a.localeCompare(b));
+  }
+  const lc = n => n.toLowerCase(),
+    start = inNames.filter(n => lc(n).startsWith(q)),
+    mid = inNames.filter(n => !lc(n).startsWith(q) && lc(n).includes(q));
+  box.innerHTML = [...start, ...mid]
+    .slice(0, 30)
+    .map(n => `<option value="${esc(n)}"></option>`)
+    .join('');
+});
 $('#inGo').onclick = inShow;
 $('#inSys').addEventListener('keydown', e => {
   if (e.key === 'Enter') inShow();
@@ -11147,7 +11174,7 @@ function openIntel() {
 </script>
 <script>
 // HELM (Heathen EVE Logistics & Markets) — App: order helper, price alerts, backup, watchlist, routing and start-up. Loaded last.
-// Files load in order: core, market, tools, pilot, app. They share one global scope.
+// Files load in the order index.html lists them (core, market, appraisal … app) and share one global scope.
 
 // ---------- order helper ----------
 const tick = p => Math.max(0.01, 10 ** (Math.floor(Math.log10(Math.max(p, 0.01))) - 3));
