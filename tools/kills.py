@@ -12,6 +12,7 @@ Hours GitHub skipped are simply missing, so "hours" can be under 24; the site sh
 
 Usage: python3 tools/kills.py DIR [--fixture file.json]   (--fixture reads a saved response instead of ESI)
 """
+import calendar
 import json
 import pathlib
 import sys
@@ -53,7 +54,7 @@ def main():
     (hours / f"{stamp}.json").write_text(json.dumps(snap, separators=(",", ":")))
     # keep the last 24 hours that we have
     files = sorted(hours.glob("*.json"))
-    cutoff = time.strftime("%Y%m%d%H", time.gmtime(time.mktime(t) - (KEEP_HOURS - 1) * 3600))
+    cutoff = time.strftime("%Y%m%d%H", time.gmtime(calendar.timegm(t) - (KEEP_HOURS - 1) * 3600))  # UTC, not local
     for f in files:
         if f.stem < cutoff:
             f.unlink()

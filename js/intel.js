@@ -110,16 +110,7 @@ function renderIntel() {
         .join('')
     : '<tr><td colspan="10" class="empty">No systems in range.</td></tr>';
 }
-document.querySelectorAll('#v-intel th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    IN.dir = IN.sort === k ? -IN.dir : ['n', 'reg', 'j'].includes(k) ? 1 : -1;
-    IN.sort = k;
-    document.querySelectorAll('#v-intel th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', IN.dir > 0 ? 'ascending' : 'descending');
-    renderIntel();
-  })
-);
+sortable('#v-intel', IN, renderIntel, ['n', 'reg', 'j']);
 $('#inGo').onclick = inShow;
 $('#inSys').addEventListener('keydown', e => {
   if (e.key === 'Enter') inShow();

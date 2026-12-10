@@ -83,6 +83,23 @@ const html = (parts, ...vals) => {
 };
 const isk = n =>
   n == null || !isFinite(n) ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Sortable table: each <th data-k> gets a real button, so headings work from the keyboard (Tab, Enter/Space) and
+// screen readers announce them; aria-sort on the th says which way it's sorted. st holds {sort, dir}; keys in asc
+// start ascending (names, places, jumps), everything else descending (biggest first).
+function sortable(root, st, render, asc = ['n']) {
+  const ths = document.querySelectorAll(root + ' th[data-k]');
+  ths.forEach(th => {
+    th.innerHTML = `<button type="button" class="thsort">${th.innerHTML}</button>`;
+    th.firstElementChild.addEventListener('click', () => {
+      const k = th.dataset.k;
+      st.dir = st.sort === k ? -st.dir : asc.includes(k) ? 1 : -1;
+      st.sort = k;
+      ths.forEach(x => x.removeAttribute('aria-sort'));
+      th.setAttribute('aria-sort', st.dir > 0 ? 'ascending' : 'descending');
+      render();
+    });
+  });
+}
 const int = n => (n == null || !isFinite(n) ? '—' : Math.round(n).toLocaleString('en-US'));
 const short = n => {
   if (typeof n === 'string') n = +n;

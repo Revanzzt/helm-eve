@@ -385,16 +385,7 @@ $('#scCustom').addEventListener('input', () => store.set('scCustom', $('#scCusto
     if (typeof renderHaulScan === 'function') renderHaulScan();
   })
 );
-document.querySelectorAll('#scStation th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    SC.dir = SC.sort === k ? -SC.dir : k === 'n' ? 1 : -1;
-    SC.sort = k;
-    document.querySelectorAll('#scStation th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', SC.dir > 0 ? 'ascending' : 'descending');
-    renderScan();
-  })
-);
+sortable('#scStation', SC, renderScan, ['n']);
 $('#scGo').onclick = async () => {
   const set = $('#scSet').value,
     h = hub(),
@@ -499,16 +490,7 @@ $('#scMinP').value = store.get('scMinP', 1000000);
 );
 $('#scRoute').addEventListener('change', () => store.set('scRoute', $('#scRoute').value));
 scMode(SC.mode);
-document.querySelectorAll('#scHaul th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    SCH.dir = SCH.sort === k ? -SCH.dir : ['n', 'from', 'to', 'j'].includes(k) ? 1 : -1;
-    SCH.sort = k;
-    document.querySelectorAll('#scHaul th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', SCH.dir > 0 ? 'ascending' : 'descending');
-    renderHaulScan();
-  })
-);
+sortable('#scHaul', SCH, renderHaulScan, ['n', 'from', 'to', 'j']);
 async function scHaul(list, my) {
   const hubs = HUBS.filter(h => h.s),
     cap = +$('#scCargo').value || Infinity, // empty box: no cargo limit
@@ -1383,6 +1365,7 @@ function sdeAll() {
         SD.g = g;
         SD.m = m;
         SD.sk = sk; // ore typeID -> processing skill typeID (null until the weekly data update has it)
+        if (typeof rsMapNames === 'function') rsMapNames();
         SD.byName = new Map();
         for (const id in t) SD.byName.set(t[id][0].toLowerCase(), +id);
         return SD;
@@ -1601,8 +1584,16 @@ $('#rsSrc').addEventListener('click', e => {
 function rsApplyApi() {
   const a = typeof PILOT !== 'undefined' && PILOT.refApi;
   if (!a) return;
-  Object.assign(RS, { r: a.r, re: a.re, sm: a.sm, op: a.op, mop: a.mop, iop: a.iop });
-  RS.ps = Object.assign({}, RS.ps, a.ps);
+  Object.assign(RS, { r: a.r, re: a.re, sm: a.sm, op: a.op, mop: a.mop, iop: a.iop, psN: a.psN || {} });
+  rsMapNames();
+}
+// the character's processing skills arrive by name; once CCP's ore → skill list is loaded, set each family's level
+// (a skill the character hasn't trained is level 0). Hand-set levels are left alone.
+function rsMapNames() {
+  if (RS.man || !RS.psN || !SD.sk || !SD.t) return;
+  RS.ps = RS.ps || {};
+  rsSkills().forEach(k => (RS.ps[k.id] = RS.psN[k.n] || 0));
+  store.set('refine', RS);
 }
 function showRS() {
   showPs();
@@ -1640,6 +1631,7 @@ const RS_SKILL = ['rsR', 'rsRe', 'rsOp', 'rsMop', 'rsIop', 'rsSm'];
   $('#' + id).addEventListener('input', () => {
     RS = {
       ps: RS.ps || {},
+      psN: RS.psN,
       man: RS.man || RS_SKILL.includes(id),
       fac: $('#rsFac').value,
       rig: $('#rsRig').value,
@@ -1683,16 +1675,7 @@ $('#cpMin').addEventListener('input', () => {
   store.set('cpMin', +$('#cpMin').value || 0);
   renderCP();
 });
-document.querySelectorAll('#orCP th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    CP.dir = CP.sort === k ? -CP.dir : k === 'n' ? 1 : -1;
-    CP.sort = k;
-    document.querySelectorAll('#orCP th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', CP.dir > 0 ? 'ascending' : 'descending');
-    renderCP();
-  })
-);
+sortable('#orCP', CP, renderCP, ['n']);
 async function compPairs(set) {
   let names;
   if (set === 'mine')

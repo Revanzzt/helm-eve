@@ -778,3 +778,76 @@ def test_intel_unknown_system(page, base_url):
     page.fill("#inSys", "Nowhereville")
     page.click("#inGo")
     page.locator("#inMsg", has_text="No system called").wait_for(timeout=10000)
+
+
+# ---- review fixes ----
+def test_logging_in_does_not_download_the_item_data(page, base_url, esi):
+    _oreskill(page)
+    esi.extra["/skills/"] = {"skills": [{"skill_id": 3385, "trained_skill_level": 4, "active_skill_level": 4},
+                                        {"skill_id": 60377, "trained_skill_level": 5, "active_skill_level": 5}]}
+    login(page, base_url, ["esi-skills.read_skills.v1"])
+    seen = []
+    page.on("request", lambda r: seen.append(r.url) if "/data/" in r.url else None)
+    page.reload()
+    page.wait_for_timeout(2500)
+    assert not any(u.endswith(("/types.json", "/typematerials.json", "/groups.json")) for u in seen)
+    # the character's processing skills still land on the right ore family once the data is loaded
+    page.goto(base_url + "#ore")
+    page.click("#refset summary")
+    page.locator("#rsPs select[data-ps='60377']").wait_for(timeout=10000)
+    assert page.input_value("#rsPs select[data-ps='60377']") == "5"
+    assert page.input_value("#rsPs select[data-ps='60378']") == "0"  # not trained
+    assert page.input_value("#rsR") == "4"
+
+
+def test_tables_sort_from_the_keyboard(page, base_url):
+    _k24(page, {"hours": 24, "to": "2026121014", "sys": {"30002510": [9, 0, 0, 0, 0]}})
+    page.goto(base_url + "#intel")
+    page.fill("#inSys", "Rens")
+    page.select_option("#inR", "2")
+    page.click("#inGo")
+    page.locator("#inMsg", has_text="systems within").wait_for(timeout=10000)
+    btn = page.locator("#v-intel th[data-k=j] button")
+    btn.focus()
+    page.keyboard.press("Enter")
+    assert page.get_attribute("#v-intel th[data-k=j]", "aria-sort") == "ascending"
+    assert page.locator("#inT tr").first.locator("td").nth(3).inner_text() == "0"
+    page.keyboard.press(" ")
+    assert page.get_attribute("#v-intel th[data-k=j]", "aria-sort") == "descending"
+    assert page.locator("#inT tr").first.locator("td").nth(3).inner_text() == "2"
+
+
+def test_command_center_recovers_from_a_failed_refresh(page, base_url, esi):
+    login(page, base_url, ["esi-wallet.read_character_wallet.v1"])
+    page.goto(base_url + "#")
+    page.reload()
+    page.locator("#dashMsg", has_text="Updated").wait_for(timeout=15000)
+    # a loader that throws straight away is skipped, and the refresh still finishes
+    page.evaluate("()=>{window.__lj=loadJobs; loadJobs=()=>{throw new Error('boom')}}")
+    page.click("#dashRef")
+    page.locator("#dashMsg", has_text="Updated just now").wait_for(timeout=15000)
+    page.evaluate("()=>{loadJobs=window.__lj}")
+    # an unexpected failure mid-refresh used to leave it stuck on "Updating…" for good
+    page.evaluate("()=>{window.__pool=pool; pool=async()=>{throw new Error('boom')}}")
+    page.click("#dashRef")
+    page.locator("#dashMsg", has_text="Couldn’t update everything").wait_for(timeout=10000)
+    assert page.evaluate("DASH.busy") is False
+    page.evaluate("()=>{pool=window.__pool}")
+    page.click("#dashRef")  # not stuck: it refreshes again
+    page.locator("#dashMsg", has_text="Updated just now").wait_for(timeout=15000)
+
+
+def test_kill_recorder_keeps_the_right_hours_outside_utc(tmp_path):
+    import json, os, subprocess, sys, time
+    hours = tmp_path / "hours"
+    hours.mkdir()
+    now = time.time()
+    for h, name in [(20, "keep"), (30, "drop")]:
+        (hours / (time.strftime("%Y%m%d%H", time.gmtime(now - h * 3600)) + ".json")).write_text(json.dumps({"30002510": [1, 0, 0]}))
+    fx = tmp_path / "fx.json"
+    fx.write_text(json.dumps([{"system_id": 30002510, "ship_kills": 2, "pod_kills": 0, "npc_kills": 0}]))
+    env = dict(os.environ, TZ="America/New_York")  # local time 5 hours behind UTC
+    subprocess.run([sys.executable, "tools/kills.py", str(tmp_path), "--fixture", str(fx)], check=True, env=env,
+                   cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    roll = json.loads((tmp_path / "kills24.json").read_text())
+    assert roll["hours"] == 2 and roll["sys"]["30002510"][0] == 3  # this hour + the 20-hour-old one

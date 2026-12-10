@@ -604,16 +604,7 @@ function renderLedger() {
     .join('');
 }
 
-document.querySelectorAll('#v-mine th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    MNX.dir = MNX.sort === k ? -MNX.dir : k === 'n' || k === 'via' ? 1 : -1;
-    MNX.sort = k;
-    document.querySelectorAll('#v-mine th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', MNX.dir > 0 ? 'ascending' : 'descending');
-    renderMn();
-  })
-);
+sortable('#v-mine', MNX, renderMn, ['n', 'via']);
 function openMine() {
   mnDefaults();
   $('#mnHub').innerHTML = HUBS.map(h => `<option value="${h.k}">${esc(h.n)}</option>`).join('');

@@ -71,6 +71,8 @@ class MockEsi:
         body = []
         if "/route/" in url:
             self.count("route")
+        elif "/characters/" in url and "/orders/" in url:
+            body = []  # a character's own market orders: none unless a test sets esi.extra
         elif "/orders/" in url:
             self.count("orders")
             rg = int(url.split("/markets/")[1].split("/")[0])

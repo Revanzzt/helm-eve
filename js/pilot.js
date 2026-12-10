@@ -381,9 +381,12 @@ async function syncPilot() {
             .map(([, x]) => x);
           return v.length ? Math.min(...v) : 0;
         };
-        await sdeReady();
-        const ps = {};
-        (typeof rsSkills === 'function' ? rsSkills() : []).forEach(k => (ps[k.id] = lv[k.n] || 0));
+        // levels by skill name: matched to ore families only once CCP's item data is loaded for something else,
+        // so logging in doesn't download it (rsMapNames in tools.js)
+        const psN = {};
+        Object.entries(lv).forEach(([n, v]) => {
+          if (/ (Ore|Ice) Processing$/.test(n)) psN[n] = v;
+        });
         PILOT.refApi = {
           id: c.id,
           r: lv.Reprocessing || 0,
@@ -392,7 +395,7 @@ async function syncPilot() {
           op: lowest(/(?<!Moon) Ore Processing$/),
           mop: lowest(/Moon Ore Processing$/),
           iop: lv['Ice Processing'] || 0,
-          ps,
+          psN,
         };
         if (!RS.man) rsApplyApi();
         if (typeof MF !== 'undefined') {

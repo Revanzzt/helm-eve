@@ -1658,3 +1658,14 @@ textarea:focus {
 #inT tr.inhot td {
   background: rgba(232, 121, 95, 0.08);
 }
+/* sortable column headings are buttons (keyboard and screen readers) that look like plain headings */
+.thsort {
+  all: unset;
+  cursor: pointer;
+  display: inline;
+}
+.thsort:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 3px;
+}

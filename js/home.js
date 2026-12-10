@@ -14,25 +14,45 @@ async function dashLoad(force) {
   if (!force && Date.now() - DASH.at < 120e3) return;
   DASH.busy = true;
   $('#dashMsg').textContent = 'Updating…';
-  const waits = [];
-  if (typeof loadJobs === 'function') waits.push(loadJobs(true));
-  if (typeof loadColonies === 'function') waits.push(loadColonies(true));
-  if (typeof checkOutbid === 'function') waits.push(checkOutbid());
-  await pool(cs, 3, async c => {
-    if (c.bad || !hasScope(c, WALLET_SCOPE)) return;
-    try {
-      const r = await authEsi(c, `/characters/${c.id}/wallet/`, 120e3);
-      if (r) DASH.wallets.set(c.id, +r.data);
-    } catch (e) {}
-  });
-  await Promise.all(waits.map(p => Promise.resolve(p).catch(() => null)));
-  // the jobs or colonies may still be loading from start-up; wait for them (up to half a minute)
-  for (let i = 0; i < 60 && ((typeof JB !== 'undefined' && JB.busy) || (typeof PCOL !== 'undefined' && PCOL.busy)); i++)
-    await sleep(500);
-  DASH.at = Date.now();
-  DASH.busy = false;
-  $('#dashMsg').textContent = 'Updated just now.';
-  renderHome();
+  let ok = false;
+  try {
+    // each loader is started inside try, so one that throws straight away can't leave the dashboard stuck
+    const start = f => {
+      try {
+        return Promise.resolve(f()).catch(() => null);
+      } catch (e) {
+        return null;
+      }
+    };
+    const waits = [];
+    if (typeof loadJobs === 'function') waits.push(start(() => loadJobs(true)));
+    if (typeof loadColonies === 'function') waits.push(start(() => loadColonies(true)));
+    if (typeof checkOutbid === 'function') waits.push(start(() => checkOutbid()));
+    await pool(cs, 3, async c => {
+      if (c.bad || !hasScope(c, WALLET_SCOPE)) return;
+      try {
+        const r = await authEsi(c, `/characters/${c.id}/wallet/`, 120e3);
+        if (r) DASH.wallets.set(c.id, +r.data);
+      } catch (e) {}
+    });
+    await Promise.all(waits);
+    // the jobs or colonies may still be loading from start-up; wait for them (up to half a minute)
+    for (
+      let i = 0;
+      i < 60 && ((typeof JB !== 'undefined' && JB.busy) || (typeof PCOL !== 'undefined' && PCOL.busy));
+      i++
+    )
+      await sleep(500);
+    ok = true;
+  } catch (e) {
+    // reported in the status line below; the dashboard shows what it has
+  } finally {
+    // always clear the busy flag, or a single failure would stop the dashboard refreshing until a reload
+    DASH.at = Date.now();
+    DASH.busy = false;
+    $('#dashMsg').textContent = ok ? 'Updated just now.' : 'Couldn’t update everything — press Refresh to try again.';
+    renderHome();
+  }
 }
 $('#dashRef').onclick = () => dashLoad(true);
 
@@ -149,7 +169,7 @@ function renderHome() {
 }
 // keep countdowns and "ago" times fresh while the home page is open
 setInterval(() => {
-  if (state.view === 'home' && dashChars().length) renderHome();
+  if (!document.hidden && state.view === 'home' && dashChars().length) renderHome();
 }, 15e3);
 function openHome() {
   renderHome();
