@@ -1654,3 +1654,7 @@ textarea:focus {
 #dash h3 {
   margin: 18px 0 8px;
 }
+/* Intel: busy systems */
+#inT tr.inhot td {
+  background: rgba(232, 121, 95, 0.08);
+}

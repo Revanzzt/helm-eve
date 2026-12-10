@@ -415,7 +415,7 @@ function err(m) {
 }
 function view(v) {
   state.view = v;
-  ['home', 'item', 'appraise', 'scan', 'mine', 'ore', 'industry', 'pi', 'buyback', 'pilot'].forEach(
+  ['home', 'item', 'appraise', 'scan', 'mine', 'intel', 'ore', 'industry', 'pi', 'buyback', 'pilot'].forEach(
     x => ($('#v-' + x).hidden = x !== v)
   );
   document
@@ -434,6 +434,7 @@ function view(v) {
       appraise: 'Appraisal · HELM',
       scan: 'Scanner · HELM',
       mine: 'Mining · HELM',
+      intel: 'Nearby kills · HELM',
       ore: 'Ore seller · HELM',
       industry: 'Industry · HELM',
       pi: 'Planetary Industry · HELM',
@@ -444,6 +445,7 @@ function view(v) {
   if (v === 'industry') openIndustry();
   if (v === 'pi') openPi();
   if (v === 'mine') openMine();
+  if (v === 'intel') openIntel();
   if (v === 'home' && typeof openHome === 'function') openHome();
   if (v === 'item') requestAnimationFrame(drawChart);
 }

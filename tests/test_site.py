@@ -730,3 +730,51 @@ def test_with_orders_column_ignores_a_lowball_bid(page, base_url, esi):
     hek = page.locator("#hubT tr", has_text="Hek")
     hek.locator("td", has_text="won't fill").wait_for(timeout=10000)
     assert "78" not in hek.locator("td").nth(7).inner_text()
+
+
+# ---- Intel: nearby kills ----
+def _k24(page, body, status=200):
+    page.route("https://raw.githubusercontent.com/Revanzzt/helm-eve/kills-data/kills24.json",
+               lambda r: r.fulfill(status=status, body=__import__("json").dumps(body), headers={"content-type": "application/json",
+                                                                                              "access-control-allow-origin": "*"}))
+
+
+def test_intel_lists_systems_within_range_with_24h_kills(page, base_url):
+    page.goto(base_url + "#intel")
+    near = page.evaluate("async()=>{await brMap();const d=bfs(30002510,false);const n=[...d].filter(([,j])=>j===1).map(([s])=>s);"
+                         "return {n1:n, in5:[...d].filter(([,j])=>j<=5).length, far:[...d].find(([,j])=>j===6)[0]}}")
+    one = near["n1"][0]
+    _k24(page, {"hours": 24, "to": "2026121014", "sys": {
+        "30002510": [3, 1, 40, 1, 0], str(one): [12, 4, 0, 2, 1], str(near["far"]): [99, 99, 0, 0, 0]}})
+    page.goto(base_url + "#intel")
+    page.fill("#inSys", "rens")
+    page.select_option("#inR", "5")
+    page.check("#inLow")
+    page.click("#inGo")
+    page.locator("#inMsg", has_text="systems within 5 jumps of Rens").wait_for(timeout=10000)
+    assert f"Kills over the last 24 hours" in page.inner_text("#inMsg")
+    assert page.locator("#inT tr").count() == near["in5"]  # every system within 5 jumps, nothing further
+    first = page.locator("#inT tr").first.locator("td").all_inner_texts()
+    assert first[3] == "1" and first[4] == "16" and first[5] == "12" and first[6] == "4" and first[8] == "3"
+    assert "inhot" in page.locator("#inT tr").first.get_attribute("class")
+    rens = page.locator("#inT tr.cur").locator("td").all_inner_texts()
+    assert rens[0].startswith("Rens") and rens[3] == "0" and rens[4] == "4" and rens[7] == "40"
+
+
+def test_intel_falls_back_to_ccps_last_hour(page, base_url, esi):
+    _k24(page, {}, status=404)
+    esi.extra["/universe/system_kills/"] = [{"system_id": 30002510, "ship_kills": 2, "pod_kills": 1, "npc_kills": 7}]
+    page.goto(base_url + "#intel")
+    page.fill("#inSys", "Rens")
+    page.select_option("#inR", "1")
+    page.click("#inGo")
+    page.locator("#inMsg", has_text="last hour only").wait_for(timeout=10000)
+    rens = page.locator("#inT tr.cur").locator("td").all_inner_texts()
+    assert rens[4] == "3" and rens[7] == "7" and rens[8] == "3"
+
+
+def test_intel_unknown_system(page, base_url):
+    page.goto(base_url + "#intel")
+    page.fill("#inSys", "Nowhereville")
+    page.click("#inGo")
+    page.locator("#inMsg", has_text="No system called").wait_for(timeout=10000)

@@ -1,0 +1,44 @@
+name: Record kills
+
+# Saves CCP's hourly kills per system and keeps a 24-hour total for the Intel tab. The data lives on its own branch,
+# kills-data, which is rewritten as a single commit each hour so the repo's history doesn't grow 24 commits a day.
+# The site reads kills-data/kills24.json from raw.githubusercontent.com.
+on:
+  schedule:
+    - cron: "17 * * * *" # every hour; GitHub may run it late or skip an hour when busy
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kills
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Get the hours recorded so far
+        run: |
+          mkdir -p /tmp/k
+          if git ls-remote --exit-code origin kills-data >/dev/null; then
+            git fetch --depth 1 origin kills-data
+            git archive FETCH_HEAD | tar -x -C /tmp/k
+          fi
+      - name: Record this hour
+        run: python3 tools/kills.py /tmp/k
+      - name: Publish (one commit, replacing the last)
+        run: |
+          cd /tmp/k
+          git init -q -b kills-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '# Kills per system\n\nWritten every hour by .github/workflows/kills.yml on main. kills24.json is the 24-hour total the HELM Intel tab reads; hours/ holds the hourly snapshots.\n' > README.md
+          git add -A
+          git commit -q -m "Kills per system, $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" kills-data

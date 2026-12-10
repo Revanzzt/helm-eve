@@ -517,6 +517,7 @@ function route() {
   } else if (h === 'scan') view('scan');
   else if (h === 'ore') view('ore');
   else if (h === 'mine') view('mine');
+  else if (h === 'intel') view('intel');
   else if (h === 'pilot') view('pilot');
   else if (h === 'industry') view('industry');
   else if (h === 'pi') view('pi');

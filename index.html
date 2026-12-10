@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://esi.evetech.net https://login.eveonline.com; img-src 'self' data: blob: https://images.evetech.net; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://raw.githubusercontent.com; img-src 'self' data: blob: https://images.evetech.net; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>HELM — Heathen EVE Logistics &amp; Markets</title>
 <meta name="description" content="HELM: live EVE Online market prices, hauling, ore selling, industry, planetary industry and corp tools. Take command of your EVE economy.">
@@ -18,7 +18,7 @@
 
 <header class="top">
   <button type="button" class="brand" id="brand" title="HELM home"><img class="emb" src="assets/helm-emblem.png" alt="" width="40" height="40"><span class="wm"><b>HELM</b><i>Heathen EVE Logistics &amp; Markets</i></span></button>
-  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#mine" data-v="mine">Mining</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pi" data-v="pi">PI</a><a href="#buyback" data-v="buyback">Buyback</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
+  <nav class="tabs" aria-label="Tools"><a href="#market" data-v="market">Market</a><a href="#appraise" data-v="appraise">Appraisal</a><a href="#scan" data-v="scan">Scanner</a><a href="#mine" data-v="mine">Mining</a><a href="#ore" data-v="ore">Ore seller</a><a href="#industry" data-v="industry">Industry</a><a href="#pi" data-v="pi">PI</a><a href="#buyback" data-v="buyback">Buyback</a><a href="#intel" data-v="intel">Intel</a><a href="#pilot" data-v="pilot">My pilot</a></nav>
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dd" autocomplete="off" spellcheck="false" placeholder="Search an item — PLEX, Tritanium, Gila, or a type ID" aria-label="Search items">
@@ -467,6 +467,22 @@
     </div>
   </section>
 
+  <section id="v-intel" class="card tool" hidden>
+    <h1>Nearby kills</h1>
+    <p>Every system within a few jumps of you, with ship, pod and NPC kills over the last 24 hours and the last hour. Use it to see where people are dying before you undock, haul or pick a belt.</p>
+    <div class="row">
+      <label>Around system<input class="inp" id="inSys" autocomplete="off" spellcheck="false" placeholder="e.g. Rens" style="width:180px"></label>
+      <label>&nbsp;<button type="button" class="btn" id="inHere" hidden>Use my location</button></label>
+      <label>Within<select id="inR"></select></label>
+      <label class="chk-label"><input class="chk" type="checkbox" id="inLow"> Low-sec and null-sec too</label>
+      <label>&nbsp;<button type="button" class="btn pri" id="inGo">Show kills</button></label>
+    </div>
+    <div class="sub" id="inMsg" role="status"></div>
+    <div class="stats" id="inStats"></div>
+    <div class="scroll mh70"><table><thead><tr><th data-k="n">System</th><th data-k="reg">Region</th><th class="num" data-k="sec">Security</th><th class="num" data-k="j">Jumps</th><th class="num" data-k="sp" aria-sort="descending" title="Ship and pod kills together over the last 24 hours">Ships + pods (24h)</th><th class="num" data-k="s">Ship kills</th><th class="num" data-k="p">Pod kills</th><th class="num" data-k="npc">NPC kills</th><th class="num" data-k="h" title="Ship and pod kills in the last hour">Last hour</th><th aria-label="Autopilot"></th></tr></thead><tbody id="inT"><tr><td colspan="10" class="empty">Pick a system and press Show kills.</td></tr></tbody></table></div>
+    <div class="note">Kills come from CCP, which only publishes the last hour; HELM records it every hour and adds up the last 24 (GitHub runs that job, and sometimes runs it late or skips an hour, so the total covers the hours it has — shown above). Jumps follow stargates; without “Low-sec and null-sec too” only high-sec systems reachable through high-sec are listed. Ship kills include player losses to NPCs and CONCORD. ➜ sets the system as your autopilot destination.</div>
+  </section>
+
   <section id="v-pilot" class="tool" hidden>
     <div class="card tool">
       <h1 id="plTitle">My pilot</h1>
@@ -567,6 +583,7 @@
 <script src="js/buyback.js"></script>
 <script src="js/mining.js"></script>
 <script src="js/home.js"></script>
+<script src="js/intel.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
