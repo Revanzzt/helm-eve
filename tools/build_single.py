@@ -20,6 +20,8 @@ def data_uri(rel):
 
 # the hosted site's CSP allows only script files; the single-file copy inlines them, so drop it here
 html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n?', '', html)
+# the offline copy counts nothing: drop the visit counter and its comment
+html = re.sub(r'<!-- Anonymous visit counter.*?-->\n?<script data-goatcounter[^>]*></script>\n?', '', html, flags=re.S)
 # stylesheets -> <style>, with fonts referenced from them (../assets/...) as data URIs
 def css_inline(rel):
     css = (root / rel).read_text(encoding="utf-8")

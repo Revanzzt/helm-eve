@@ -100,6 +100,23 @@ function sortable(root, st, render, asc = ['n']) {
     });
   });
 }
+// Anonymous visit counter (GoatCounter, loaded by index.html with its automatic count turned off). HELM switches tabs
+// without loading a page, so each tab view is counted here: the tab's name only (all item pages are '/item'), never
+// an item, character or anything typed. Waits for the script if it hasn't loaded; does nothing if it's blocked.
+let gcLast = '';
+function countView(v) {
+  const path = '/' + (/^\d+$/.test(v) ? 'item' : v || 'home');
+  if (path === gcLast || location.protocol === 'file:') return;
+  gcLast = path;
+  const send = () => {
+    try {
+      window.goatcounter.count({ path, title: path.slice(1) });
+    } catch (e) {}
+  };
+  if (window.goatcounter && window.goatcounter.count) return send();
+  const s = document.querySelector('script[data-goatcounter]');
+  if (s) s.addEventListener('load', () => gcLast === path && send(), { once: true });
+}
 // Stat tiles: statRow([[value, label], …]) shows the value big with its label under it; statTiles([[label, value,
 // note], …]) shows a label, the value and a small note. Values and labels are HTML the caller has already escaped.
 const statRow = items => items.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');

@@ -82,7 +82,8 @@ python -m pytest -q tests
 ## Security and privacy
 
 - Logins use EVE SSO with PKCE; tokens stay in your browser, are checked when received, are left out of backups, and are revoked at CCP when you log out.
-- A Content Security Policy lets the page run only its own scripts and talk only to ESI, EVE login and CCP's image server. Names from ESI and players are escaped before they reach the page.
+- A Content Security Policy lets the page run only its own scripts plus GoatCounter's counter, and talk only to ESI, EVE login, CCP's image server, HELM's own kill record on raw.githubusercontent.com and GoatCounter. Names from ESI and players are escaped before they reach the page.
+- **Visit counting:** HELM counts visits anonymously with [GoatCounter](https://www.goatcounter.com) (no cookies, no personal data). It records which tab is opened (`/mine`, `/scan`, all item pages as `/item`), never which items, characters or anything you type. Ad blockers often block it, so the numbers are a lower bound. The offline copy counts nothing. Stats: https://revanzzt.goatcounter.com (owner login).
 - Fonts are self-hosted (the **Self-host web fonts** workflow downloads them once), so visitors' browsers don't contact Google.
 
 ## Project layout

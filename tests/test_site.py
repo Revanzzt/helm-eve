@@ -866,3 +866,41 @@ def test_site_address_lives_in_one_place(page, base_url):
     page.goto(base_url)
     assert page.evaluate("[REPO, SITE, SITE_SHORT, ESI_UA.includes(REPO), KILLS_URL.includes(REPO)]") == [
         "Revanzzt/helm-eve", "https://revanzzt.github.io/helm-eve/", "revanzzt.github.io/helm-eve", True, True]
+
+
+# ---- anonymous visit counter (GoatCounter) ----
+def _fake_gc(page):
+    js = "window.goatcounter = Object.assign(window.goatcounter || {}, {count: o => (window.__gc = window.__gc || []).push(o.path)});"
+    page.route("https://gc.zgo.at/count.js", lambda r: r.fulfill(status=200, body=js, headers={"content-type": "application/javascript"}))
+
+
+def test_counter_counts_each_tab_by_name_only(page, base_url):
+    _fake_gc(page)
+    page.goto(base_url)
+    page.wait_for_timeout(800)
+    page.goto(base_url + "#mine")
+    page.goto(base_url + "#mine")  # the same tab again isn't counted twice
+    page.goto(base_url + "#34")  # an item page: counted as /item, never the item
+    page.goto(base_url + "#intel")
+    page.wait_for_timeout(300)
+    assert page.evaluate("window.__gc") == ["/home", "/mine", "/item", "/intel"]
+    tag = page.locator("script[data-goatcounter]")
+    assert tag.get_attribute("data-goatcounter") == "https://revanzzt.goatcounter.com/count"
+    assert '"no_onload": true' in tag.get_attribute("data-goatcounter-settings")
+
+
+def test_a_blocked_counter_breaks_nothing(page, base_url):
+    page.route("https://gc.zgo.at/count.js", lambda r: r.abort())  # what an ad blocker does
+    page.goto(base_url + "#mine")
+    page.goto(base_url + "#scan")
+    page.wait_for_timeout(300)
+    assert page.is_visible("#v-scan")  # and the fixture's check finds no page errors
+
+
+def test_offline_copy_has_no_counter(tmp_path):
+    import os, subprocess, sys
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = tmp_path / "helm.html"
+    subprocess.run([sys.executable, "tools/build_single.py", str(out)], check=True, cwd=root, capture_output=True)
+    html = out.read_text()
+    assert "goatcounter.com/count" not in html and "gc.zgo.at" not in html and "countView" in html

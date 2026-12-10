@@ -415,6 +415,7 @@ function err(m) {
 }
 function view(v) {
   state.view = v;
+  countView(v);
   ['home', 'item', 'appraise', 'scan', 'mine', 'intel', 'ore', 'industry', 'pi', 'buyback', 'pilot'].forEach(
     x => ($('#v-' + x).hidden = x !== v)
   );
