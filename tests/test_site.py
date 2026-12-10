@@ -698,3 +698,23 @@ def test_training_value_counts_only_where_refining_wins(page, base_url):
     assert abs(gain - (120 * (1.10 / 1.08 - 1) + (99 * 1.10 / 1.08 - 100))) < 1e-9
     assert "Coherent Ore Processing" in html and "you’d sell these ores anyway" in html
     assert "Reprocessing" in html and "trained" in html  # Reprocessing V: nothing left to train
+
+
+# ---- item page: buy now, sell now is the headline, placing orders is the alternative (Caracal at Rens) ----
+def test_item_page_shows_buy_now_sell_now_as_a_loss_at_one_station(page, base_url, esi):
+    o = lambda i, buy, price: dict(order_id=7000 + i, is_buy_order=buy, price=price, volume_remain=5, min_volume=1,
+                                   location_id=60004588, system_id=30002510, type_id=621,
+                                   issued="2026-12-01T00:00:00Z", duration=90, range="region")
+    esi.extra["orders/?order_type=all&type_id=621"] = [o(1, False, 8250000), o(2, True, 5485000)]
+    page.goto(base_url)
+    page.evaluate("()=>{state.hub='rens';store.set('hub','rens');state.scope='station'}")
+    page.goto(base_url + "#621")
+    page.locator("#stats .stat", has_text="Buy now, sell now").wait_for(timeout=10000)
+    st = 0.075 * (1 - 0.11 * 4)  # Accounting IV
+    loss = 5485000 * (1 - st) - 8250000  # about −3.0m: the 2,765,000 gap plus sales tax
+    box = page.locator("#stats .stat", has_text="Buy now, sell now")
+    assert box.locator("b").inner_text() == page.evaluate("short", loss) + " ISK"
+    assert "neg" in box.get_attribute("class")
+    assert "If you place orders instead" in box.inner_text()
+    rens = page.locator("#hubT tr", has_text="Rens")
+    assert rens.locator("td").nth(6).inner_text() == page.evaluate("short", loss)

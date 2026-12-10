@@ -255,6 +255,15 @@ function fees(h) {
   const ov = FS.ov === '' || FS.ov == null || isNaN(+FS.ov) ? null : +FS.ov / 100;
   return { st, bf: ov ?? auto };
 }
+// Buy now, sell now at one place: pay the cheapest sell order, get the highest buy order less sales tax. At one
+// station this is a loss whenever the book is normal (cheapest sell above highest buy) — that's the honest answer.
+const flipNow = (buy, sell, h) => {
+  if (!buy || !sell) return { net: null, p: null };
+  const net = buy * (1 - fees(h).st) - sell;
+  return { net, p: net / sell };
+};
+// Placing orders instead: your buy order at the top buy price, your sell order at the lowest sell, both with broker
+// fees, sales tax on the sale — what station traders earn if both orders fill.
 const netMargin = (buy, sell, h) => {
   if (!buy || !sell) return { net: null, p: null };
   const f = fees(h),
@@ -684,7 +693,8 @@ function renderOrders() {
     return last && a ? last.average / a - 1 : null;
   };
   const spread = b.sell && b.buy ? (b.sell - b.buy) / b.sell : null;
-  const nm = netMargin(b.buy, b.sell);
+  const nm = netMargin(b.buy, b.sell),
+    fl = flipNow(b.buy, b.sell);
   const scopeL = isGlobal(state.type)
     ? 'Global PLEX market'
     : state.scope === 'station'
@@ -709,12 +719,15 @@ function renderOrders() {
       `<i class="mute">${int(b.bv)} units wanted</i>`
     ),
     cell(
-      nm.net == null ? '' : nm.net > 0 ? 'pos' : 'neg',
-      'Net trade margin',
-      { v: nm.net == null ? '—' : (nm.net > 0 ? '+' : '') + short(nm.net) + ' ISK', t: isk(nm.net) + ' ISK per unit' },
-      nm.p == null
+      fl.net == null ? '' : fl.net > 0 ? 'pos' : 'neg',
+      'Buy now, sell now',
+      {
+        v: fl.net == null ? '—' : (fl.net > 0 ? '+' : '') + short(fl.net) + ' ISK',
+        t: `Buy from the cheapest sell order (${isk(b.sell)}), sell into the highest buy order (${isk(b.buy)}) less sales tax: ${isk(fl.net)} ISK per unit`,
+      },
+      fl.p == null
         ? ''
-        : `<i class="${nm.p > 0 ? 'up' : 'dn'}">${pct(nm.p)}</i> <i class="mute">after fees · ${(spread * 100).toFixed(1)}% gross spread</i>`
+        : `<i class="${fl.p > 0 ? 'up' : 'dn'}">${pct(fl.p)}</i> <i class="mute">per unit after sales tax</i><br><i class="mute" title="Your own buy order at the top buy price and sell order at the lowest sell price, after broker fees and sales tax, if both fill">If you place orders instead: ${nm.net > 0 ? '+' : ''}${short(nm.net)} (${pct(nm.p)}), waiting for fills · ${(spread * 100).toFixed(1)}% gross spread</i>`
     ),
     cell(
       '',
@@ -842,11 +855,12 @@ function paintHubs() {
   const hi = done.filter(h => res[h.k].buy != null).sort((a, b) => res[b.k].buy - res[a.k].buy)[0];
   $('#hubT').innerHTML = HUBS.map(h => {
     const r = res[h.k];
-    if (!r) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Loading…</td></tr>`;
-    if (r.e) return `<tr><td class="n">${esc(h.n)}</td><td colspan="6" class="mute">Couldn't load</td></tr>`;
+    if (!r) return `<tr><td class="n">${esc(h.n)}</td><td colspan="7" class="mute">Loading…</td></tr>`;
+    if (r.e) return `<tr><td class="n">${esc(h.n)}</td><td colspan="7" class="mute">Couldn't load</td></tr>`;
     const sp = r.sell && r.buy ? (r.sell - r.buy) / r.sell : null,
-      nm = netMargin(r.buy, r.sell, h);
-    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${nm.net == null ? '' : nm.net > 0 ? 'up' : 'dn'}" title="${isk(nm.net)} ISK per unit">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
+      nm = netMargin(r.buy, r.sell, h),
+      fl = flipNow(r.buy, r.sell, h);
+    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${fl.net == null ? '' : fl.net > 0 ? 'up' : 'dn'}" title="${isk(fl.net)} ISK per unit">${fl.net == null ? '—' : `${fl.net > 0 ? '+' : ''}${short(fl.net)}`}</td><td class="num mute" title="${isk(nm.net)} ISK per unit, if your buy and sell orders both fill">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
   }).join('');
   const arb = $('#arb');
   if (!state.type) return;
