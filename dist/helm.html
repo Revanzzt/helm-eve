@@ -1713,6 +1713,17 @@ textarea:focus {
 #inT tr.inhot td {
   background: rgba(232, 121, 95, 0.08);
 }
+/* sortable column headings are buttons (keyboard and screen readers) that look like plain headings */
+.thsort {
+  all: unset;
+  cursor: pointer;
+  display: inline;
+}
+.thsort:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
 </style>
 </head>
 <body>
@@ -2360,6 +2371,23 @@ const html = (parts, ...vals) => {
 };
 const isk = n =>
   n == null || !isFinite(n) ? '—' : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Sortable table: each <th data-k> gets a real button, so headings work from the keyboard (Tab, Enter/Space) and
+// screen readers announce them; aria-sort on the th says which way it's sorted. st holds {sort, dir}; keys in asc
+// start ascending (names, places, jumps), everything else descending (biggest first).
+function sortable(root, st, render, asc = ['n']) {
+  const ths = document.querySelectorAll(root + ' th[data-k]');
+  ths.forEach(th => {
+    th.innerHTML = `<button type="button" class="thsort">${th.innerHTML}</button>`;
+    th.firstElementChild.addEventListener('click', () => {
+      const k = th.dataset.k;
+      st.dir = st.sort === k ? -st.dir : asc.includes(k) ? 1 : -1;
+      st.sort = k;
+      ths.forEach(x => x.removeAttribute('aria-sort'));
+      th.setAttribute('aria-sort', st.dir > 0 ? 'ascending' : 'descending');
+      render();
+    });
+  });
+}
 const int = n => (n == null || !isFinite(n) ? '—' : Math.round(n).toLocaleString('en-US'));
 const short = n => {
   if (typeof n === 'string') n = +n;
@@ -4836,16 +4864,7 @@ $('#scCustom').addEventListener('input', () => store.set('scCustom', $('#scCusto
     if (typeof renderHaulScan === 'function') renderHaulScan();
   })
 );
-document.querySelectorAll('#scStation th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    SC.dir = SC.sort === k ? -SC.dir : k === 'n' ? 1 : -1;
-    SC.sort = k;
-    document.querySelectorAll('#scStation th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', SC.dir > 0 ? 'ascending' : 'descending');
-    renderScan();
-  })
-);
+sortable('#scStation', SC, renderScan, ['n']);
 $('#scGo').onclick = async () => {
   const set = $('#scSet').value,
     h = hub(),
@@ -4950,16 +4969,7 @@ $('#scMinP').value = store.get('scMinP', 1000000);
 );
 $('#scRoute').addEventListener('change', () => store.set('scRoute', $('#scRoute').value));
 scMode(SC.mode);
-document.querySelectorAll('#scHaul th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    SCH.dir = SCH.sort === k ? -SCH.dir : ['n', 'from', 'to', 'j'].includes(k) ? 1 : -1;
-    SCH.sort = k;
-    document.querySelectorAll('#scHaul th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', SCH.dir > 0 ? 'ascending' : 'descending');
-    renderHaulScan();
-  })
-);
+sortable('#scHaul', SCH, renderHaulScan, ['n', 'from', 'to', 'j']);
 async function scHaul(list, my) {
   const hubs = HUBS.filter(h => h.s),
     cap = +$('#scCargo').value || Infinity, // empty box: no cargo limit
@@ -5834,6 +5844,7 @@ function sdeAll() {
         SD.g = g;
         SD.m = m;
         SD.sk = sk; // ore typeID -> processing skill typeID (null until the weekly data update has it)
+        if (typeof rsMapNames === 'function') rsMapNames();
         SD.byName = new Map();
         for (const id in t) SD.byName.set(t[id][0].toLowerCase(), +id);
         return SD;
@@ -6052,8 +6063,16 @@ $('#rsSrc').addEventListener('click', e => {
 function rsApplyApi() {
   const a = typeof PILOT !== 'undefined' && PILOT.refApi;
   if (!a) return;
-  Object.assign(RS, { r: a.r, re: a.re, sm: a.sm, op: a.op, mop: a.mop, iop: a.iop });
-  RS.ps = Object.assign({}, RS.ps, a.ps);
+  Object.assign(RS, { r: a.r, re: a.re, sm: a.sm, op: a.op, mop: a.mop, iop: a.iop, psN: a.psN || {} });
+  rsMapNames();
+}
+// the character's processing skills arrive by name; once CCP's ore → skill list is loaded, set each family's level
+// (a skill the character hasn't trained is level 0). Hand-set levels are left alone.
+function rsMapNames() {
+  if (RS.man || !RS.psN || !SD.sk || !SD.t) return;
+  RS.ps = RS.ps || {};
+  rsSkills().forEach(k => (RS.ps[k.id] = RS.psN[k.n] || 0));
+  store.set('refine', RS);
 }
 function showRS() {
   showPs();
@@ -6091,6 +6110,7 @@ const RS_SKILL = ['rsR', 'rsRe', 'rsOp', 'rsMop', 'rsIop', 'rsSm'];
   $('#' + id).addEventListener('input', () => {
     RS = {
       ps: RS.ps || {},
+      psN: RS.psN,
       man: RS.man || RS_SKILL.includes(id),
       fac: $('#rsFac').value,
       rig: $('#rsRig').value,
@@ -6134,16 +6154,7 @@ $('#cpMin').addEventListener('input', () => {
   store.set('cpMin', +$('#cpMin').value || 0);
   renderCP();
 });
-document.querySelectorAll('#orCP th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    CP.dir = CP.sort === k ? -CP.dir : k === 'n' ? 1 : -1;
-    CP.sort = k;
-    document.querySelectorAll('#orCP th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', CP.dir > 0 ? 'ascending' : 'descending');
-    renderCP();
-  })
-);
+sortable('#orCP', CP, renderCP, ['n']);
 async function compPairs(set) {
   let names;
   if (set === 'mine')
@@ -6726,9 +6737,12 @@ async function syncPilot() {
             .map(([, x]) => x);
           return v.length ? Math.min(...v) : 0;
         };
-        await sdeReady();
-        const ps = {};
-        (typeof rsSkills === 'function' ? rsSkills() : []).forEach(k => (ps[k.id] = lv[k.n] || 0));
+        // levels by skill name: matched to ore families only once CCP's item data is loaded for something else,
+        // so logging in doesn't download it (rsMapNames in tools.js)
+        const psN = {};
+        Object.entries(lv).forEach(([n, v]) => {
+          if (/ (Ore|Ice) Processing$/.test(n)) psN[n] = v;
+        });
         PILOT.refApi = {
           id: c.id,
           r: lv.Reprocessing || 0,
@@ -6737,7 +6751,7 @@ async function syncPilot() {
           op: lowest(/(?<!Moon) Ore Processing$/),
           mop: lowest(/Moon Ore Processing$/),
           iop: lv['Ice Processing'] || 0,
-          ps,
+          psN,
         };
         if (!RS.man) rsApplyApi();
         if (typeof MF !== 'undefined') {
@@ -10792,16 +10806,7 @@ function renderLedger() {
     .join('');
 }
 
-document.querySelectorAll('#v-mine th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    MNX.dir = MNX.sort === k ? -MNX.dir : k === 'n' || k === 'via' ? 1 : -1;
-    MNX.sort = k;
-    document.querySelectorAll('#v-mine th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', MNX.dir > 0 ? 'ascending' : 'descending');
-    renderMn();
-  })
-);
+sortable('#v-mine', MNX, renderMn, ['n', 'via']);
 function openMine() {
   mnDefaults();
   $('#mnHub').innerHTML = HUBS.map(h => `<option value="${h.k}">${esc(h.n)}</option>`).join('');
@@ -10838,25 +10843,45 @@ async function dashLoad(force) {
   if (!force && Date.now() - DASH.at < 120e3) return;
   DASH.busy = true;
   $('#dashMsg').textContent = 'Updating…';
-  const waits = [];
-  if (typeof loadJobs === 'function') waits.push(loadJobs(true));
-  if (typeof loadColonies === 'function') waits.push(loadColonies(true));
-  if (typeof checkOutbid === 'function') waits.push(checkOutbid());
-  await pool(cs, 3, async c => {
-    if (c.bad || !hasScope(c, WALLET_SCOPE)) return;
-    try {
-      const r = await authEsi(c, `/characters/${c.id}/wallet/`, 120e3);
-      if (r) DASH.wallets.set(c.id, +r.data);
-    } catch (e) {}
-  });
-  await Promise.all(waits.map(p => Promise.resolve(p).catch(() => null)));
-  // the jobs or colonies may still be loading from start-up; wait for them (up to half a minute)
-  for (let i = 0; i < 60 && ((typeof JB !== 'undefined' && JB.busy) || (typeof PCOL !== 'undefined' && PCOL.busy)); i++)
-    await sleep(500);
-  DASH.at = Date.now();
-  DASH.busy = false;
-  $('#dashMsg').textContent = 'Updated just now.';
-  renderHome();
+  let ok = false;
+  try {
+    // each loader is started inside try, so one that throws straight away can't leave the dashboard stuck
+    const start = f => {
+      try {
+        return Promise.resolve(f()).catch(() => null);
+      } catch (e) {
+        return null;
+      }
+    };
+    const waits = [];
+    if (typeof loadJobs === 'function') waits.push(start(() => loadJobs(true)));
+    if (typeof loadColonies === 'function') waits.push(start(() => loadColonies(true)));
+    if (typeof checkOutbid === 'function') waits.push(start(() => checkOutbid()));
+    await pool(cs, 3, async c => {
+      if (c.bad || !hasScope(c, WALLET_SCOPE)) return;
+      try {
+        const r = await authEsi(c, `/characters/${c.id}/wallet/`, 120e3);
+        if (r) DASH.wallets.set(c.id, +r.data);
+      } catch (e) {}
+    });
+    await Promise.all(waits);
+    // the jobs or colonies may still be loading from start-up; wait for them (up to half a minute)
+    for (
+      let i = 0;
+      i < 60 && ((typeof JB !== 'undefined' && JB.busy) || (typeof PCOL !== 'undefined' && PCOL.busy));
+      i++
+    )
+      await sleep(500);
+    ok = true;
+  } catch (e) {
+    // reported in the status line below; the dashboard shows what it has
+  } finally {
+    // always clear the busy flag, or a single failure would stop the dashboard refreshing until a reload
+    DASH.at = Date.now();
+    DASH.busy = false;
+    $('#dashMsg').textContent = ok ? 'Updated just now.' : 'Couldn’t update everything — press Refresh to try again.';
+    renderHome();
+  }
 }
 $('#dashRef').onclick = () => dashLoad(true);
 
@@ -10973,7 +10998,7 @@ function renderHome() {
 }
 // keep countdowns and "ago" times fresh while the home page is open
 setInterval(() => {
-  if (state.view === 'home' && dashChars().length) renderHome();
+  if (!document.hidden && state.view === 'home' && dashChars().length) renderHome();
 }, 15e3);
 function openHome() {
   renderHome();
@@ -11093,16 +11118,7 @@ function renderIntel() {
         .join('')
     : '<tr><td colspan="10" class="empty">No systems in range.</td></tr>';
 }
-document.querySelectorAll('#v-intel th[data-k]').forEach(th =>
-  th.addEventListener('click', () => {
-    const k = th.dataset.k;
-    IN.dir = IN.sort === k ? -IN.dir : ['n', 'reg', 'j'].includes(k) ? 1 : -1;
-    IN.sort = k;
-    document.querySelectorAll('#v-intel th[data-k]').forEach(x => x.removeAttribute('aria-sort'));
-    th.setAttribute('aria-sort', IN.dir > 0 ? 'ascending' : 'descending');
-    renderIntel();
-  })
-);
+sortable('#v-intel', IN, renderIntel, ['n', 'reg', 'j']);
 $('#inGo').onclick = inShow;
 $('#inSys').addEventListener('keydown', e => {
   if (e.key === 'Enter') inShow();
