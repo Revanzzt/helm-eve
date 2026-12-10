@@ -262,6 +262,10 @@ const flipNow = (buy, sell, h) => {
   const net = buy * (1 - fees(h).st) - sell;
   return { net, p: net / sell };
 };
+// A top buy order under a quarter of the cheapest sell order is a lowball bid (11,970 ISK for a Caracal) that no one
+// fills, so a place-orders margin built on it means nothing.
+const LOWBALL = 0.25;
+const lowball = (buy, sell) => !!(buy && sell && buy < sell * LOWBALL);
 // Placing orders instead: your buy order at the top buy price, your sell order at the lowest sell, both with broker
 // fees, sales tax on the sale — what station traders earn if both orders fill.
 const netMargin = (buy, sell, h) => {
@@ -727,7 +731,7 @@ function renderOrders() {
       },
       fl.p == null
         ? ''
-        : `<i class="${fl.p > 0 ? 'up' : 'dn'}">${pct(fl.p)}</i> <i class="mute">per unit after sales tax</i><br><i class="mute" title="Your own buy order at the top buy price and sell order at the lowest sell price, after broker fees and sales tax, if both fill">If you place orders instead: ${nm.net > 0 ? '+' : ''}${short(nm.net)} (${pct(nm.p)}), waiting for fills · ${(spread * 100).toFixed(1)}% gross spread</i>`
+        : `<i class="${fl.p > 0 ? 'up' : 'dn'}">${pct(fl.p)}</i> <i class="mute">per unit after sales tax</i><br>${lowball(b.buy, b.sell) ? `<i class="mute">The top buy order is a lowball bid under a quarter of the cheapest sell order, so placing orders has no real margin here either.</i>` : `<i class="mute" title="Your own buy order at the top buy price and sell order at the lowest sell price, after broker fees and sales tax, if both fill">If you place orders instead: ${nm.net > 0 ? '+' : ''}${short(nm.net)} (${pct(nm.p)}), waiting for fills · ${(spread * 100).toFixed(1)}% gross spread</i>`}`
     ),
     cell(
       '',
@@ -860,7 +864,7 @@ function paintHubs() {
     const sp = r.sell && r.buy ? (r.sell - r.buy) / r.sell : null,
       nm = netMargin(r.buy, r.sell, h),
       fl = flipNow(r.buy, r.sell, h);
-    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${fl.net == null ? '' : fl.net > 0 ? 'up' : 'dn'}" title="${isk(fl.net)} ISK per unit">${fl.net == null ? '—' : `${fl.net > 0 ? '+' : ''}${short(fl.net)}`}</td><td class="num mute" title="${isk(nm.net)} ISK per unit, if your buy and sell orders both fill">${nm.p == null ? '—' : pct(nm.p)}</td></tr>`;
+    return `<tr class="${h.k === state.hub ? 'cur' : ''}"><td class="n">${esc(h.n)}${h === lo ? '<span class="tag s">cheapest</span>' : ''}${h === hi ? '<span class="tag b">top buy</span>' : ''}${h.s ? `<button type="button" class="wpb" data-wp="${h.s}" title="Set ${esc(h.full || h.n)} as your autopilot destination in EVE" aria-label="Set ${esc(h.n)} as autopilot destination">➜</button>` : ''}</td><td class="num" title="${isk(r.sell)}">${short(r.sell)}</td><td class="num mute">${short(r.sv)}</td><td class="num" title="${isk(r.buy)}">${short(r.buy)}</td><td class="num mute">${short(r.bv)}</td><td class="num">${sp == null ? '—' : (sp * 100).toFixed(1) + '%'}</td><td class="num ${fl.net == null ? '' : fl.net > 0 ? 'up' : 'dn'}" title="${isk(fl.net)} ISK per unit">${fl.net == null ? '—' : `${fl.net > 0 ? '+' : ''}${short(fl.net)}`}</td>${lowball(r.buy, r.sell) ? `<td class="num mute" title="The top buy order (${isk(r.buy)}) is under a quarter of the cheapest sell order: a lowball bid that won't fill, so there's no real margin here">won't fill</td>` : `<td class="num mute" title="${isk(nm.net)} ISK per unit, if your buy and sell orders both fill">${nm.p == null ? '—' : pct(nm.p)}</td>`}</tr>`;
   }).join('');
   const arb = $('#arb');
   if (!state.type) return;

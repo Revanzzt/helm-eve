@@ -718,3 +718,15 @@ def test_item_page_shows_buy_now_sell_now_as_a_loss_at_one_station(page, base_ur
     assert "If you place orders instead" in box.inner_text()
     rens = page.locator("#hubT tr", has_text="Rens")
     assert rens.locator("td").nth(6).inner_text() == page.evaluate("short", loss)
+
+
+def test_with_orders_column_ignores_a_lowball_bid(page, base_url, esi):
+    o = lambda i, buy, price, loc, sysid: dict(order_id=7100 + i, is_buy_order=buy, price=price, volume_remain=5, min_volume=1,
+                                   location_id=loc, system_id=sysid, type_id=621,
+                                   issued="2026-12-01T00:00:00Z", duration=90, range="region")
+    # Hek (Metropolis): sell orders at 10.25m, a lowball buy order at 11,970 ISK
+    esi.extra["10000042/orders/?order_type=all&type_id=621"] = [o(1, False, 10250000, 60005686, 30002053), o(2, True, 11970, 60005686, 30002053)]
+    page.goto(base_url + "#621")
+    hek = page.locator("#hubT tr", has_text="Hek")
+    hek.locator("td", has_text="won't fill").wait_for(timeout=10000)
+    assert "78" not in hek.locator("td").nth(7).inner_text()
