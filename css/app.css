@@ -1698,3 +1698,12 @@ textarea:focus {
 #mmSum .hl {
   color: var(--acc);
 }
+/* Ore seller: price guide */
+.pgcard {
+  background: var(--panel2);
+  padding: 14px;
+  margin-top: 12px;
+}
+#orPG .hl {
+  color: var(--acc);
+}

@@ -469,11 +469,12 @@ async function renderOreRoute(home) {
     d = OR.dests || [];
   row.hidden = !d.length;
   if (!d.length) return;
-  OR.route = await orderStops(home.id, d, $('#orRoute').value === 'secure');
+  // without a home system the stops keep the plan's order (nearest-first needs somewhere to start from)
+  OR.route = home ? await orderStops(home.id, d, $('#orRoute').value === 'secure') : d;
   $('#orWp').textContent =
     OR.route.length > 1 ? `Send sale route to autopilot (${OR.route.length} stops)` : 'Set destination for this sale';
   $('#orWpTxt').textContent =
-    (OR.route.length > 1 ? 'Stops, nearest first from ' + home.name + ': ' : 'Sell at ') +
+    (OR.route.length > 1 ? (home ? 'Stops, nearest first from ' + home.name + ': ' : 'Stops: ') : 'Sell at ') +
     OR.route.map(s => `${s.name} (${s.ores.join(', ')})`).join(' → ') +
     '. Each ore goes to its best single place; EVE must be running and logged in.';
 }
@@ -491,6 +492,7 @@ function renderOre() {
   if (!R_) return;
   const { out, home } = R_;
   renderOreCmp(out);
+  if (typeof renderPriceGuide === 'function') renderPriceGuide(out);
   const fmtJ = x =>
     x.w === 'Near you'
       ? 'none'

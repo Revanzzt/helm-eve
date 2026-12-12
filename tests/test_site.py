@@ -975,3 +975,49 @@ def test_mineral_markets_lists_moon_and_ice_materials(page, base_url):
     assert any(x in r["moon"] for x in ("Cobalt", "Titanium", "Technetium")) and "Heavy Water" in r["ice"]
     new = page.evaluate("()=>mmMaterials('new').map(sdName)")
     assert "Chalcopyrite" in new and "Tritanium" not in new and len(r["ice"]) == 7
+
+
+# ---- Ore seller: price guide ----
+def test_price_steps_follow_eves_four_significant_figures(page, base_url):
+    page.goto(base_url + "#ore")
+    r = page.evaluate("()=>[tickBelow(1234000), tickBelow(1000), tickBelow(4.75), tickBelow(100), tickBelow(1111000), tickFloor(1234567), tickFloor(99.999), tickBelow(0.01)]")
+    assert r == [1233000, 999.9, 4.74, 99.99, 1110000, 1234000, 99.99, None]
+
+
+def test_history_medians_by_calendar_days(page, base_url):
+    page.goto(base_url + "#ore")
+    r = page.evaluate("""()=>{const d=(day,avg,v=10)=>({date:`2026-11-${String(day).padStart(2,'0')}`,average:avg,volume:v});
+      const h=[d(1,50),d(10,80),d(20,90),d(25,100),d(27,0,0),d(28,120),d(29,110),d(30,130)];
+      return [histMedian(h,1),histMedian(h,7),histMedian(h,14),histMedian(h,30),histMedian([],7)]}""")
+    # last day 30th: 130; 7 days = 24th–30th (100,120,110,130; the no-trade day is skipped) → 115;
+    # 14 days = 17th–30th adds 90 → 110; 30 days = 1st–30th adds 50 and 80 → 100
+    assert r == [130, 115, 110, 100, None]
+
+
+def test_recommended_sell_price_rules(page, base_url):
+    page.goto(base_url + "#ore")
+    r = page.evaluate("""()=>{FS.acc=4;FS.br=4;FS.fs=0;FS.cs=0;FS.ov='';FS.man=true;
+      const a=recommend(110,90,100,hub()), b=recommend(200,90,100,hub()), c=recommend(101,100,100,hub()),
+            d=recommend(null,90,100,hub()), e=recommend(80,70,100,hub());
+      return {a:[a.price,a.gain>0], b:[b.price,b.why.includes('far above')], c:[c.price,c.gain<0], d:d.price, e:e.why.includes('falling')}}""")
+    assert r["a"] == [109.9, True]  # one step under the cheapest seller; nets more than selling now
+    assert r["b"] == [100, True]  # cheapest seller far above the 7-day median: list at the median
+    assert r["c"] == [100.9, True]  # after broker fee and tax, listing nets less than selling into the 100 bid
+    assert r["d"] == 100  # nobody selling: the 7-day median
+    assert r["e"] is True  # cheapest seller well below the median: warn the price may be falling
+
+
+def test_price_guide_in_the_ore_plan(page, base_url):
+    page.goto(base_url + "#ore")
+    page.click("#orModes [data-m=sell]")
+    page.fill("#orIn", "Veldspar 100000")
+    page.fill("#orSys", "")
+    page.click("#orGo")
+    page.locator("#orPG table").wait_for(timeout=30000)
+    rows = page.locator("#orPG tbody tr")
+    assert rows.count() == 2  # Veldspar and Compressed Veldspar
+    v = rows.first.locator("td").all_inner_texts()
+    # mock books: Veldspar sells at 21, buy orders 19; mock history averages 100 → seller is far *below* the median
+    assert v[0] == "Veldspar" and v[1] == "19.00" and v[2] == "21.00" and v[3] == "20.99"
+    assert "falling" in rows.first.locator("td").nth(3).locator("b").get_attribute("title")
+    assert v[7] == "100.00" and v[8] == "100.00" and v[9] == "100.00"
