@@ -1724,6 +1724,24 @@ textarea:focus {
   outline-offset: 2px;
   border-radius: 3px;
 }
+
+/* Appraisal: where to sell */
+.apwhere {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel2);
+  padding: 12px 14px;
+  margin: 12px 0;
+  display: grid;
+  gap: 6px;
+  line-height: 1.6;
+}
+.apwhere h3 {
+  margin: 0 0 2px;
+}
+.apwhere .hl {
+  color: var(--acc);
+}
 </style>
 </head>
 <body>
@@ -1872,6 +1890,7 @@ textarea:focus {
     <textarea id="apIn" spellcheck="false" placeholder="[Gila, PvE]&#10;Damage Control II&#10;Large Shield Extender II&#10;Hobgoblin II x5&#10;&#10;Tritanium	120000&#10;Pyerite	40000"></textarea>
     <div class="row"><button type="button" class="btn pri" id="apGo">Appraise</button><button type="button" class="btn" id="apClear">Clear</button><button type="button" class="btn" id="apCopy" disabled>Copy summary</button><div class="prog" id="apProg" hidden><i></i></div><span class="mute" id="apMsg" role="status"></span></div>
     <div class="stats" id="apStats" hidden></div>
+    <div class="apwhere" id="apWhere" hidden></div>
     <div class="bad" id="apBad" hidden></div>
     <div class="scroll nomax" id="apTblWrap" hidden><table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Sell each</th><th class="num">Sell total</th><th class="num">Buy each</th><th class="num">Buy total</th><th class="num" title="Value if reprocessed, materials sold into buy orders after tax; gold when it beats selling">Reprocess</th><th class="num">Volume</th></tr></thead><tbody id="apT"></tbody></table></div>
   </section>
@@ -4572,7 +4591,8 @@ $('#apClear').onclick = () => {
   $('#apIn').value = '';
   store.set('apIn', '');
   AP.rows = null;
-  ['apStats', 'apBad', 'apTblWrap'].forEach(i => ($('#' + i).hidden = true));
+  ['apStats', 'apBad', 'apTblWrap', 'apWhere'].forEach(i => ($('#' + i).hidden = true));
+  AP.where = null;
   $('#apMsg').textContent = '';
   $('#apCopy').disabled = true;
   $('#apIn').focus();
@@ -4626,8 +4646,9 @@ $('#apGo').onclick = async () => {
     AP.charges = list.charges || [];
     AP.hubName = h.n + ' station';
     AP.hub = h;
+    AP.where = null;
     renderAp();
-    apReprocess();
+    apReprocess().then(() => apWhere());
     $('#apMsg').textContent = `${rows.length} item types priced at ${AP.hubName}.`;
   } catch (e) {
     err(e.message);
@@ -4706,6 +4727,87 @@ $('#apCopy').onclick = async () => {
     $('#apMsg').textContent = "Couldn't copy — your browser blocked clipboard access.";
   }
 };
+
+// ---------- where to sell: every hub, as is and with reprocessing ----------
+// For each hub: what the whole appraisal fetches sold into its buy orders (walking down the book, after sales tax),
+// and the best of that or reprocessing each item with your Refining setup and selling the materials there.
+let apWhereTok = 0;
+async function apWhere() {
+  const rows = (AP.rows || []).filter(r => !r.e),
+    my = ++apWhereTok,
+    st = fees().st,
+    hubs = HUBS.filter(h => h.s && h.r),
+    box = $('#apWhere');
+  if (!rows.length) return;
+  box.hidden = false;
+  box.innerHTML = '<span class="mute">Checking every hub for where to sell…</span>';
+  const out = [];
+  await pool(hubs, 2, async h => {
+    const t = { h, sell: 0, best: 0, nRep: 0, short: 0, fail: 0 };
+    await pool(rows, 4, async r => {
+      let sale = 0,
+        rep = null;
+      try {
+        const b = best(await getOrders(h.r, r.id), h, true),
+          w = walkBook(b.b, r.qty);
+        sale = w.gross * (1 - st);
+        if (w.short) t.short++;
+      } catch (e) {
+        t.fail++;
+      }
+      try {
+        const v = await reproValue(r.id, r.qty, h);
+        rep = v ? v.total : null;
+      } catch (e) {}
+      t.sell += sale;
+      if (rep != null && rep > sale) {
+        t.best += rep;
+        t.nRep++;
+      } else t.best += sale;
+    });
+    out.push(t);
+  });
+  if (my !== apWhereTok) return;
+  AP.where = out;
+  renderWhere();
+}
+function renderWhere() {
+  const W = AP.where,
+    box = $('#apWhere');
+  if (!W || !W.length) return;
+  const here = W.find(t => AP.hub && t.h.k === AP.hub.k),
+    bySell = W.slice().sort((a, b) => b.sell - a.sell),
+    byBest = W.slice().sort((a, b) => b.best - a.best),
+    s = bySell[0],
+    r = byBest[0],
+    // how much more the winning hub pays than the hub you priced at
+    vs = (t, key) =>
+      !here
+        ? ''
+        : t === here
+          ? ' <span class="mute">(where you priced it)</span>'
+          : t[key] > here[key] + 0.5
+            ? ` <span class="up">+${short(t[key] - here[key])} vs ${esc(here.h.n)}</span>`
+            : '',
+    warn = t =>
+      t.short
+        ? ` <span class="warnc" title="Buy orders here can't take all of ${t.short} item type${t.short > 1 ? 's' : ''}; only what fills is counted">⚠ ${t.short}</span>`
+        : '';
+  const repLine =
+    r.nRep > 0
+      ? `<div><b>Best place if you reprocess:</b> <b class="hl">${esc(r.h.n)}</b> ${wpBtn([r.h.s], r.h.n + ' as your destination')} — <b>${short(r.best)} ISK</b>${vs(r, 'best')} <span class="mute">· reprocess ${int(r.nRep)} of ${int(AP.rows.length)} types, sell the rest</span></div>`
+      : `<div><b>Reprocessing:</b> <span class="mute">doesn't beat selling as is at any hub with your Refining setup.</span></div>`;
+  box.innerHTML = `<h3>Where to sell</h3>
+    <div><b>Best place to sell as is:</b> <b class="hl">${esc(s.h.n)}</b> ${wpBtn([s.h.s], s.h.n + ' as your destination')} — <b>${short(s.sell)} ISK</b> after tax${vs(s, 'sell')}${warn(s)}</div>
+    ${repLine}
+    <div class="scroll" style="max-height:none;margin-top:8px"><table><thead><tr><th>Hub</th><th class="num" title="Every stack sold into this hub's buy orders, walking down the book, after sales tax">Sell as is</th><th class="num" title="Each item reprocessed with your Refining setup and the materials sold here, or sold as is when that pays more">Reprocess where it pays</th><th aria-label="Autopilot"></th></tr></thead><tbody>${byBest
+      .map(
+        t =>
+          `<tr class="${t === r || t === s ? 'best' : ''}"><td>${esc(t.h.n)}${here === t ? ' <span class="mute">· priced here</span>' : ''}${t.fail ? ` <span class="mute" title="Some prices couldn't load">*</span>` : ''}</td><td class="num${t === s ? ' up' : ''}">${short(t.sell)}${warn(t)}</td><td class="num${t === r && r.nRep ? ' up' : ''}">${short(t.best)}${t.nRep ? ` <span class="mute">(${int(t.nRep)} reprocessed)</span>` : ''}</td><td>${wpBtn([t.h.s], t.h.n + ' as your destination')}</td></tr>`
+      )
+      .join('')}</tbody></table></div>
+    <div class="note">Sold into each hub's main-station buy orders (sell now), after your sales tax. Reprocessing uses your Refining setup on the Ore seller tab, wherever you refine, with the materials sold at that hub. ⚠ means that hub's buy orders can't take everything. ➜ sets the hub station as your autopilot destination.</div>`;
+}
 
 // ---------- reprocessing value of any item (CCP static data) ----------
 async function reproInfo(id) {
@@ -6169,7 +6271,7 @@ function rsChanged() {
   store.set('refine', RS);
   showRS();
   if (state.type && state.view === 'item') renderRepCard();
-  if (AP.rows) apReprocess();
+  if (AP.rows) apReprocess().then(() => apWhere());
   if (OR.res) $('#orMsg').textContent = 'Refining setup changed — press Plan sale to update.';
   if (CP.rows.length)
     $('#cpMsg').textContent = 'Refining setup changed — press Find profits to update the Refine column.';
