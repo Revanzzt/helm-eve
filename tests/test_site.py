@@ -904,3 +904,38 @@ def test_offline_copy_has_no_counter(tmp_path):
     subprocess.run([sys.executable, "tools/build_single.py", str(out)], check=True, cwd=root, capture_output=True)
     html = out.read_text()
     assert "goatcounter.com/count" not in html and "gc.zgo.at" not in html and "countView" in html
+
+
+# ---- Appraisal: where to sell, as is and with reprocessing ----
+def test_appraisal_says_where_to_sell_with_autopilot(page, base_url, esi):
+    esi.mode["amarr_markup"] = 1.5  # Amarr's buy orders pay 50% more than anywhere else
+    page.goto(base_url + "#appraise")
+    page.fill("#apIn", "Merlin 3\nTritanium 1000")
+    page.click("#apGo")
+    page.locator("#apWhere h3", has_text="Where to sell").wait_for(timeout=20000)
+    page.locator("#apWhere tbody tr").nth(4).wait_for(timeout=20000)
+    txt = page.inner_text("#apWhere")
+    assert "Best place to sell as is: Amarr" in txt.replace(" ➜", "")
+    assert "Best place if you reprocess" in txt or "doesn't beat selling as is" in txt
+    assert page.locator("#apWhere tbody tr").count() == 5  # every hub
+    amarr = page.locator("#apWhere div", has_text="Best place to sell as is").first
+    assert amarr.locator("[data-wp]").get_attribute("data-wp") == "60008494"  # Amarr VIII Emperor Family Academy
+    st = 0.075 * (1 - 0.11 * 4)
+    # Merlin default 100 → buy orders 95 ×1.5; Tritanium 5 → 4.75 ×1.5; after sales tax
+    expect = (3 * round(95 * 1.5, 2) + 1000 * round(4.75 * 1.5, 2)) * (1 - st)  # prices are whole cents
+    assert page.evaluate("()=>AP.where.find(t=>t.h.k==='amarr').sell") == __import__("pytest").approx(expect)
+
+
+def test_appraisal_reprocess_recommendation_can_differ_from_selling(page, base_url):
+    page.goto(base_url + "#appraise")
+    page.evaluate("""()=>{const H=k=>HUBS.find(h=>h.k===k);
+      AP.rows=[{id:34,name:'x',qty:1},{id:35,name:'y',qty:1},{id:36,name:'z',qty:1}]; AP.hub=H('rens');
+      AP.where=[{h:H('jita'),sell:100e6,best:110e6,nRep:1,short:0,fail:0},
+                {h:H('hek'),sell:90e6,best:130e6,nRep:2,short:1,fail:0},
+                {h:H('rens'),sell:80e6,best:80e6,nRep:0,short:0,fail:0}];
+      $('#apWhere').hidden=false; renderWhere()}""")
+    t = page.inner_text("#apWhere")
+    assert "Best place to sell as is: Jita ➜ — 100m ISK after tax +20m vs Rens" in t
+    assert "Best place if you reprocess: Hek ➜ — 130m ISK +50m vs Rens · reprocess 2 of 3 types, sell the rest" in t
+    hek = page.locator("#apWhere div", has_text="Best place if you reprocess")
+    assert hek.locator("[data-wp]").get_attribute("data-wp") == page.evaluate("String(HUBS.find(h=>h.k==='hek').s)")

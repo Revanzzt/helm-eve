@@ -424,7 +424,7 @@ function rsChanged() {
   store.set('refine', RS);
   showRS();
   if (state.type && state.view === 'item') renderRepCard();
-  if (AP.rows) apReprocess();
+  if (AP.rows) apReprocess().then(() => apWhere());
   if (OR.res) $('#orMsg').textContent = 'Refining setup changed — press Plan sale to update.';
   if (CP.rows.length)
     $('#cpMsg').textContent = 'Refining setup changed — press Find profits to update the Refine column.';
