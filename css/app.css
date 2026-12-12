@@ -1707,3 +1707,6 @@ textarea:focus {
 #orPG .hl {
   color: var(--acc);
 }
+#plOrd .hl {
+  color: var(--acc);
+}

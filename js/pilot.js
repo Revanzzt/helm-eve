@@ -546,6 +546,35 @@ $('#orLoc').onclick = async () => {
   }
 };
 // ---------- outbid alerts ----------
+// What to change one of your orders to. Sell: one step under the cheapest competitor, or the 7-day median when that
+// competitor is far above recent trades. Buy: one step above the highest competitor, warning when that pays more than
+// the 7-day median. Keep when yours is already the best; nothing when the order couldn't be checked.
+function recOrder(o, status, comp, beat, m7) {
+  if (status === 'ok') return { price: o.price, keep: true, why: 'Yours is already the best price here.' };
+  if (status !== 'out') return null; // couldn't check this order (structure access, errors)
+  if (!o.is_buy_order) {
+    if (comp == null)
+      return m7 != null ? { price: tickFloor(m7), why: 'No other sellers here: the 7-day median.' } : null;
+    if (m7 != null && comp > m7 * 1.25)
+      return {
+        price: tickFloor(m7),
+        why: `The cheapest competitor (${isk(comp)}) is far above recent trades: the 7-day median instead.`,
+      };
+    const falling = m7 != null && comp < m7 * 0.85;
+    return {
+      price: beat,
+      warn: falling,
+      why: `One step under the cheapest competitor (${isk(comp)}).${falling ? ' That is well below the 7-day median — the price may be falling.' : ''}`,
+    };
+  }
+  if (comp == null) return { price: o.price, keep: true, why: 'No other buyers here.' };
+  const over = m7 != null && beat > m7;
+  return {
+    price: beat,
+    warn: over,
+    why: `One step above the highest competitor (${isk(comp)}).${over ? ` That pays more than the 7-day median (${isk(m7)}) — you may be overpaying.` : ''}`,
+  };
+}
 async function orderStatus(o, ch) {
   let book;
   if (o.location_id >= 1e9 && o.region_id !== GLOBAL_REGION) {
@@ -695,7 +724,13 @@ async function renderPilotViewNow() {
   await pool(ords, 6, async o => {
     let comp = null,
       status = 'na',
-      beat = null;
+      beat = null,
+      m = {};
+    // price history in the order's region, for the medians and the recommendation
+    try {
+      const hist = await getHistory(o.region_id, o.type_id);
+      m = { d1: histMedian(hist, 1), d7: histMedian(hist, 7), d14: histMedian(hist, 14), d30: histMedian(hist, 30) };
+    } catch (e) {}
     try {
       const st = await orderStatus(o, c);
       status = st.status;
@@ -707,7 +742,7 @@ async function renderPilotViewNow() {
     } catch (e) {}
     if (o.is_buy_order) escrow += o.escrow || 0;
     else sellVal += o.price * o.volume_remain;
-    rows.push({ o, comp, status, beat });
+    rows.push({ o, comp, status, beat, m, rec: recOrder(o, status, comp, beat, m.d7) });
   });
   rows.sort(
     (a, b) =>
@@ -721,11 +756,11 @@ async function renderPilotViewNow() {
   $('#plOrd').innerHTML = rows.length
     ? rows
         .map(
-          ({ o, comp, status, beat }) =>
-            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${beat == null ? '—' : isk(beat)}</td><td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], "this order's station as your destination")}</td><td class="num mute">${exp(o)}</td></tr>`
+          ({ o, comp, status, m, rec }) =>
+            `<tr><td><a class="il nm" href="#${o.type_id}"><img src="${IMG(o.type_id)}" alt=""><span>${esc(tn(o.type_id))}</span></a></td><td>${o.is_buy_order ? '<span class="up">Buy</span>' : '<span class="dn">Sell</span>'}</td><td class="num">${isk(o.price)}</td><td class="num mute">${isk(comp)}</td><td class="${status === 'ok' ? 'st-ok' : status === 'out' ? 'st-bad' : 'st-na'}">${status === 'ok' ? 'Best price' : status === 'out' ? `Outbid by ${o._n}` : o._why === 'scope' ? 'Allow structure markets' : o._why === 'access' ? 'No market access' : 'Not checked'}</td><td class="num">${!rec ? '—' : rec.keep ? `<span class="mute" title="${esc(rec.why)}">keep ${isk(rec.price)}</span>` : `<b class="${rec.warn ? 'warnc' : 'hl'}" title="${esc(rec.why)}">${isk(rec.price)}</b>`}</td>${['d1', 'd7', 'd14', 'd30'].map(k => `<td class="num mute">${m[k] == null ? '—' : isk(m[k])}</td>`).join('')}<td class="num">${int(o.volume_remain)} / ${int(o.volume_total)}</td><td class="loc"><span data-loc="${o.location_id}"></span>${wpBtn([o.location_id], "this order's station as your destination")}</td><td class="num mute">${exp(o)}</td></tr>`
         )
         .join('')
-    : `<tr><td colspan="9" class="empty">${d.orders ? 'No active market orders.' : 'Orders not available.'}</td></tr>`;
+    : `<tr><td colspan="13" class="empty">${d.orders ? 'No active market orders.' : 'Orders not available.'}</td></tr>`;
   $('#plOrdSum').textContent = d.orders ? `${ords.length} active · ${outbid} outbid` : '';
   resolveLocs(ords.map(o => o.location_id));
   // trading profit

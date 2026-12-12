@@ -1021,3 +1021,22 @@ def test_price_guide_in_the_ore_plan(page, base_url):
     assert v[0] == "Veldspar" and v[1] == "19.00" and v[2] == "21.00" and v[3] == "20.99"
     assert "falling" in rows.first.locator("td").nth(3).locator("b").get_attribute("title")
     assert v[7] == "100.00" and v[8] == "100.00" and v[9] == "100.00"
+
+
+# ---- My pilot: recommended price and medians for your own orders ----
+def test_my_orders_show_recommended_price_and_medians(page, base_url, esi):
+    o = lambda oid, tid, price, buy: dict(order_id=oid, type_id=tid, region_id=10000002, location_id=60003760, price=price,
+                                          volume_remain=100, volume_total=100, is_buy_order=buy, issued="2026-12-01T00:00:00Z",
+                                          duration=90, range="station", escrow=price * 100 if buy else 0)
+    # mock books in Jita: Tritanium sells from 5.25, Pyerite buy orders at 9.50; mock history averages 100
+    esi.extra["/characters/90001/orders/"] = [o(501, 34, 6.00, False), o(502, 35, 9.00, True)]
+    login(page, base_url, ["esi-markets.read_character_orders.v1"])
+    page.goto(base_url + "#pilot")
+    page.reload()
+    page.locator("#plOrd tr", has_text="Tritanium").wait_for(timeout=15000)
+    trit = page.locator("#plOrd tr", has_text="Tritanium").locator("td").all_inner_texts()
+    pye = page.locator("#plOrd tr", has_text="Pyerite").locator("td").all_inner_texts()
+    assert trit[4].startswith("Outbid") and trit[5] == "5.24"  # one step under the 5.25 seller
+    assert "falling" in page.locator("#plOrd tr", has_text="Tritanium").locator("td").nth(5).locator("b").get_attribute("title")
+    assert trit[6:10] == ["100.00", "100.00", "100.00", "100.00"]  # last day, 7, 14, 30 days
+    assert pye[4].startswith("Outbid") and pye[5] == "9.51"  # one step above the 9.50 buyer

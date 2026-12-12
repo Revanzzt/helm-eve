@@ -512,8 +512,8 @@
     </div>
     <div class="card" id="plOrdC" hidden>
       <h2>My market orders <span class="pl-sub" id="plOrdSum"></span></h2>
-      <div class="scroll mh70"><table><thead><tr><th>Item</th><th>Type</th><th class="num">Your price</th><th class="num">Best competitor</th><th>Status</th><th class="num">Price to beat</th><th class="num">Left / total</th><th>Location</th><th class="num">Expires</th></tr></thead><tbody id="plOrd"></tbody></table></div>
-      <div class="note">Compared with other orders at the same station or structure, refreshed every 5 minutes. Orders in player structures need the structure market permission and docking access. Price to beat follows EVE's four-significant-digit rule.</div>
+      <div class="scroll mh70"><table><thead><tr><th>Item</th><th>Type</th><th class="num">Your price</th><th class="num">Best competitor</th><th>Status</th><th class="num" title="What to change your order to; hover a price for the reason">Recommended price</th><th class="num" title="CCP's average traded price on the last day with trades, in the order's region">Last day</th><th class="num" title="Median of the daily average traded price">7 days</th><th class="num">14 days</th><th class="num">30 days</th><th class="num">Left / total</th><th>Location</th><th class="num">Expires</th></tr></thead><tbody id="plOrd"></tbody></table></div>
+      <div class="note">Compared with other orders at the same station or structure, refreshed every 5 minutes. Orders in player structures need the structure market permission and docking access. Recommended price: for a sell order, one valid step under the cheapest competitor (EVE's four-significant-figure rule), or the 7-day median when that competitor is far above recent trades; for a buy order, one step above the highest competitor, with a warning when that pays more than the 7-day median; “keep” when yours is already the best. Medians use CCP's daily average traded price in the order's region over the last 1, 7, 14 and 30 days with trades.</div>
     </div>
     <div class="card" id="plPotC" hidden>
       <h2>Profit over time <span class="pl-sub" id="plPotSum"></span></h2>
