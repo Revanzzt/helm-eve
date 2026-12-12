@@ -229,7 +229,7 @@
 
   <section id="v-ore" class="card tool" hidden>
     <h1>Ore seller</h1>
-    <div class="seg jstart" role="group" aria-label="Ore tools" id="orModes"><button type="button" data-m="sell">Plan my sale</button><button type="button" data-m="comp">Compression profits</button></div>
+    <div class="seg jstart" role="group" aria-label="Ore tools" id="orModes"><button type="button" data-m="sell">Plan my sale</button><button type="button" data-m="comp">Compression profits</button><button type="button" data-m="mkt">Mineral markets</button></div>
     <details class="refset" id="refset"><summary>Refining setup <span class="mute" id="rsSum" style="font-weight:400"></span></summary>
       <div class="row">
         <label>Facility<select id="rsFac"><option value="npc">NPC station</option><option value="cit">Citadel / Engineering Complex</option><option value="ath">Athanor</option><option value="tat">Tatara</option></select></label>
@@ -284,6 +284,22 @@
       <div class="stats" id="cpSum" hidden></div>
       <div class="scroll mh70"><table><thead><tr><th data-k="n">Item</th><th class="num" data-k="rawB">Raw buy order</th><th class="num" data-k="compB">Compressed buy order</th><th class="num" data-k="ref">Refine / unit</th><th class="num" data-k="own">Your ore: extra / unit</th><th class="num" data-k="ownP">Extra %</th><th class="num" data-k="per">Buy raw → sell compressed / unit</th><th class="num" data-k="units">Units profitable</th><th class="num" data-k="tot" aria-sort="descending">Total profit now</th><th class="num" data-k="vs">Space saved</th></tr></thead><tbody id="cpT"><tr><td colspan="10" class="empty">Press Find profits.</td></tr></tbody></table></div>
       <div class="note">“Refine / unit” is what one unit of ore is worth refined at your yield with the minerals sold into buy orders, after tax; gold when it beats selling raw or compressed. “Your ore: extra / unit” is the best compressed buy order minus the best raw buy order, after sales tax: what compressing your own ore adds when you sell it instantly. “Buy raw → sell compressed” buys from raw sell orders and sells into compressed buy orders, working down both order books. “Total profit now” is the whole opportunity at today's orders, after sales tax. In “best across hubs” mode the raw and compressed sides can be at different hubs, shown under the item name.</div>
+    </div>
+    <div id="orMM" class="tool" hidden>
+      <p>Where refined ore sells best: the top buy order for each mineral, moon material or ice product at every hub station, and the best offers anywhere in the hub regions — including stations outside the hubs — with how far they are from you.</p>
+      <div class="row">
+        <label>Materials<select id="mmSet"><option value="ore">Minerals</option><option value="new">Newer ore minerals</option><option value="moon">Moon materials</option><option value="ice">Ice products</option></select></label>
+        <label>Home system<input class="inp" id="mmSys" list="mmSysL" placeholder="e.g. Rens" style="width:160px" autocomplete="off" spellcheck="false"><datalist id="mmSysL"></datalist></label>
+        <label>Route<select id="mmRoute"><option value="secure">Safer (high-sec)</option><option value="shortest">Shortest</option></select></label>
+        <label>&nbsp;<button type="button" class="btn pri" id="mmGo">Find best markets</button></label>
+      </div>
+      <div class="row" id="mmProgRow" hidden><div class="prog" id="mmProg"><i></i></div><span class="mute" id="mmMsg" role="status"></span></div>
+      <div class="sub" id="mmSum"></div>
+      <h3 class="h3s">By hub</h3>
+      <div class="scroll"><table><thead id="mmHubH"><tr><th>Material</th></tr></thead><tbody id="mmHub"><tr><td class="empty">Pick materials and press Find best markets.</td></tr></tbody></table></div>
+      <h3 class="h3s">Best offers anywhere in the hub regions</h3>
+      <div class="scroll mh70"><table><thead><tr><th>Material</th><th class="num">Buy order</th><th>Station</th><th class="num">Jumps</th><th class="num">Wants</th><th>Range</th><th class="num" title="How much more than the best hub station pays">vs best hub</th><th aria-label="Autopilot"></th></tr></thead><tbody id="mmAny"><tr><td colspan="8" class="empty">—</td></tr></tbody></table></div>
+      <div class="note">Top buy orders, before your sales tax (the same at every NPC station). The hub table counts only each hub's main station; the hub cell's tooltip shows how many units the buy orders within 5% of the top price want. Best offers anywhere looks at every buy order in the five hub regions and shows the top three per material; a buy order's range says how far from its station it will accept items. Jumps are from your home system on the route you pick. ➜ sets that station as your autopilot destination.</div>
     </div>
   </section>
 
@@ -582,6 +598,7 @@
 <script src="js/ore.js"></script>
 <script src="js/refining.js"></script>
 <script src="js/compression.js"></script>
+<script src="js/minmarkets.js"></script>
 <script src="js/pilot.js"></script>
 <script src="js/industry.js"></script>
 <script src="js/bporoute.js"></script>

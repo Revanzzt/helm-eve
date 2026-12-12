@@ -1687,3 +1687,14 @@ textarea:focus {
 .apwhere .hl {
   color: var(--acc);
 }
+/* Ore seller: Mineral markets */
+#mmHub td.mmbest {
+  color: var(--acc);
+  font-weight: 600;
+}
+#mmAny tr.mmfirst td {
+  border-top: 1px solid var(--line);
+}
+#mmSum .hl {
+  color: var(--acc);
+}

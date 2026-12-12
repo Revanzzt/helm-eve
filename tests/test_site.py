@@ -939,3 +939,39 @@ def test_appraisal_reprocess_recommendation_can_differ_from_selling(page, base_u
     assert "Best place if you reprocess: Hek ➜ — 130m ISK +50m vs Rens · reprocess 2 of 3 types, sell the rest" in t
     hek = page.locator("#apWhere div", has_text="Best place if you reprocess")
     assert hek.locator("[data-wp]").get_attribute("data-wp") == page.evaluate("String(HUBS.find(h=>h.k==='hek').s)")
+
+
+# ---- Ore seller: Mineral markets ----
+def test_mineral_markets_by_hub_and_best_offers_anywhere(page, base_url, esi):
+    esi.mode["amarr_markup"] = 1.5  # every Amarr buy order pays 50% more
+    o = lambda i, price, loc, sysid, q=1000000: dict(order_id=8800 + i, is_buy_order=True, price=price, volume_remain=q, min_volume=1,
+                                                   location_id=loc, system_id=sysid, type_id=34,
+                                                   issued="2026-12-01T00:00:00Z", duration=90, range="region")
+    # Tritanium in the Domain: Amarr's station pays 7, a station in Ashab pays 9
+    esi.extra["10000043/orders/?order_type=all&type_id=34"] = [o(1, 7.0, 60008494, 30002187), o(2, 9.0, 60008950, 30003491, 500000)]
+    page.goto(base_url + "#ore")
+    page.click("#orModes [data-m=mkt]")
+    page.select_option("#mmSet", "ore")
+    page.fill("#mmSys", "Rens")
+    page.click("#mmGo")
+    page.locator("#mmMsg", has_text="materials checked").wait_for(timeout=30000)
+    hub_rows = page.locator("#mmHub tr")
+    names = [hub_rows.nth(i).locator("td").first.inner_text() for i in range(hub_rows.count() - 1)]
+    assert names == ["Tritanium", "Pyerite", "Mexallon", "Isogen", "Nocxium", "Zydrine", "Megacyte", "Morphite"]
+    assert "Amarr" in page.inner_text("#mmSum") and "pays the most for" in page.inner_text("#mmSum")
+    trit = page.locator("#mmHub tr", has_text="Tritanium").first
+    assert trit.locator("td.mmbest").count() == 1
+    first = page.locator("#mmAny tr.mmfirst").first.locator("td").all_inner_texts()
+    assert first[0] == "Tritanium" and first[1] == "9.00" and first[3].isdigit() and first[4].startswith("500,000")
+    assert first[6] == "+28.6%"  # 9 vs the best hub station's 7
+    assert page.locator("#mmAny tr.mmfirst").first.locator("[data-wp]").get_attribute("data-wp") == "60008950"
+
+
+def test_mineral_markets_lists_moon_and_ice_materials(page, base_url):
+    page.goto(base_url + "#ore")
+    page.click("#orModes [data-m=mkt]")
+    r = page.evaluate("async()=>{await sdeReady();const n=k=>mmMaterials(k).map(sdName);return {moon:n('moon'),ice:n('ice'),ore:n('ore')}}")
+    assert len(r["ore"]) == 8 and "Tritanium" not in r["moon"]  # moon ore's minerals stay under Minerals
+    assert any(x in r["moon"] for x in ("Cobalt", "Titanium", "Technetium")) and "Heavy Water" in r["ice"]
+    new = page.evaluate("()=>mmMaterials('new').map(sdName)")
+    assert "Chalcopyrite" in new and "Tritanium" not in new and len(r["ice"]) == 7

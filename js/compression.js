@@ -7,6 +7,8 @@ function orMode(m) {
   document.querySelectorAll('#orModes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   $('#orSell').hidden = m !== 'sell';
   $('#orCP').hidden = m !== 'comp';
+  $('#orMM').hidden = m !== 'mkt';
+  if (m === 'mkt' && typeof openMM === 'function') openMM();
 }
 document.querySelectorAll('#orModes button').forEach(b => (b.onclick = () => orMode(b.dataset.m)));
 $('#cpSet').value = store.get('cpSet', 'all');
