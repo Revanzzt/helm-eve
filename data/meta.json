@@ -1,11 +1,11 @@
 {
  "source": {
-  "release": "20261208T110720Z",
-  "buildNumber": 3798390,
-  "releaseDate": "2026-12-08T11:07:20Z",
-  "url": "https://sde.evetech.net/tranquility/20261208T110720Z/"
+  "release": "20261216T110833Z",
+  "buildNumber": 3851707,
+  "releaseDate": "2026-12-16T11:08:33Z",
+  "url": "https://sde.evetech.net/tranquility/20261216T110833Z/"
  },
- "generated": "2026-12-10T02:31:03Z",
+ "generated": "2026-12-16T21:11:52Z",
  "counts": {
   "types": 29990,
   "groups": 996,
