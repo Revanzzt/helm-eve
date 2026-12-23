@@ -1,19 +1,19 @@
 {
  "source": {
-  "release": "20261216T110833Z",
-  "buildNumber": 3851707,
-  "releaseDate": "2026-12-16T11:08:33Z",
-  "url": "https://sde.evetech.net/tranquility/20261216T110833Z/"
+  "release": "20261217T111834Z",
+  "buildNumber": 3857798,
+  "releaseDate": "2026-12-17T11:18:34Z",
+  "url": "https://sde.evetech.net/tranquility/20261217T111834Z/"
  },
- "generated": "2026-12-16T21:11:52Z",
+ "generated": "2026-12-23T19:05:59Z",
  "counts": {
-  "types": 29990,
+  "types": 29994,
   "groups": 996,
   "categories": 38,
   "blueprints": 5081,
   "typematerials": 9659,
   "schematics": 68,
-  "market": 20041,
+  "market": 20045,
   "systems": 5485,
   "regions": 70,
   "oreskill": 487
